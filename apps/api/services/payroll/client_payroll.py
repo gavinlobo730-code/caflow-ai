@@ -19,7 +19,7 @@ from domain.payroll import wage_base
 from domain.payroll import identity as identity_domain
 from core import db_provider
 from models.fy import OptionalFYLabel
-from services.payroll import contributions, payroll_scope
+from services.payroll import contributions, payroll_scope, pt_schedule
 
 _logger = logging.getLogger("caflow.payroll")
 _db = db_provider.service_db
@@ -195,10 +195,11 @@ def payroll_employee_exceptions(*, financial_year: OptionalFYLabel = None, curre
         # reports FEWER date-of-birth gaps, never invented ones.
         _logger.exception("could not read declarations for the exception index")
 
+    covered = frozenset(pt_schedule._states_the_firm_covers(pt_schedule._read_firm_pt_slabs(db, firm_id), ist_today()))
     out = []
     for emp in employees:
         for gap in exceptions_domain.for_employee(
-                emp, fy=fy, old_regime=str(emp.get("id")) in old_regime):
+                emp, fy=fy, old_regime=str(emp.get("id")) in old_regime, pt_covered=covered):
             gap["client_id"] = str(emp.get("client_id"))
             gap["client_name"] = names.get(str(emp.get("client_id"))) or ""
             out.append(gap)

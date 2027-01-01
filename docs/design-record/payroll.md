@@ -371,3 +371,14 @@ reaches everybody. A result past one crore pays nothing and is named on the run.
 **SEVERAL EMPLOYEES ARE INVITED TO THE PORTAL AT ONCE, AND EACH HAS AN OUTCOME OF THEIR OWN** (POST-B-153, 29-12-2026). `services/portal_invites_service` calls the one-person invitation
 (`employee_portal_service.invite_employee`) for each, so the link is still in the employee's own mail and nowhere else. The address is the one on the employee's record and is not typed
 there. Somebody with none is said, and so is an address two active employees share: a sign-in opens one person's payslips. At most 25 go in one request and the screen sends ten at a time.
+
+**WHERE SOMEBODY WORKS IS ONE QUESTION, ASKED OF EVERYONE, AND A STATE THAT IS NOT BUILT IS NAMED** (POST-A-996, 1-1-2027; the owner's rule NEVER ASSUME ANYTHING). The employee form
+offered the ten States whose professional tax is built in and "No Professional Tax". For anybody else nothing was deducted, the run named nothing, the slabs a firm had recorded for that
+State could not be reached, and the Labour Welfare Fund of Delhi, Haryana or Goa was lost with the State, because both read `payroll_employees.pt_state`. That column is now the State they
+work in (the name is from when only the tax read it; no migration). `domain/payroll/work_state` holds all thirty-six and reads a State written as a code or in words; every door refuses
+what is not one. **The tax follows from the State**: `pt_applicable` not said means yes wherever a State is recorded, and a recorded no is a person the State's Act leaves out, whose State
+is kept all the same. A State given for the first time by an edit or a file brings its tax; one already on file keeps the answer it had. **The form holds no list**: `GET
+/api/payroll/work-states` gives each State in words, what is worked out there for this firm and what is not, from the schedules themselves, so the words cannot drift from the rates.
+**Nothing unread reads as a finding**: Goa, and Dadra & Nagar Haveli and Daman & Diu, were on no list and are `UNREAD_STATES`, a gap in words of their own; a State on the "charges none"
+list says that no official text was read (POST-A-1005 looks for them). Somebody with no State at all is named once for the run and again at the release (`work_state.gaps`), so releasing
+needs the typed reason every gap needs. The demo firm's staff have their client's State, its certificate and its answer on the fund.

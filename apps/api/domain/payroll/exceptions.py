@@ -53,7 +53,7 @@ IFSC_RE = re.compile(r"^[A-Z]{4}0[A-Z0-9]{6}$")
 #: Every kind of gap this reports, and what each one BLOCKS. The blocked-thing
 #: is the point: "missing UAN" is a shrug, "this employee cannot be on the ECR"
 #: is a deadline.
-KINDS = ("uan", "esic_ip", "pan", "date_of_birth", "bank", "pt_state")
+KINDS = ("uan", "esic_ip", "pan", "date_of_birth", "bank", "work_state", "pt_state")
 
 
 def _s(row: dict, key: str) -> str:
@@ -61,8 +61,8 @@ def _s(row: dict, key: str) -> str:
 
 
 def for_employee(emp: dict, *, fy: str | None = None,
-                 old_regime: bool = False) -> list[dict]:
-    """Every statutory gap on one employee, each naming what it blocks.
+                 old_regime: bool = False, pt_covered: frozenset[str] = frozenset()) -> list[dict]:
+    """Every statutory gap on one employee, each naming what it blocks. `pt_covered` are the States whose professional tax the firm recorded itself.
 
     `old_regime` comes from the employee's §192 intimation, not from this
     module: under §115BAC(1A) there is ONE slab ladder for every individual
@@ -126,11 +126,19 @@ def for_employee(emp: dict, *, fy: str | None = None,
                     "format. The salary cannot be paid by transfer.",
         })
 
+    if not _s(emp, "pt_state") and not emp.get("pt_applicable"):
+        out.append({
+            "kind": "work_state", "employee_id": emp.get("id"), "employee": who,
+            "blocks": "Professional tax and Labour Welfare Fund",
+            "note": "The State they work in is not recorded, so whether its professional tax or its Labour Welfare Fund is owed is not known, and "
+                    "nothing is worked out for either.",
+        })
+
     if emp.get("pt_applicable"):
         # PAY-05: the employee-level question. A tick with no state withheld
         # nothing and raised nothing, which is the silence this list exists for.
         pt = classify_pt_for_employee(True, emp.get("pt_state"), local_body=emp.get("pt_local_body"))
-        if pt.is_gap:
+        if pt.is_gap and _s(emp, "pt_state").upper() not in pt_covered:
             out.append({
                 "kind": "pt_state", "employee_id": emp.get("id"), "employee": who,
                 "blocks": "Professional tax",

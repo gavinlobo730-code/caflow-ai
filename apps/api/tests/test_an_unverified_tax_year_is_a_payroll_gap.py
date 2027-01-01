@@ -60,7 +60,7 @@ def db(monkeypatch):
         "basic_paise": 5_000_000, "hra_percent": 0.0, "da_percent": 0.0,
         "other_allowances_paise": 0, "lta_paise": 0, "medical_paise": 0,
         "special_allowance_paise": 0, "pf_applicable": False,
-        "esi_applicable": False, "pt_applicable": False,
+        "esi_applicable": False, "pt_state": "KA", "pt_applicable": False,
         "is_active": True, "status": "active"})
     return d
 

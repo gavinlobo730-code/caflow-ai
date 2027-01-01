@@ -11,7 +11,7 @@ from typing import Any, Mapping, Optional
 
 from fastapi import HTTPException
 
-from core.db_provider import privileged_for, service_db_or_503
+from core.db_provider import privileged_for
 from core.ist_clock import ist_today
 from domain.payroll import contribution_rate, lwf, lwf_recorded
 from domain.payroll.lwf import Act, Recorded, Registration
@@ -76,7 +76,7 @@ def record(db: Any, *, firm_id: str, client_id: str, state: str, reached: bool, 
         raise HTTPException(status_code=422, detail="The number the Board gave is at most 60 characters.")
     after = Registration(reached, since if reached else None, number)
     _refuse_a_change_under_a_released_month(db, firm_id, client_id, code, recorded.get(code, Registration()), after, recorded.acts)
-    (service_db_or_503("Recording the Labour Welfare Fund").table("client_lwf_registrations").upsert({
+    (privileged_for(db).table("client_lwf_registrations").upsert({
         "firm_id": firm_id, "client_id": client_id, "state": code, "is_reached": after.reached,
         "reached_since": after.since.isoformat() if after.since else None, "board_number": after.number or None, "updated_by": user_id},
         on_conflict="firm_id,client_id,state").execute())
@@ -126,7 +126,7 @@ def record_amounts(db: Any, *, firm_id: str, row: dict, user_id: Optional[str]) 
     if problem:
         raise HTTPException(status_code=422, detail=problem)
     _refuse_if_a_released_month_would_change(db, firm_id, code, mine, [*others, row])
-    (service_db_or_503("Recording the Labour Welfare Fund").table("firm_lwf_amounts").upsert({
+    (privileged_for(db).table("firm_lwf_amounts").upsert({
         "firm_id": firm_id, "state": code, "effective_from": begins, "employee_paise": row["employee_paise"], "employer_paise": row["employer_paise"],
         "count_months": row["count_months"], "pay_by_months": row["pay_by_months"], "pay_by_day": row["pay_by_day"], "establishment": row["establishment"],
         "from_people": row["from_people"], "leaves_out": row["leaves_out"], "notification_reference": row["notification_reference"],
@@ -140,5 +140,5 @@ def remove_amounts(db: Any, *, firm_id: str, state: str, effective_from: str) ->
     if len(kept) == len(mine):
         raise HTTPException(status_code=404, detail="Those amounts are not recorded.")
     _refuse_if_a_released_month_would_change(db, firm_id, code, mine, kept)
-    (service_db_or_503("Removing the recorded amounts").table("firm_lwf_amounts").delete().eq("firm_id", firm_id).eq("state", code)
+    (privileged_for(db).table("firm_lwf_amounts").delete().eq("firm_id", firm_id).eq("state", code)
      .eq("effective_from", effective_from).execute())

@@ -77,6 +77,7 @@ export default function StatutoryValuesPage() {
   const mayChange = useMayChange("payroll", "write");
   const [rows, setRows] = useState<PTSlabRow[]>([]);
   const [levying, setLevying] = useState<Record<string, string>>({});
+  const [states, setStates] = useState<Record<string, string>>({});
   const [modelled, setModelled] = useState<string[]>([]);
   const [recorded, setRecorded] = useState<string[]>([]);
   const [conflicts, setConflicts] = useState<string[]>([]);
@@ -119,6 +120,7 @@ export default function StatutoryValuesPage() {
       if (res.success && res.data) {
         setRows(res.data.pt_slabs ?? []);
         setLevying(res.data.pt_levying_states ?? {});
+        setStates(res.data.states ?? {});
         setModelled(res.data.pt_modelled_states ?? []);
         setRecorded(res.data.pt_recorded_states ?? []);
         setConflicts(res.data.pt_conflicts ?? []);
@@ -145,7 +147,7 @@ export default function StatutoryValuesPage() {
     setFormError(null);
     const code = state.trim().toUpperCase();
     if (!/^[A-Z]{2}$/.test(code)) {
-      setFormError('State must be the two-letter code, e.g. "GJ".');
+      setFormError('Choose the State these slabs are for.');
       return;
     }
     if (dates.first ?? missing) {
@@ -315,7 +317,7 @@ export default function StatutoryValuesPage() {
                       <div className="px-4 py-3 flex items-start justify-between border-b border-ps-border">
                         <div>
                           <p className="text-sm font-semibold text-ps-ink">
-                            {first.state} — effective {formatDate(first.effective_from)}
+                            {states[first.state] ?? first.state} — effective {formatDate(first.effective_from)}
                             {first.basis === "half_yearly" && (
                               <span className="ml-2 text-3xs font-medium text-brand bg-brand-surface px-1.5 py-0.5 rounded">
                                 half-yearly
@@ -412,7 +414,14 @@ export default function StatutoryValuesPage() {
 
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-                  <Field label="State code" value={state} onChange={v => setState(v.toUpperCase().slice(0, 2))} placeholder="GJ" />
+                  <div>
+                    <label htmlFor="sv-state" className="block text-2xs text-ps-label mb-1">State</label>
+                    {/* Every State, and not only those listed as charging the tax: the list is this product's own and a notification outranks it. */}
+                    <Select id="sv-state" value={state} onChange={e => setState(e.target.value)} size="sm">
+                      <option value="">Choose the State</option>
+                      {Object.entries(states).sort((a, b) => a[1].localeCompare(b[1])).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+                    </Select>
+                  </div>
                   <div>
                     <label htmlFor="sv-effective-from" className="block text-2xs text-ps-label mb-1">Effective from</label>
                     <DateInput id="sv-effective-from" value={effectiveFrom} onChange={setEffectiveFrom}

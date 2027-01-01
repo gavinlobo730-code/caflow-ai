@@ -50,6 +50,7 @@ PAYROLL_READS_WITH_NO_PERSON = {
     "get_run_summaries": "totals per run",
     "payroll_department_cost": "cost per department, a total",
     "get_statutory_values": "the statutory rates in force",
+    "get_work_states": "what payroll works out in each State, and no person",
     "one_time_earning_defaults": "the defaults for a kind of one-time earning",
     "payroll_wage_definition": "the question the definition of wages leaves open and the answer recorded for the client",
     "payroll_client_states": "the state each client's payroll is in",

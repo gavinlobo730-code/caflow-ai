@@ -42,12 +42,11 @@ import { LineCostCentre, useCostCentres } from "@/components/journal/LineCostCen
 import { removedEmployeeIdentifiers, type EmployeeIdentifier } from "@/lib/payroll/employeeIdentifiers";
 import { esiNumberNotice } from "@/lib/payroll/esiNumber";
 import { editedChoice, editedText } from "@/lib/forms/editedValue";
-import { GreaterChennaiFields } from "@/components/payroll/GreaterChennaiFields";
-import { WelfareFundField } from "@/components/payroll/WelfareFundField";
-import { welfareFundFields } from "@/lib/payroll/welfareFund";
-import { chennaiFields, TAMIL_NADU, type ChennaiForm, type LocalBody } from "@/lib/payroll/greaterChennai";
+import { WorkStateFields, useWorkStates } from "@/components/payroll/WorkStateFields";
+import { welfareFundFields, workStateFields } from "@/lib/payroll/workState";
+import { chennaiFields, type ChennaiForm, type LocalBody } from "@/lib/payroll/greaterChennai";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
-import { PT_STATES, type Client, type Employee } from "@/components/payroll/shared";
+import type { Client, Employee } from "@/components/payroll/shared";
 import { mainAction } from "@/lib/keys/onScreen";
 
 export function AddEmployeeModal({
@@ -86,7 +85,10 @@ export function AddEmployeeModal({
     other_rs: employee ? String((employee.other_allowances_paise ?? 0) / 100) : "0",
     pf_applicable: employee?.pf_applicable ?? false,
     esi_applicable: employee?.esi_applicable ?? false,
-    pt_state: employee?.pt_applicable ? (employee.pt_state ?? "NONE") : "NONE",
+    // Where they work, asked of everyone (POST-A-996). Somebody with no State on file and no tax was "No Professional Tax" in the old form, which
+    // never kept the State, so the tick starts on for them: it is for a person the State's Act leaves out.
+    pt_state: employee?.pt_state ?? "",
+    pt_charged: employee?.pt_state ? employee.pt_applicable === true : true,
     // TWO EXCEPTIONS THAT COULD NOT BE RECORDED FROM ANYWHERE (PAY-12).
     // Both columns are `NOT NULL DEFAULT true` (migrations 295 and 298), both
     // are read by the engine, and neither was on a model, in the CSV or on a
@@ -153,6 +155,7 @@ export function AddEmployeeModal({
     year: employee?.pt_half_yearly_income_fy ?? financialYearChoicesAround()[1],
   });
   const [leftOut, setLeftOut] = useState(employee?.lwf_left_out_as ?? "");
+  const work = useWorkStates();
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
   // All three dates are optional and every one of them moves money when blank: no date of birth means no age relief, no joining date
@@ -250,7 +253,9 @@ export function AddEmployeeModal({
         ...electionFields,
         ...fixedTermFields,
         ...chennaiSaid.fields,
-        ...welfareFundFields(form.pt_state, leftOut, employee),
+        ...welfareFundFields(work.states?.find(s => s.code === form.pt_state) ?? null, leftOut, employee),
+        // The State's professional tax is worked out by the server from the State (R2.10).
+        ...workStateFields(form.pt_state, form.pt_charged),
         name: form.name,
         pan: form.pan.toUpperCase() || null,
         gender: form.gender || null,
@@ -261,9 +266,6 @@ export function AddEmployeeModal({
         other_allowances_paise: otherPaise,
         pf_applicable: form.pf_applicable,
         esi_applicable: form.esi_applicable,
-        // Professional Tax — state-specific slab, computed server-side (R2.10).
-        pt_applicable: form.pt_state !== "NONE",
-        pt_state: form.pt_state === "NONE" ? null : form.pt_state,
         eps_eligible: form.eps_eligible,
         eps_deferred_to_60: form.eps_deferred_to_60,
         // Rule 19(2), POST-A-746: sent empty as null, which clears a date recorded by mistake (the server lists it as clearable).
@@ -449,14 +451,10 @@ export function AddEmployeeModal({
               </span>
             </div>
           )}
-          <div className="col-span-2 max-sm:col-span-1">
-            <label className="block text-xs font-medium text-ps-body mb-1">Professional Tax (state)</label>
-            <Select aria-label="Professional Tax (state)" value={form.pt_state} onChange={e => setForm(f => ({ ...f, pt_state: e.target.value }))}>
-              {PT_STATES.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}
-            </Select>
-          </div>
-          {form.pt_state === TAMIL_NADU && <GreaterChennaiFields value={chennai} onChange={setChennai} />}
-          <WelfareFundField state={form.pt_state} value={leftOut} onChange={setLeftOut} />
+          <WorkStateFields states={work.states} error={work.error} stored={employee?.pt_state ?? null}
+            value={form.pt_state} onChange={code => setForm(f => ({ ...f, pt_state: code }))}
+            charged={form.pt_charged} onCharged={on => setForm(f => ({ ...f, pt_charged: on }))}
+            chennai={chennai} onChennai={setChennai} leftOut={leftOut} onLeftOut={setLeftOut} />
           {/* The two statutory exceptions. Worded as the EXCEPTION (unticking
               is the unusual case) because both columns default true and both
               tests turn on a fact the master cannot hold: EPS on pay AT

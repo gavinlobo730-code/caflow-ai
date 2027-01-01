@@ -58,7 +58,7 @@ def db(monkeypatch):
     d.seed("payroll_employees", {
         "id": "e-1", "firm_id": FIRM, "client_id": "CLI", "name": "Asha", "basic_paise": 5_000_000,
         "hra_percent": 0.0, "da_percent": 0.0, "other_allowances_paise": 0, "lta_paise": 0, "medical_paise": 0,
-        "special_allowance_paise": 0, "pf_applicable": False, "esi_applicable": False, "pt_applicable": False,
+        "special_allowance_paise": 0, "pf_applicable": False, "esi_applicable": False, "pt_state": "KA", "pt_applicable": False,
         "is_active": True, "status": "active"})
     d.seed("attendance", {"firm_id": FIRM, "employee_id": "e-1", "month": 6, "year": 2026, "working_days": 26,
                           "days_present": 26, "casual_leaves": 0, "sick_leaves": 0, "earned_leaves": 0,

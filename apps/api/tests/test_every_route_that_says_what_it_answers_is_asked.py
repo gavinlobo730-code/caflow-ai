@@ -46,6 +46,7 @@ def _taken_back(c: TestClient, at: dict) -> object:
 
 #: handler -> how a screen asks it. `at` holds the ids of the books' own invoice, bill, receipt, payment, journal and bank line.
 ASKS: dict[str, Callable[[TestClient, dict], object]] = {
+    "routers.payroll.get_work_states": lambda c, at: c.get("/api/payroll/work-states"),
     "routers.sales_invoices.list_invoices": lambda c, at: c.get("/api/sales-invoices/", params=BOOKS),
     "routers.sales_invoices.get_invoice": lambda c, at: c.get(f"/api/sales-invoices/{at['invoice']}"),
     "routers.purchase_bills.list_purchase_bills": lambda c, at: c.get("/api/purchase-bills/", params=BOOKS),

@@ -356,11 +356,12 @@ def test_pt_registrations_are_per_state(mock_mode):
     assert sorted(r["state"] for r in rows) == ["KA", "MH"]
 
 
-def test_a_state_code_that_is_not_two_letters_is_refused():
+def test_a_state_is_kept_as_its_code_and_what_is_not_one_is_refused():
     from pydantic import ValidationError
     from models.payroll import PTRegistrationIn
     with pytest.raises(ValidationError):
-        PTRegistrationIn(client_id=CLIENT, state="Maharashtra", ptrc_number="x")
+        PTRegistrationIn(client_id=CLIENT, state="Mumbai", ptrc_number="x")
+    assert PTRegistrationIn(client_id=CLIENT, state="Maharashtra", ptrc_number="x").state == "MH"
 
 
 def test_deleting_a_registration_puts_the_state_back_into_the_gaps(mock_mode):

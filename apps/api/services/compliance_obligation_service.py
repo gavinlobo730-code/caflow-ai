@@ -778,8 +778,8 @@ def _professional_tax_obligations(financial_year: str, states: Optional[list[PtS
     cannot be told apart from a client that owes none."""
     if states is None:
         return [], [PT_NOT_READ]
-    from domain.payroll.professional_tax import levying_states
-    charging = levying_states(date(fy_end_year(financial_year) - 1, 4, 1))
+    from domain.payroll.professional_tax import UNREAD_STATES, levying_states
+    charging = {**levying_states(date(fy_end_year(financial_year) - 1, 4, 1)), **UNREAD_STATES}
     specs: list[dict] = []
     gaps: list[str] = []
     unread: list[str] = []

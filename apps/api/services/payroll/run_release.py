@@ -14,7 +14,7 @@ from domain.payroll import employer_nps
 from services import greater_chennai_tax_service, yearly_professional_tax_service
 from domain.payroll import lwf as lwf_domain
 from domain.payroll import identity as identity_domain
-from domain.payroll import firm_rates
+from domain.payroll import firm_rates, work_state
 from domain.payroll import contribution_rate
 from core import db_provider
 from domain.payroll import other_employer as other_employer_domain
@@ -87,6 +87,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     fund = lwf_service.registrations(db, firm_id, client_id)
     for emp in emps:
         gaps.extend(slip_gaps._statutory_gaps(emp, covered, on, fund=fund.acts))
+    gaps.extend(work_state.gaps(emps))
 
     # Attendance is read off the SLIPS, not off public.attendance: the slip
     # records what was true when it was computed (migration 324), and an

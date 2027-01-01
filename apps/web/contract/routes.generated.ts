@@ -2211,7 +2211,7 @@ export type EmployeeIn = {
   special_allowance_paise?: number;
   pf_applicable?: boolean;
   esi_applicable?: boolean;
-  pt_applicable?: boolean;
+  pt_applicable?: boolean | null;
   pt_state?: string | null;
   pt_local_body?: "greater_chennai" | "elsewhere" | null;
   pt_half_yearly_income_paise?: number | null;
@@ -3943,6 +3943,10 @@ export type LedgerLine = {
 export type LedgerUseIn = {
   key: string;
   account_id: string;
+};
+export type LeftOut = {
+  value: string;
+  label: string;
 };
 export type LinkChallanPaymentRequest = {
   journal_entry_id: string;
@@ -7029,6 +7033,10 @@ export type StartTimerBody = {
   description?: string | null;
   is_billable?: boolean;
 };
+export type StateLevy = {
+  status: "worked_out" | "recorded" | "by_town" | "none" | "not_built";
+  note: string;
+};
 export type StatedCash = {
   operating: number;
   working_capital: number;
@@ -8021,6 +8029,11 @@ export type VoucherLegIn = {
 export type WeekIn = {
   week_start: string;
 };
+export type WelfareFundLevy = {
+  status: "worked_out" | "recorded" | "by_town" | "none" | "not_built";
+  note: string;
+  leaves_out: LeftOut[];
+};
 export type WhatIsMissing = {
   member_id: string;
   name: string;
@@ -8032,6 +8045,15 @@ export type WhereIn = {
 };
 export type WithdrawDeclarationIn = {
   client_id: string;
+};
+export type WorkState = {
+  code: string;
+  name: string;
+  professional_tax: StateLevy;
+  labour_welfare_fund: WelfareFundLevy;
+};
+export type WorkStates = {
+  states: WorkState[];
 };
 export type WorkflowStepIn = {
   step_order: number;
@@ -9083,6 +9105,7 @@ export interface RouteAnswers {
   "GET /api/gstr5": Gstr5Month;
   "GET /api/inventory/movements/{movement_id}": StockMovementLink;
   "GET /api/note-currency/{kind}": NoteCurrencyQuestion | null;
+  "GET /api/payroll/work-states": WorkStates;
   "GET /api/purchase-bills/": PurchaseBillRow[];
   "GET /api/purchase-bills/{bill_id}": PurchaseBillDetail;
   "GET /api/purchase-payments": PurchasePaymentRow[];

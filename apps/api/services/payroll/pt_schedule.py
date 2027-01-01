@@ -11,6 +11,7 @@ from domain.payroll import firm_rates
 from domain.payroll import greater_chennai
 from domain.payroll import yearly_professional_tax as yearly_pt
 from domain.payroll import professional_tax as pt_domain
+from domain.payroll import work_state
 from dataclasses import dataclass
 from core import db_provider
 from core.query_day import query_day
@@ -263,11 +264,19 @@ def get_statutory_values(*, current_user: dict):
     return {
         "pt_slabs": slabs,
         "pt_levying_states": pt_domain.levying_states(ist_today()),
+        "states": work_state.STATES,
         "pt_modelled_states": sorted(_PT_MODELLED_STATES),
         "pt_recorded_states": sorted(covered),
         "pt_conflicts": firm_rates.slabs_recorded_against_a_modelled_state(
             slabs, _PT_MODELLED_STATES) + firm_rates.slabs_of_a_tax_that_ended(slabs, ist_today()),
     }
+
+
+def work_states(*, current_user: dict) -> list[dict]:
+    """Every State an employee may work in, each with what payroll works out there for this firm and what it does not (`domain/payroll/work_state`)."""
+    from services import lwf_service
+    db, firm_id, today = _db(), current_user["firm_id"], ist_today()
+    return work_state.for_the_form(recorded=_states_the_firm_covers(_read_firm_pt_slabs(db, firm_id), today), acts=lwf_service.acts(db, firm_id), on=today)
 
 
 def put_pt_slabs(*, body: PTSlabSetIn, current_user: dict):

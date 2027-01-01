@@ -83,7 +83,7 @@ from domain.validators import validate_pan
 # form or sent over the API was stored unchecked and wedged the ECR months
 # later. Re-exported under their old names because this module's callers and
 # tests use them.
-from domain.payroll import esic, greater_chennai             # noqa: E402
+from domain.payroll import esic, greater_chennai, work_state  # noqa: E402
 from domain.payroll.identity import IFSC_RE, UAN_RE            # noqa: E402,F401
 from core.ist_clock import ist_today, normalise_fy_label
 
@@ -372,12 +372,14 @@ def _said_of(row: dict, centres: Mapping[str, str]) -> tuple[dict, list[str]]:
     return out, problems
 
 
-def validate(rows: list[dict], *, existing_by_code: dict, centres: Mapping[str, str] = MappingProxyType({})) -> ImportResult:
+def validate(rows: list[dict], *, existing_by_code: dict, centres: Mapping[str, str] = MappingProxyType({}),
+             with_no_state: frozenset[str] = frozenset()) -> ImportResult:
     """Read the whole file and decide once.
 
     `existing_by_code` maps an employee_code already on file for this client to
     its row id — the caller reads it in ONE query, which is what makes the
     import idempotent without a lookup per row. `centres` is `centre_index` of the client's cost centres.
+    `with_no_state` are the employees on file whose State nobody recorded: a State given for the first time brings its professional tax with it.
     """
     result = ImportResult()
     if not rows:
@@ -466,7 +468,6 @@ def validate(rows: list[dict], *, existing_by_code: dict, centres: Mapping[str, 
         flags: dict[str, bool] = {}
         for column, field_name, default in (("pf_applicable", "pf_applicable", True),
                                             ("esi_applicable", "esi_applicable", True),
-                                            ("pt_applicable", "pt_applicable", False),
                                             # The DB default for both, so a
                                             # file that omits the column means
                                             # what it has always meant.
@@ -480,8 +481,9 @@ def validate(rows: list[dict], *, existing_by_code: dict, centres: Mapping[str, 
             else:
                 flags[field_name] = bool(value)
 
-        said, found = _said_of(row, centres)
-        problems.extend(f"Row {n}: {p}" for p in found)
+        state, charged, found = _state_of(row)
+        said, more = _said_of(row, centres)
+        problems.extend(f"Row {n}: {p}" for p in [*found, *more])
 
         if problems:
             result.problems.extend(problems)
@@ -502,7 +504,8 @@ def validate(rows: list[dict], *, existing_by_code: dict, centres: Mapping[str, 
             "uan": uan,
             "esi_number": _text(row, "esi_number") or None,
             "aadhaar_last4": aadhaar_last4,
-            "pt_state": _text(row, "pt_state").upper() or None,
+            "pt_state": state,
+            "pt_applicable": work_state.charged_unless_said(charged, state),
             **said,
             "bank_account_no": _text(row, "bank_account_no") or None,
             "bank_ifsc": ifsc,
@@ -511,7 +514,8 @@ def validate(rows: list[dict], *, existing_by_code: dict, centres: Mapping[str, 
             **flags,
         }
 
-        _place(result, n, existing_by_code.get(code.lower()) if code else None, row, payload)
+        on_file = existing_by_code.get(code.lower()) if code else None
+        _place(result, n, on_file, row, payload, brings_the_tax=charged is None and on_file in with_no_state)
 
     # A file that validated row by row can still be refused as a whole: the
     # duplicate-code check above is a FILE-level fact, not a row-level one.
@@ -545,14 +549,31 @@ def _greater_chennai(row: dict) -> tuple[dict, list[str]]:
     return out, problems
 
 
-def _place(result: ImportResult, n: int, existing_id: Optional[str], row: dict, payload: dict) -> None:
-    """A row with a code on file updates that employee with what the file says; any other row creates one with the whole payload."""
+def _state_of(row: dict) -> tuple[Optional[str], Optional[bool], list[str]]:
+    """The State somebody works in, what the file says of its professional tax (None: nothing, so it follows from the State), and what is wrong with either."""
+    problems: list[str] = []
+    try:
+        state = work_state.code_or_refuse(_text(row, "pt_state"))
+    except ValueError as refused:
+        state, problems = None, [str(refused)]
+    charged = None
+    if _text(row, "pt_applicable"):
+        charged, err = _bool(row, "pt_applicable", False)
+        problems.extend([err] if err else [])
+    return state, charged, problems
+
+
+def _place(result: ImportResult, n: int, existing_id: Optional[str], row: dict, payload: dict, *, brings_the_tax: bool) -> None:
+    """A row with a code on file updates that employee with what the file says; any other row creates one with the whole payload. `brings_the_tax`: nobody
+    had recorded this employee's State, and the file says nothing of its professional tax, so a State it gives brings that with it."""
     if notice := esic.number_notice(row.get("esi_number")):
         result.notices.append(f"Row {n}: {notice}")
     if not existing_id:
         result.to_create.append(payload)
         return
     update, emptied = _update_payload(row, payload)
+    if brings_the_tax and update.get("pt_state"):
+        update["pt_applicable"] = True
     result.to_update.append((existing_id, update))
     if emptied:
         result.emptied_identifiers.append((n, existing_id, emptied))

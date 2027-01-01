@@ -15,7 +15,7 @@ from domain.payroll import pay_formula, pay_heads
 from services import greater_chennai_tax_service, yearly_professional_tax_service
 from domain.payroll import lwf as lwf_domain
 from domain.payroll import identity as identity_domain
-from domain.payroll import firm_rates
+from domain.payroll import firm_rates, work_state
 from domain.payroll import contribution_rate
 from domain.payroll.statutory import admin_charge_for_establishment as payroll_admin_charge
 from core import db_provider
@@ -257,7 +257,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     by_id = {str(e["id"]): e for e in emps}
     statutory_gaps.extend(pt_schedule._built_in_pt_gaps(slips, by_id, pt_on) + greater_chennai_tax_service.gaps(chennai, emps, slips, month)
                           + yearly_professional_tax_service.gaps(pt_so_far, emps, slips, fy))
-    statutory_gaps.extend(lwf_domain.gaps(emps, year=y, month=m, registrations=lwf_recorded))
+    statutory_gaps.extend(lwf_domain.gaps(emps, year=y, month=m, registrations=lwf_recorded) + work_state.gaps(emps))
     statutory_gaps.extend(slip_gaps._wage_ceiling_gap(slips, by_id, month) + slip_gaps._employer_nps_gaps(slips, by_id, month, fy, declarations))
     statutory_gaps.extend(contributions._half_test_gap(slips, {str(e["id"]): e.get("name") for e in emps}, client_pf.employer_pf_counted))
     statutory_gaps.extend(contribution_rate.gaps(slips, month, fy, client_pf.reduced))

@@ -115,6 +115,7 @@ export interface Employee {
   pf_applicable: boolean;
   esi_applicable: boolean;
   pt_applicable: boolean;
+  pt_state?: string | null;
   status: string;
   joining_date?: string;
 }

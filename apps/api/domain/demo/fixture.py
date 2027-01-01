@@ -48,6 +48,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Callable, Iterable, NamedTuple, Optional
 
 from domain.gst.gstin import checksum_char
+from domain.payroll import lwf
 
 #: India's offset, written once: a seeded timestamp is a wall-clock time in India, not a UTC one.
 _IST = timezone(timedelta(hours=5, minutes=30))
@@ -1383,6 +1384,23 @@ def tan_for(client: "DemoClient") -> str:
     deductor has to carry."""
     city = "MUM" if client.state_code == HOME_STATE else "BLR"
     return f"{city}{client.name[0].upper()}{client.pan[5:9]}0{client.pan[-1]}"
+
+
+#: The two States the seeded clients are in, by the code payroll keeps for a State.
+_WORK_STATE = {HOME_STATE: "MH", AWAY_STATE: "KA"}
+
+
+def work_state_of(client: "DemoClient") -> str:
+    """The State a client's staff work in, which is the client's own: the professional tax and the Labour Welfare Fund of it are worked out (POST-A-996)."""
+    return _WORK_STATE[client.state_code]
+
+
+def state_levies(client: "DemoClient") -> dict[str, dict]:
+    """What the client records of its State's two levies: the certificate its professional tax is deposited under, written as a seed's because a State issues
+    it, and whether the Labour Welfare Fund Act reaches it, which is answered from the number of people it employs (`domain/payroll/lwf`)."""
+    state, on = work_state_of(client), date.fromisoformat(f"{client.payroll[-1].month}-01")
+    return {"pt": {"state": state, "ptrc_number": f"SEED-PTRC-{client.pan}"},
+            "lwf": {"state": state, "reached": len(client.employees) >= lwf.reaches_from(lwf.ACTS[state], on)}}
 
 
 def payroll_registrations(client: "DemoClient") -> dict[str, str]:

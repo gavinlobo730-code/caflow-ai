@@ -179,28 +179,6 @@ export function apiErr(e: unknown, fallback: string): string {
   return (e instanceof Error && e.message) || fallback;
 }
 
-// Professional Tax states offered on the employee form. The server computes
-// PT (services/payroll/; the frontend computes none — see R2.10) for the
-// states domain/payroll/professional_tax.MODELLED_STATES names, and a test holds
-// this list to it. Three of them go by the year's salary or income and not the
-// month's (POST-A-935). In Tamil Nadu each city or town charges its own
-// (POST-A-732), so the form asks where the employee works: Greater Chennai's is
-// built in (POST-A-885), and anywhere else a run deducts nothing and names the
-// gap unless the firm records the slabs in Settings.
-export const PT_STATES = [
-  { code: "NONE", label: "No Professional Tax" },
-  { code: "MH", label: "Maharashtra — Rs 175/200/mo (Feb Rs 300); women ≤ Rs 25k exempt" },
-  { code: "KA", label: "Karnataka — Rs 200/month if ≥ Rs 25,000 (Feb Rs 300)" },
-  { code: "WB", label: "West Bengal — Rs 100 to 208/month above Rs 20,000 (from October 2026)" },
-  { code: "AP", label: "Andhra Pradesh — Rs 150/month above Rs 15,000; Rs 200 above Rs 20,000" },
-  { code: "TG", label: "Telangana — Rs 150/month above Rs 15,000; Rs 200 above Rs 20,000" },
-  { code: "TR", label: "Tripura — Rs 150/month above Rs 7,500; Rs 208 above Rs 15,000" },
-  { code: "JH", label: "Jharkhand — by the year's salary, above Rs 3 lakh (Rs 100 to 208/month)" },
-  { code: "MP", label: "Madhya Pradesh — by the year's salary, above Rs 2.25 lakh (Rs 125 to 208/month)" },
-  { code: "PB", label: "Punjab — Rs 200/month if the year's income is above the tax-free limit" },
-  { code: "TN", label: "Tamil Nadu — Greater Chennai only, half-yearly (August and January)" },
-];
-
 /* EMPLOYEE_IMPORT_COLUMNS is deliberately NOT here.
  *
  * The rail used to carry its own list — `basic_rs`, no `employee_code`, keys

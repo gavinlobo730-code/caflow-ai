@@ -7,6 +7,7 @@ read here (POST-A-039); `services/payroll/__init__.py` says which module holds w
 from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from typing import Annotated, Optional
 from models.calendar_month import MonthLabel, OptionalMonthLabel
+from models.answers import answers
 from models.common import api_response
 from models.payroll import (
     EmployeeIn, EmployeeUpdateIn, SalaryStructureIn, PayrollRunIn, PayrollDisburseIn, DeclarationIn, DeclarationVerifyIn, StatutoryIdentityIn,
@@ -16,6 +17,7 @@ from models.payroll import (
 from core.permissions import rbac
 from services.audit_service import audited
 from models.fy import FYLabel, OptionalFYLabel
+from models.payroll_answers import WorkStates
 from models.payroll_requests import (
     AfterLeavingIn, ArrearsReliefIn, BonusDeclarationIn, BonusDisqualificationIn, DeclaredMonthIn, ECRFiledIn, EmployeeLoanIn,
     EmployeePortalInviteIn, InLieuReliefIn, MappedIPsIn, PayHeadFormulaTryIn, PerquisiteRecordIn, PerquisiteValuationIn, RemittanceIn,
@@ -360,6 +362,12 @@ def get_statutory_values(
 ):
     """What this firm has recorded, and which states still need it."""
     return api_response(True, pt_schedule.get_statutory_values(current_user=current_user))
+
+
+@router.get("/work-states", responses=answers(WorkStates))
+def get_work_states(current_user: dict = Depends(rbac("payroll", "read"))):
+    """Every State an employee may work in, in words: what payroll works out there and what it does not."""
+    return api_response(True, {"states": pt_schedule.work_states(current_user=current_user)})
 
 
 @router.put("/statutory-values/pt")

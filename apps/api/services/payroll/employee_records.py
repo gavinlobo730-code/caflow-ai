@@ -222,12 +222,13 @@ def import_employees(*, data: EmployeeImportIn, current_user: dict):
     # reason this endpoint exists is that the per-row shape crossed a region
     # boundary fifty times.
     # The identifiers come in the same read, so a row that would empty one on file is refused without a second query (POST-A-472).
-    existing = (db.table("payroll_employees").select("id, employee_code, " + ", ".join(EMPLOYEE_IDENTIFIERS))
+    existing = (db.table("payroll_employees").select("id, employee_code, pt_state, " + ", ".join(EMPLOYEE_IDENTIFIERS))
                 .eq("firm_id", current_user["firm_id"])
                 .eq("client_id", data.client_id).execute().data) or []
     existing_by_code = importer.code_index(existing)
 
-    result = importer.validate(data.rows, existing_by_code=existing_by_code, centres=_centres_a_file_names(db, current_user["firm_id"], data))
+    result = importer.validate(data.rows, existing_by_code=existing_by_code, centres=_centres_a_file_names(db, current_user["firm_id"], data),
+                               with_no_state=frozenset(r["id"] for r in existing if not str(r.get("pt_state") or "").strip()))
     # An update row is the edit of an employee, so a blank cell over an identifier on file is refused in the edit's own sentence, keyed to
     # the spreadsheet row, and the whole file with it (POST-A-472). A column the file does not carry is not written at all (the importer).
     stored_by_id = {r["id"]: r for r in existing}
@@ -352,6 +353,13 @@ def update_employee(*, employee_id: str, data: EmployeeUpdateIn, current_user: d
         if plan.problems:
             raise HTTPException(status_code=422, detail=" ".join(plan.problems))
         update.update(plan.changes)
+    # THE STATE'S PROFESSIONAL TAX FOLLOWS FROM THE STATE (POST-A-996). A State recorded for the first time, with nothing said of the tax, brings its tax with
+    # it; where one was on file, a recorded "no" is a person its Act leaves out and stays. The row is read only then.
+    if update.get("pt_state") and update.get("pt_applicable") is None:
+        held = (db.table("payroll_employees").select("pt_state")
+                .eq("id", employee_id).eq("firm_id", current_user["firm_id"]).maybe_single().execute().data) or {}
+        if not str(held.get("pt_state") or "").strip():
+            update["pt_applicable"] = True
     # FIXED-TERM EMPLOYMENT (POST-A-526, migration 770). Withdrawing it clears the contract's end date with it, and an end date sent alone
     # lands only on an employee who IS on a fixed term, in a sentence rather than by the database's CHECK. The row is read only then.
     if update.get("fixed_term_employment") is False:

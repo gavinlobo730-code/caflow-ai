@@ -31,7 +31,8 @@ const EXCEPTION_LABEL: Record<string, string> = {
   pan: "PAN missing or invalid",
   date_of_birth: "Date of birth missing (old regime)",
   bank: "Bank details missing or invalid",
-  pt_state: "Professional tax state not modelled",
+  work_state: "State they work in not recorded",
+  pt_state: "Professional tax not worked out for their State",
 };
 
 export function ExceptionIndexTab() {

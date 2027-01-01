@@ -259,10 +259,3 @@ def test_one_months_payment_closes_neither_a_quarter_nor_a_year(state, says):
     [said] = closes.close_for_recorded_remittance(db=None, firm_id=FIRM, client_id=CLIENT, remittance=entry, actor=None, may_write_compliance=True)
     assert not said["closed"] and not said["needs_action"] and says in said["message"]
     assert closes.note_after_retraction(db=None, firm_id=FIRM, client_id=CLIENT, remittance=entry) is None
-
-
-def test_the_employee_form_offers_every_state_that_is_worked_out_and_no_other():
-    import re
-    source = (Path(__file__).resolve().parents[2] / "web" / "components" / "payroll" / "shared.ts").read_text(encoding="utf-8")
-    offered = set(re.findall(r'\{ code: "([A-Z]{2})"', source[source.index("export const PT_STATES"):]))
-    assert offered == set(pt.MODELLED_STATES) | {"TN"}

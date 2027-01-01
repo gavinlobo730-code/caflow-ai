@@ -7,9 +7,9 @@ All monetary amounts in integer paise.
 """
 from decimal import Decimal
 from datetime import date as _date
-from pydantic import BaseModel, Field, StrictBool, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, Field, StrictBool, field_validator, model_validator
 from pydantic_core import PydanticCustomError
-from typing import ClassVar, FrozenSet, Literal, Optional
+from typing import Annotated, ClassVar, FrozenSet, Literal, Optional
 import re
 
 from domain.validators import validate_pan
@@ -17,12 +17,17 @@ from domain.pan import NOT_THE_SHAPE, pan_problem
 from domain.payroll import greater_chennai, lwf
 from domain.payroll import identity as identity_domain
 from domain.payroll import pf_wage_election as pf_election_domain
+from domain.payroll import work_state
 from domain.quantity import quantity_violation
 from models.calendar_month import MonthLabel
 from models.cost_centre import NamesACostCentre
 from models.fy import FYLabel, OptionalFYLabel
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate, a_real_date
 from core.ist_clock import ist_today
+
+
+#: A State in a request: its two-letter code, or its name, kept as the code. Anything that is not one of the thirty-six is refused in a sentence.
+WorkState = Annotated[Optional[str], AfterValidator(work_state.code_or_refuse)]
 
 
 def _relief_date_records_the_disability(row):
@@ -34,6 +39,10 @@ def _relief_date_records_the_disability(row):
                              "leave the date out.")
         row.person_with_disability = True
     return row
+
+
+def _no_state() -> str:
+    raise ValueError("Say which State this is for, by its name or its two-letter code such as MH or GJ.")
 
 
 def _stated_income_has_its_year(row):
@@ -90,8 +99,10 @@ class EmployeeIn(NamesACostCentre):
     special_allowance_paise: int = 0
     pf_applicable: bool = True
     esi_applicable: bool = True
-    pt_applicable: bool = False
-    pt_state: Optional[str] = None
+    #: The State they work in, asked of everyone (POST-A-996: `domain/payroll/work_state`). `pt_applicable` is that State's professional tax being theirs: not
+    #: said means yes wherever a State is recorded, and a recorded no is somebody its Act leaves out.
+    pt_applicable: Optional[bool] = None
+    pt_state: WorkState = None
     #: POST-A-885, migration 939: for an employee in Tamil Nadu, whose professional tax it is, and the income the Corporation's is read against where
     #: this client's payslips do not hold it (`domain/payroll/greater_chennai`). None: not recorded.
     pt_local_body: Optional[greater_chennai.LocalBody] = None
@@ -193,6 +204,11 @@ class EmployeeIn(NamesACostCentre):
     @model_validator(mode="after")
     def the_stated_income_has_its_year(self):
         return _stated_income_has_its_year(self)
+
+    @model_validator(mode="after")
+    def the_states_tax_follows_from_the_state(self):
+        self.pt_applicable = work_state.charged_unless_said(self.pt_applicable, self.pt_state)
+        return self
 
     @model_validator(mode="after")
     def election_is_consistent(self):
@@ -362,7 +378,7 @@ class EmployeeUpdateIn(NamesACostCentre):
     pf_applicable: Optional[bool] = None
     esi_applicable: Optional[bool] = None
     pt_applicable: Optional[bool] = None
-    pt_state: Optional[str] = None
+    pt_state: WorkState = None
     pt_local_body: Optional[greater_chennai.LocalBody] = None
     pt_half_yearly_income_paise: Optional[int] = Field(None, ge=0)
     pt_half_yearly_income_fy: OptionalFYLabel = None
@@ -883,12 +899,7 @@ class PTRegistrationIn(BaseModel):
     @field_validator("state")
     @classmethod
     def _state_code(cls, v):
-        s = str(v or "").strip().upper()
-        if not re.match(r"^[A-Z]{2}$", s):
-            raise ValueError(
-                "State must be the two-letter code payroll_employees.pt_state "
-                'carries — "MH", "KA", "TN".')
-        return s
+        return work_state.code_or_refuse(v) or _no_state()
 
 
 class AttendanceRowIn(BaseModel):
@@ -1091,11 +1102,7 @@ class PTSlabSetIn(BaseModel):
     @field_validator("state")
     @classmethod
     def _state_code(cls, v):
-        s = str(v or "").strip().upper()
-        if not re.match(r"^[A-Z]{2}$", s):
-            raise ValueError('State must be the two-letter code payroll_employees.pt_state '
-                             'carries — "GJ", "TG", "KL".')
-        return s
+        return work_state.code_or_refuse(v) or _no_state()
 
     @field_validator("bands")
     @classmethod

@@ -96,7 +96,7 @@ test("the statutory values dialog says its refusals inside itself, not on the pa
     assert.ok(call.trim() === "null" || (/["']ok["']/.test(call) && !/["']err["']/.test(call)),
       `save() puts something on the page's message line that is not the success message, which the full-screen dialog covers: setMsg(${call.slice(0, 80)})`);
   }
-  for (const sentence of ["State must be the two-letter code", "the amounts must be plain figures in rupees (commas only where an amount is usually grouped", "The set was refused."]) {
+  for (const sentence of ["Choose the State these slabs are for", "the amounts must be plain figures in rupees (commas only where an amount is usually grouped", "The set was refused."]) {
     assert.ok(save.includes(sentence), `save() no longer has the sentence: ${sentence}`);
   }
   assert.ok(code.includes("are all "), "the sentence for a notification that names no source or day no longer exists");
