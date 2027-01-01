@@ -31,12 +31,13 @@ SECTIONS = [
     ("post-demo-C-yours.md", "after the demo: only the owner or outsiders can do"),
 ]
 NEW_FINDINGS = ("new-findings.md", "everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total")
-#: The owner's two set-aside groups (30-11-2026): money, and marketing and website. Each holds lines of any letter, with their ids; they are counted on their own and are NOT
+#: The owner's set-aside groups: money, and marketing and website (30-11-2026), a lawyer's (8-12-2026), and ideas from Instagram (1-1-2027). Each holds lines of any letter, with their ids; they are counted on their own and are NOT
 #: part of the open numbers, and nothing in them is worked or asked about until the owner says.
 LATER = [
     ("money-later.md", "SET ASIDE: every item that is a spend, for later, when the owner says; NOT counted in the open numbers"),
     ("marketing-website-later.md", "SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers"),
     ("lawyer-later.md", "SET ASIDE: every item that waits on a lawyer's reading or drafting, for later, when the owner engages one; NOT counted in the open numbers"),
+    ("insta-ideas.md", "SET ASIDE: ideas from Instagram for the future that have no line elsewhere, and a table answering every tip so far; NOT counted in the open numbers"),
 ]
 #: The owner's group of 14-12-2026 (IST): every item that waits on a document or a file the owner sends. Any letter and phase, ids unchanged,
 #: and COUNTED in the open numbers, as a column of its own, because it is open work that waits only on the document.
@@ -222,7 +223,7 @@ def render_block(ledger: Path = LEDGER) -> str:
     lines = [START, "", "| file | items | what it holds |", "|---|---|---|", *rows, "",
              f"**THE BACKLOG: {total} open items** ({pre} before the demo, {total - pre} after); {high} after-demo items are `high` priority; {unsure} are UNSURE. "
              + (f"A further **{parked} items are parked** (not counted above)." if parked else "Nothing is parked.")
-             + f" The owner's three groups, kept apart and shown below, are for later and are not in these active numbers.",
+             + f" The owner's four groups, kept apart and shown below, are for later and are not in these active numbers.",
              "",
              f"**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: {alone} of the {every} open items** ({back['alone']} in the backlog, {new['alone']} in the new findings). "
              f"Only these are in the A files: a line that waits on anyone is not there. {alone - queued_all} can be started today and {queued_all} wait their turn behind something else "
@@ -239,8 +240,9 @@ def render_block(ledger: Path = LEDGER) -> str:
              f"| Money | {later_counts['money-later.md']} |",
              f"| Marketing and website | {later_counts['marketing-website-later.md']} |",
              f"| With a lawyer | {later_counts['lawyer-later.md']} |",
-             f"| **all three groups** | {sum(later_counts.values())} |", "",
-             f"**All together the ledger holds {every + sum(later_counts.values())} items**: {every} active (the table above) and {sum(later_counts.values())} set aside in the three groups.",
+             f"| Ideas from Instagram | {later_counts['insta-ideas.md']} |",
+             f"| **all four groups** | {sum(later_counts.values())} |", "",
+             f"**All together the ledger holds {every + sum(later_counts.values())} items**: {every} active (the table above) and {sum(later_counts.values())} set aside in the four groups.",
              "",
              f"**NEW FINDINGS: {new_total} open** ({new_pre} before the demo, {new_total - new_pre} after; {new_high} `high` priority; {new_unsure} UNSURE), counted apart from the backlog "
              f"and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).",
