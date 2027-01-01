@@ -8,9 +8,8 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (25-12-2026 IST, counted from the rows below; one added and twenty-eight fetched, let go or moved to my list 26-12-2026):** 23 rows to fetch from websites, in them a few I try myself first
-and one customs row that waits, and some that repeat another download; 15 files of your own; and 5 that are an enquiry, a login, a test or a
-contract rather than a download. The rows that needed no document were moved out that evening.
+**What it comes to (1-1-2027 IST, counted from the rows below):** 23 rows: 8 files of your own, 14 from websites, and 1 that is an enquiry or a
+contract rather than a download. None is urgent; most wait for a client who needs them. The rows that needed no document were moved out on 25-12-2026.
 **27-12-2026 (IST): the twelve rows that need somebody signed in to a government portal were taken out**, on the owner's instruction, and are in `needs-a-login.md`;
 the table below and the headings are counted without them.
 What I fetched myself is listed in its own section near the end and needs nothing from you. India Code (`indiacode.gov.in`) answers this
@@ -44,7 +43,6 @@ From a client's books or a login you hold. Nothing here can be found on a public
 | | What to fetch | Item |
 |---|---|---|
 |  | A few real Form 16 PDFs | POST-C-086 |
-|  | From TallyPrime's sample company: a credit note and a debit note with GST, each against an invoice, then the Day Book as XML | POST-B-175 |
 |  | Later, from the first pilot firm: a year's Tally export with Tally's own trial balance, stock summary and GST returns, to prove the import | POST-B-298 |
 |  | The names of your payroll clients' banks and each bank's salary-upload file format | POST-C-126 |
 |  | A real MT940 bank statement file | POST-B-241 |
