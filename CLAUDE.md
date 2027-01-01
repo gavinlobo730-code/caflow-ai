@@ -113,9 +113,8 @@ asked for again. Where one of them differs from a default, this section wins.
   faithfully what was verified, what was not and what is waiting on whom. The owner's list
   (money, tasks only the owner can do, statutory and legal needs) is kept in one place and
   refreshed, not scattered across replies.
-- **Pace and start.** Steady: one batch at a time, with the next prepared while the checks of
-  the last run. Building starts on 15 October 2026 at 04:30 IST, after the owner's weekly
-  credits refresh; the start is scheduled.
+- **Pace.** Steady: one batch at a time, with the next prepared while the checks of
+  the last run.
 
 ## Design record index
 
@@ -764,7 +763,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A PERSON WHO ASKS WHAT IS HELD ABOUT THEM IS ANSWERED FROM THE RECORDS THE FIRM SAYS ARE THEM
 - A MEMBER READS WITH THEIR OWN SIGN-IN ONLY WHAT A ROUTE OF THEIRS READS, AND THE FIRM'S OWN PRACTICE IS NOBODY'S BY ASSIGNMENT
 
-### `docs/design-record/workflow-and-team.md` (9 entries): Workflow engine slices and the Team screen's permission notice
+### `docs/design-record/workflow-and-team.md` (10 entries): Workflow engine slices and the Team screen's permission notice
 
 - MIGRATION 481 IS THE SCHEMA FOR BOTH WORKFLOW HALVES, AND NOTHING READS IT YET
 - A SAVED WORKFLOW RUNS EVERY STEP IT WAS SAVED WITH, AND A PERSON WHO PRESSES RUN RUNS THAT WORKFLOW
@@ -774,6 +773,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A FIRM'S OWN WORDS FOR AN OBLIGATION'S STAGES COME FIRST, AND ITS TASK IS MADE BY ITSELF ONLY WHERE THE FIRM ASKED
 - WORK SENT BACK FROM REVIEW IS COUNTED ON THE OBLIGATION, AND AN ENGAGEMENT IS OVER ITS HOURS ON ALL ITS TIME
 - A PERSON TAKEN OFF THE TEAM REACHES NOTHING AND IS STILL NAMED ON WHAT THEY DID, AND THE FIRM'S PEOPLE ARE READ FROM THE SERVER
+- A MANAGER IS MAILED ONCE ABOUT AN OVERDUE TASK SOMEBODY ELSE HOLDS, AND A PARTNER WHERE NO MANAGER CAN OPEN THE CLIENT
 - A WORKFLOW IS SAVED ONLY IF IT RUNS AS IT READS, A CHECK IS A STEP THAT ASKS WHAT IS TRUE NOW, AND DAYS ARE CHOSEN WITH THEIR CLIENTS
 
 ## Repo layout
@@ -1239,8 +1239,6 @@ _Longer design records for this area were moved to `docs/design-record/ledger-an
   periods of one call straddle years, so a single date applied to all of them shortens
   the wrong one — and converted **UTC → IST** before the date is taken, because 20:00 UTC
   on 30 November is 1 December in India and the two fall on opposite sides of the cutoff.
-  It used to take an `annual_return_filed_on` parameter that nothing ever passed, so every
-  window reported the 30 November limit (GST-09).
 - **§195 asks CHARGEABILITY before it asks a rate, and the resident sections do
   not reach a non-resident at all.** §194C, §194J and their neighbours charge, in
   their own words, sums paid "to a **resident**"; §195 charges a payment to a

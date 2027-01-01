@@ -45,7 +45,7 @@ def get_email_preferences(current_user: dict = Depends(rbac("notification", "rea
     from services import practice_mail_service
     return api_response(True, {
         "events": practice_mail_service.effective_preferences(
-            current_user["firm_id"], _me(current_user)),
+            current_user["firm_id"], _me(current_user), current_user.get("role")),
         # Whether the deployment sends this mail at all, so the screen never lets
         # a person tick "email me" for mail that cannot arrive.
         "mail_enabled": practice_mail_service.mail_enabled(),
@@ -65,7 +65,7 @@ def set_email_preference(body: EmailPreferenceIn,
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return api_response(True, {
-        "events": practice_mail_service.effective_preferences(current_user["firm_id"], me),
+        "events": practice_mail_service.effective_preferences(current_user["firm_id"], me, current_user.get("role")),
         "mail_enabled": practice_mail_service.mail_enabled(),
     })
 

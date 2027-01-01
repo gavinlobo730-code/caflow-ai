@@ -87,3 +87,10 @@ POST-A-212, migration 671. Migration 452 gave a task its own whole-minute estima
     `shared/questionnaire-vectors.json` is read by both suites.
   - ⚠️ **NOT DONE**: nobody is reminded by itself of a list they have not answered (staff press Remind); an answer fills no box of a return, because a person reads it
     first; the list a workflow sends by itself is not a step yet.
+
+- **A MANAGER IS MAILED ONCE ABOUT AN OVERDUE TASK SOMEBODY ELSE HOLDS, AND A PARTNER WHERE NO MANAGER CAN OPEN THE CLIENT** (POST-A-976, the owner's yes of 1-1-2027, no
+  migration). The nightly look at overdue tasks mailed the assignee alone. It now also mails each Manager who can open the task's client and may
+  read tasks (their own ticks are asked, not their role alone), listing every overdue task somebody else holds or nobody does. A Partner is told
+  only where no Manager can open the client: in a practice without Managers the Partner is who manages the work. **Once per due date**, read back
+  from the mail log: nothing repeats weekly, and a task given a new date is told again only if that date passes too. It has its own switch
+  (`team_task_overdue`), shown only to the two roles who can ever be sent it. The assignee's weekly reminder is unchanged.

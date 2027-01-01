@@ -42,7 +42,9 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Callable, Iterable, Optional
 
+from core.db_paging import fetch_all_in
 from core.ist_clock import ist_today
+from core.permissions import can_user, canonical_role
 from core.urls import frontend_base
 from domain import practice_notices as rules
 from services import email_outbox_service, email_service
@@ -93,8 +95,8 @@ def chosen_preferences(firm_id: str, user_id: str) -> dict[str, bool]:
             if isinstance(r.get("event_type"), str)}
 
 
-def effective_preferences(firm_id: str, user_id: str) -> list[dict]:
-    return rules.effective_preferences(chosen_preferences(firm_id, user_id))
+def effective_preferences(firm_id: str, user_id: str, role: Optional[str]) -> list[dict]:
+    return rules.effective_preferences(chosen_preferences(firm_id, user_id), canonical_role(role))
 
 
 def set_preference(firm_id: str, user_id: str, event_type: str, email_enabled: bool) -> dict:
@@ -541,32 +543,18 @@ def _recently_mailed(firm_id: str, event_type: str, today: date) -> dict[tuple[s
     return out
 
 
-def send_overdue_task_mails(firm_id: str, tasks: list[dict],
-                            today: Optional[date] = None) -> dict:
-    """One mail per ASSIGNEE listing their overdue tasks, then a reminder each
-    week while they stay open — never daily, which is the shape of the
-    forty-one-days-running bug the obligation sweep had to be repaired for."""
-    today = today or ist_today()
-    today_s = today.isoformat()
-    overdue: dict[str, list[dict]] = {}
-    for t in tasks:
-        who = _assignee_of(t)
-        due = str(t.get("due_date") or "")[:10]
-        if (not who or not due or due >= today_s
-                or (t.get("status") or "") in _DONE_TASK_STATUSES):
-            continue
-        overdue.setdefault(str(who), []).append(t)
-    if not overdue:
-        return {}
-    mailed = _recently_mailed(firm_id, "task_overdue", today)
-    # The mail names the client, so it goes only for a task whose client the assignee can open (POST-A-451): a task that
-    # still names somebody the firm's assignments have since kept from the client is theirs on the list, not in their inbox.
-    # One answer per (person, client) for the sweep; a read that fails answers "no" (nothing is mailed that nobody checked).
-    reach: dict[tuple[str, str], bool] = {}
-    left_out: list[tuple[str, str]] = []
+def _past_due(tasks: list[dict], today: date) -> list[dict]:
+    """The open tasks whose day has gone by."""
+    return [t for t in tasks if str(t.get("due_date") or "")[:10] and str(t["due_date"])[:10] < today.isoformat()
+            and (t.get("status") or "") not in _DONE_TASK_STATUSES]
 
-    def can_open(person: dict, user_id: str, client_id) -> bool:
-        key = (user_id, str(client_id or ""))
+
+def _reach_of(firm_id: str) -> Callable[[dict, Optional[str]], bool]:
+    """Whether a person can open a client, asked once for each pair in a sweep. A read that fails answers "no": nothing is mailed that nobody checked."""
+    reach: dict[tuple[str, str], bool] = {}
+
+    def can_open(person: dict, client_id: Optional[str]) -> bool:
+        key = (str(person["id"]), str(client_id or ""))
         if key not in reach:
             try:
                 from core.authz import member_reaches_client
@@ -576,7 +564,27 @@ def send_overdue_task_mails(firm_id: str, tasks: list[dict],
                 capture_soft_failure(exc, operation="practice_mail.overdue_reach", firm_id=firm_id)
                 reach[key] = False
         return reach[key]
+    return can_open
 
+
+def send_overdue_task_mails(firm_id: str, tasks: list[dict],
+                            today: Optional[date] = None) -> dict:
+    """One mail per ASSIGNEE listing their overdue tasks, then a reminder each
+    week while they stay open — never daily, which is the shape of the
+    forty-one-days-running bug the obligation sweep had to be repaired for."""
+    today = today or ist_today()
+    overdue: dict[str, list[dict]] = {}
+    for t in _past_due(tasks, today):
+        who = _assignee_of(t)
+        if who:
+            overdue.setdefault(str(who), []).append(t)
+    if not overdue:
+        return {}
+    mailed = _recently_mailed(firm_id, "task_overdue", today)
+    # The mail names the client, so it goes only for a task whose client the assignee can open (POST-A-451): a task that
+    # still names somebody the firm's assignments have since kept from the client is theirs on the list, not in their inbox.
+    can_open = _reach_of(firm_id)
+    left_out: list[tuple[str, str]] = []
     kept: dict[str, list[dict]] = {}
     members: dict[str, dict] = {}
     for user_id, mine in overdue.items():
@@ -584,7 +592,7 @@ def send_overdue_task_mails(firm_id: str, tasks: list[dict],
         if not person:
             continue
         members[user_id] = person
-        ok = [t for t in mine if can_open(person, user_id, t.get("client_id"))]
+        ok = [t for t in mine if can_open(person, t.get("client_id"))]
         left_out += [(user_id, str(t["id"])) for t in mine if t not in ok]
         if ok:
             kept[user_id] = ok
@@ -622,13 +630,78 @@ def send_overdue_task_mails(firm_id: str, tasks: list[dict],
     return tally
 
 
-def tell_people_what_is_overdue(firm_id: str) -> dict:
-    """The nightly look at the firm's open tasks: each person is mailed their own overdue ones (`send_overdue_task_mails`). Nothing is read while the practice's own mail is switched off.
+def _already_told(firm_id: str, task_ids: list[str]) -> set[tuple[str, str, str]]:
+    """(address, task, tier) of every mail a manager has been sent about these tasks."""
+    rows = fetch_all_in(
+        lambda: _db().table("practice_email_log").select("id, recipient_email, ref_id, tier")
+        .eq("firm_id", firm_id).eq("event_type", "team_task_overdue").eq("status", "sent"),
+        "ref_id", task_ids, label="practice_mail_service.already_told")
+    return {(str(r.get("recipient_email") or "").strip().lower(), str(r.get("ref_id")), str(r.get("tier"))) for r in rows}
 
-    Until 31-12-2026 the same step also ran the firm's "escalation rules", which told a manager or moved a task to somebody else. No route, screen or function could ever make such a rule and no
-    firm had one, so it had never told anybody anything (POST-A-023); whether a manager is told is POST-A-976, the owner's to say."""
+
+def send_team_overdue_mails(firm_id: str, tasks: list[dict], today: Optional[date] = None) -> dict:
+    """One mail to each MANAGER listing the overdue tasks somebody else holds, or nobody does, the first time each is found overdue (POST-A-976, the owner's yes of 1-1-2027).
+
+    WHO. The Managers who can open the task's client and may read tasks. A Partner is told only where there is no such Manager: in a practice without Managers
+    the Partner is who manages the work. The person who holds the task has a mail of their own and is not told twice.
+    ONCE. A task is told once for the day it was due. Given a new date it is a new fact, told again only if that day passes too. Nothing repeats weekly: the
+    reminder is the assignee's, and a list of other people's work that comes back every week is one nobody reads."""
+    today = today or ist_today()
+    overdue = _past_due(tasks, today)
+    if not overdue:
+        return {}
+    from repositories.user_repository import user_repo
+    from services.user_permission_service import overrides_for
+    people = {str(p["id"]): p for p in user_repo.find_all(firm_id=firm_id) if p.get("id")}
+    seniors = [p for p in people.values() if p.get("is_active") is not False and canonical_role(p.get("role")) in ("Manager", "Partner")]
+    seniors = [p for p in seniors if can_user({**p, "permission_overrides": overrides_for(_db(), firm_id, str(p["id"]))}, "task", "read")]
+    can_open = _reach_of(firm_id)
+    to_tell: dict[str, list[dict]] = {}
+    for t in overdue:
+        reached = [p for p in seniors if can_open(p, t.get("client_id"))]
+        managers = [p for p in reached if canonical_role(p.get("role")) == "Manager"]
+        for p in managers or reached:
+            if str(p["id"]) != str(_assignee_of(t)):
+                to_tell.setdefault(str(p["id"]), []).append(t)
+    if not to_tell:
+        return {}
+    told = _already_told(firm_id, sorted({str(t["id"]) for ts in to_tell.values() for t in ts}))
+    names = client_names(firm_id, [t.get("client_id") for ts in to_tell.values() for t in ts])
+
+    def line(t: dict) -> str:
+        holder = people.get(str(_assignee_of(t) or ""))
+        who = (holder.get("full_name") or "a member of the team") if holder else "nobody" if not _assignee_of(t) else "somebody no longer on the team"
+        of = f" — {names.get(str(t['client_id']), 'a client')}" if t.get("client_id") else ""
+        return f"{t.get('title') or 'A task'}{of} (was due {pretty_date(t.get('due_date'))}), assigned to {who}"
+
+    tally: dict[str, int] = {}
+    for user_id, theirs in to_tell.items():
+        person = people[user_id]
+        email = str(person.get("email") or "").strip().lower()
+        by_ref = {ref: t for t in theirs for ref in [Ref("task", str(t["id"]), f"overdue {str(t['due_date'])[:10]}")] if (email, ref.ref_id, str(ref.tier)) not in told}
+        if not by_ref:
+            continue
+
+        def send(refs: list[Ref], person=person, by_ref=by_ref) -> bool:
+            todo = sorted((by_ref[r] for r in refs), key=lambda t: str(t.get("due_date")))
+            one = len(todo) == 1
+            return email_service.send_attention_digest(
+                str(person.get("email")), person.get("full_name") or "",
+                "A task in your team is overdue" if one else f"{len(todo)} tasks in your team are overdue",
+                "This task is past its due date:" if one else "These tasks are past their due date:",
+                [("Overdue", [line(t) for t in todo])], link=app_link("/tasks"))
+
+        status = deliver(firm_id, "team_task_overdue", person, list(by_ref), send, day=today)
+        tally[status] = tally.get(status, 0) + 1
+    return tally
+
+
+def tell_people_what_is_overdue(firm_id: str) -> dict:
+    """The nightly look at the firm's open tasks: each person is mailed their own overdue ones, and a manager those of other people the first time. Nothing is read
+    while the practice's own mail is switched off."""
     if not mail_enabled():
         return {"mailed": 0}
     from repositories.task_repository import task_repo
-    tally = send_overdue_task_mails(firm_id, task_repo.find_all(firm_id=firm_id, status=None))
-    return {"mailed": tally.get("sent", 0), **tally}
+    tasks = task_repo.find_all(firm_id=firm_id, status=None)
+    own, team = send_overdue_task_mails(firm_id, tasks), send_team_overdue_mails(firm_id, tasks)
+    return {"mailed": own.get("sent", 0), **own, **({"managers": team} if team else {})}
