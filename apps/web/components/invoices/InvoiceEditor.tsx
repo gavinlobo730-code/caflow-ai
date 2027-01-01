@@ -93,6 +93,7 @@ import { editedChoice, editedText } from "@/lib/forms/editedValue";
 import { useSaveKey } from "@/lib/api/saveKey";
 import { mainAction } from "@/lib/keys/onScreen";
 import type { Body } from "@/lib/api/contract";
+import { useTaxHeads } from "@/lib/gst/useTaxHeads";
 
 type SaveAction = "draft" | "issue" | "send";
 
@@ -713,6 +714,7 @@ export function InvoiceEditor({
     ? CUSTOM_TERM
     : (creditDays === "" ? "" : termLabelForDays(Number.isNaN(parseInt(creditDays, 10)) ? null : parseInt(creditDays, 10)));
   const gstAuto = !!(supplierState && supplyStateCode);
+  const heads = useTaxHeads({ clientId, side: "sale", partyId: gstAuto ? "" : customerId, registrationGstin: chosenRegistration ?? "", place: supplyStateCode ?? "" });  // with no place picked the server answers, or says whose State to record (POST-A-998)
   // Only show a "@ x%" on the GST head rows when every posted line shares one
   // rate — otherwise the summed amount is a blend and a single % would mislead.
   const rateSet = Array.from(new Set(lines.filter(isValidLine).map((l) => l.gst_rate)));
@@ -1465,11 +1467,9 @@ export function InvoiceEditor({
                 Interstate (IGST)
               </label>
               <p className="mt-1 text-3xs text-ps-hint">
-                {isLocked
-                  ? "Frozen once issued (CGST Act §34)."
-                  : gstAuto
-                  ? `Auto: ${stateNameForCode(supplierState)} → ${stateNameForCode(supplyStateCode)} = ${isInterstate ? "IGST" : "CGST + SGST"}`
-                  : "Set automatically from the supply state."}
+                {isLocked ? "Frozen once issued (CGST Act §34)."
+                  : gstAuto ? `Auto: ${stateNameForCode(supplierState)} → ${stateNameForCode(supplyStateCode)} = ${isInterstate ? "IGST" : "CGST + SGST"}`
+                  : heads.unread ?? heads.answer?.said ?? "Worked out from the place of supply."}
               </p>
             </div>
           </div>

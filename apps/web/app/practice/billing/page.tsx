@@ -200,10 +200,12 @@ function Billing() {
       const res = await api.billing.prepareDue();
       if (!res.success) { say(res.error || "The drafts were not prepared."); return; }
       const waiting = arrayOrEmpty<{ client_id: string | null }>(res.data?.needs_code);
+      const refused = arrayOrEmpty<{ client_id: string | null; reason: string }>(res.data?.refused);
       say([
         `${res.data.generated_count} ${res.data.generated_count === 1 ? "draft" : "drafts"} prepared. Replace each placeholder number in Edit before you issue it.`,
         res.data.skipped_count > 0 ? `${res.data.skipped_count} had already been prepared for the period.` : "",
         waiting.length > 0 ? `Still due, because no service code is chosen: ${waiting.map((w) => clientName(w.client_id ?? "")).join(", ")}.` : "",
+        ...refused.map((r) => `Still due, ${clientName(r.client_id ?? "")}: ${r.reason}`),
       ].filter(Boolean).join(" "));
       await load();
     } catch (e) { say(e instanceof Error && e.message ? e.message : "The drafts were not prepared."); } finally { setRowBusy(false); }

@@ -57,6 +57,7 @@ ASKS: dict[str, Callable[[TestClient, dict], object]] = {
     "routers.accounting.list_journals_queue": lambda c, at: c.get("/api/accounting/journals", params={**BOOKS, "status": "all"}),
     "routers.accounting.get_journal_entry": lambda c, at: c.get(f"/api/accounting/journal/{at['journal']}"),
     "routers.note_currency.read_note_currency": lambda c, at: c.get("/api/note-currency/credit_note", params={**BOOKS, "document_id": at["invoice"]}),
+    "routers.tax_heads.read_tax_heads": lambda c, at: c.get("/api/tax-heads", params={**BOOKS, "side": "sale", "party_id": "CUST1"}),
     "routers.credits_held.read_credits_held": lambda c, at: c.get("/api/credits-held/customer/CUST1", params=BOOKS),
     "routers.credits_held.preview_a_refund": lambda c, at: _paid_back(c, "/preview"),
     "routers.credits_held.record_a_refund": lambda c, at: _paid_back(c),

@@ -15,6 +15,7 @@ from core.db_provider import privileged_for
 from services.audit_service import log_event
 from services import named_row_ownership
 from services import document_registration
+from services import tax_heads_service
 from domain.gst import place_of_supply
 from domain.gst import inter_state as _inter_state
 from services.period_validation_service import period_validation_service
@@ -74,7 +75,7 @@ def _invoices_customer(*, data: dict, bulk_cache: dict | None, client_id: Any, d
         # state_code/gstin/credit_days).
         cust_resp = (
             db.table("customers")
-            .select("state_code, gstin, pan, credit_days, is_active, credit_limit_paise")
+            .select(f"{place_of_supply.CUSTOMER_COLUMNS}, pan, credit_days, is_active, credit_limit_paise")
             .eq("id", data["customer_id"])
             .eq("firm_id", firm_id)
             .eq("client_id", client_id)
@@ -329,7 +330,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     #   3. the customer's GSTIN — CGST §25 makes its first two characters the
     #      registration's state, so a REGISTERED customer always carries their
     #      own place of supply whether or not anybody filled the field in;
-    #   4. THE CLIENT'S OWN STATE. IGST §12(2)(b)(ii): where the recipient is
+    #   4. THE CLIENT'S OWN STATE. IGST §12(2)(b)(ii) and §10(1)(ca): where the recipient is
     #      unregistered and no address is on record, the place of supply is the
     #      location of the SUPPLIER. That is the ordinary over-the-counter B2C
     #      sale, and it is a rule rather than a guess — without it, requiring a
@@ -356,12 +357,14 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     # `domain/gst/inter_state` asks the treatment first and the states second,
     # and carries the sentence saying which rule decided.
     _supply_treatment = supply_treatment._gst_treatment_for(data)
-    is_interstate, _inter_state_reason = _inter_state.is_inter_state(
+    inter, why = _inter_state.is_inter_state(
         gst_treatment=_supply_treatment,
         supplier_state_code=client_state_code,
         place_of_supply=effective_supply_state,
         stated=data.get("is_inter_state"),
     )
+    # A State nobody recorded splits no tax (POST-A-998): refused, naming whose State to record.
+    is_interstate = tax_heads_service.settled(inter, why, taxed=tax_heads_service.bears_tax(lines_data))
 
     # ── Multi-Currency (Phase 3): resolve + freeze the document currency ──────
     # INR / feature-off → identity (behaviour unchanged). For a foreign currency

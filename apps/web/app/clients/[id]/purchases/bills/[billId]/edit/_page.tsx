@@ -113,7 +113,6 @@ export default function PurchaseBillPageClient() {
       <PurchaseBillEditor
         clientId={clientId}
         clientName={ctx.clientName}
-        clientStateCode={ctx.clientStateCode}
         vendors={ctx.vendors}
         accounts={ctx.accounts}
         existing={isNew ? undefined : bill}

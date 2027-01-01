@@ -4523,6 +4523,8 @@ export type BillingGenerateResult = {
 /** What one press of "Prepare every fee that is due" did. */
 export type BillingRun = {
   generated_count: number; skipped_count: number; needs_code: { schedule_id: string; client_id: string | null; reason: string }[];
+  /** Fees the server would not prepare, each in its own words; they stay due. */
+  refused: { schedule_id: string; client_id: string | null; reason: string }[];
 };
 
 // ── Budget versus actuals ────────────────────────────────────────────────────

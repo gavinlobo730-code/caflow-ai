@@ -111,17 +111,14 @@ def test_a_stated_true_still_wins_and_a_silence_is_not_a_denial():
         assert quiet is False, silence
 
 
-def test_an_unknown_state_falls_to_intra_and_says_so():
-    """The direction that cannot invent an inter-State supply out of missing
-    data. CGST + SGST on a supply that turns out inter-State is a correctable
-    mis-declaration on one return; IGST charged because a column was empty is
-    money taken under the wrong head from a customer who cannot then claim it."""
-    for supplier, pos in ((None, "27"), ("27", None), (None, None)):
+def test_an_unknown_state_is_no_answer_and_says_whose_to_record():
+    """It fell to "intra-State" until POST-A-998, so a document took central and State tax on nobody's word."""
+    for supplier, pos, whose in ((None, "27", "this client"), ("27", None, "the customer"), (None, None, "this client and the customer")):
         inter, why = ins.is_inter_state(
             gst_treatment=tr.REGULAR, supplier_state_code=supplier,
             place_of_supply=pos)
-        assert inter is False
-        assert "Record both" in why
+        assert inter is None
+        assert f"No State is recorded for {whose}," in why and f"GSTIN of {whose} first" in why
 
 
 @pytest.mark.parametrize("kind", sorted(ins.ALWAYS_INTER_STATE))

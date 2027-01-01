@@ -77,10 +77,10 @@ test("the challan form asks for the place of supply of an inter-State movement, 
   const src = read(TAB);
   const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   // a challan made with the tick and no place of supply could never be issued (Rule 55(1)(viii)), and no screen could add one afterwards
-  assert.match(code, /\{tab === "challans" && form\.is_inter_state && \(\s*<div[^>]*>[\s\S]*?<StateLookup placeOfSupply value=\{form\.place_of_supply\}[\s\S]*?ariaLabel="Place of supply"/, "the form has no place of supply for an inter-State movement");
+  assert.match(code, /\{tab === "challans" && heads\.isInterstate && \(\s*<div[^>]*>[\s\S]*?<StateLookup placeOfSupply value=\{form\.place_of_supply\}[\s\S]*?ariaLabel="Place of supply"/, "the form has no place of supply for an inter-State movement");
   // the box writes the code it is given into the form and can be cleared again (a place chosen by mistake is taken back, and the payload then sends none)
   assert.match(code, /<StateLookup placeOfSupply value=\{form\.place_of_supply\} onChange=\{\(code\) => setForm\(\{ \.\.\.form, place_of_supply: code \}\)\}[\s\S]*?ariaLabel="Place of supply" clearable \/>/, "the place of supply box does not write the form's place, or cannot be cleared");
-  assert.match(code, /place_of_supply: form\.is_inter_state && form\.place_of_supply \? form\.place_of_supply : null/, "the place of supply is not sent, or is sent for a movement that is not inter-State");
+  assert.match(code, /place_of_supply: heads\.isInterstate && form\.place_of_supply \? form\.place_of_supply : null/, "the place of supply is not sent, or is sent for a movement that is not inter-State");
   // what Rule 55(1) asks is the Rule's list (HSN of every line, the consignee, the place of supply of an inter-State movement); what a job-work challan sends is the product's own need (the period under s.143), and is not put on the Rule
   assert.match(code, /CGST Rule 55\(1\) asks for the HSN code of every line, the consignee and, for an inter-State movement, the place of supply\./, "the form does not say what Rule 55(1) asks");
   assert.ok(!/Rule 55\(1\) asks for[^.]*what a job-work challan sends/.test(code.replace(/\s+/g, " ")), "the form puts what a job-work challan sends on Rule 55(1), which does not ask for it");

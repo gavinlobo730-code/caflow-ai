@@ -23,7 +23,8 @@ MASTER = ROOT / "docs" / "compliance" / "sources" / "gst-hsn-sac" / "sac-master.
 ITS_CLIENTS = {"F1": ["PRACTICE_CLIENT_1"]}
 # The practice's own client, whose catalogue a retainer is billed out of.
 ITS_ROWS = {"firms": [{"id": "F1", "internal_client_id": "INT"}],
-            "clients": [{"id": "INT", "firm_id": "F1", "client_name": "The practice", "is_internal": True}],
+            "clients": [{"id": "INT", "firm_id": "F1", "client_name": "The practice", "is_internal": True, "state_code": "27"},
+                        {"id": "PRACTICE_CLIENT_1", "firm_id": "F1", "client_name": "Acme", "state_code": "27"}],
             "service_catalogue": [{"id": "SVC-1", "firm_id": "F1", "client_id": "INT", "name": "Retainer", "kind": "service"}]}
 PARTNER = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p", "email": "p@f"}
 
@@ -123,6 +124,22 @@ def test_the_run_names_a_schedule_with_no_code_and_leaves_it_due():
     assert out["needs_code"][0]["reason"] == practice_sac.NEEDS_A_CODE and out["needs_code"][0]["period"] == "2026-06"
     still = next(s for s in billing.list_schedules("F1") if s["id"] == bare["id"])
     assert still["next_run_date"] == "2026-06-01", "a schedule with no code was moved past the period it never billed"
+
+
+def test_a_fee_that_is_refused_is_named_and_does_not_stop_the_others(monkeypatch):
+    """A client with an address and no State: which GST its fee bears is not known (POST-A-998), and the other clients are billed."""
+    from fastapi import HTTPException
+    one, other = _schedule("998221"), _schedule("998231")
+    real = billing.generate_for_schedule
+
+    def refuses_one(firm_id, schedule, user):
+        if schedule["id"] == one["id"]:
+            raise HTTPException(status_code=422, detail="No State is recorded for the customer.")
+        return real(firm_id, schedule, user)
+    monkeypatch.setattr(billing, "generate_for_schedule", refuses_one)
+    out = billing.run_due("F1", PARTNER, as_of="2026-06-01")
+    assert [r["schedule_id"] for r in out["generated"]] == [other["id"]]
+    assert [(r["schedule_id"], r["reason"]) for r in out["refused"]] == [(one["id"], "No State is recorded for the customer.")]
 
 
 def test_once_a_code_is_chosen_the_period_it_missed_is_billed_under_it():

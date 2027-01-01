@@ -43,7 +43,7 @@ class World:
         from tests.e2e_harness import wire_e2e
         wire_e2e(monkeypatch, self.db, [cn, sdn, dn, pcn])
         self.buyer = self.cu.create_customer(CustomerIn(client_id="CLI", name="US Buyer", state_code="96"), CALLER)["data"]["id"]
-        self.seller = self.ve.create_vendor(VendorIn(client_id="CLI", name="Overseas Inc"), CALLER)["data"]["id"]
+        self.seller = self.ve.create_vendor(VendorIn(client_id="CLI", name="Overseas Inc", state_code="96"), CALLER)["data"]["id"]
         self.n = 0
 
     def _no(self, what):

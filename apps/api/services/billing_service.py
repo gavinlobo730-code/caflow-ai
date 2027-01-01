@@ -37,6 +37,7 @@ from core.ist_clock import ist_today
 from domain import recurrence
 from domain.billing import practice_sac, time_rate
 from core import db_provider
+from core.exceptions import failure_sentence
 from core.db_provider import privileged_for
 
 _logger = logging.getLogger("caflow.billing")
@@ -535,6 +536,7 @@ def run_due(firm_id: str, current_user: dict, as_of: Optional[str] = None) -> di
     generated: list = []
     skipped: list = []
     needs_code: list = []
+    refused: list = []
     for s in list_schedules(firm_id, active_only=True):
         nrd = s.get("next_run_date")
         if not (nrd and nrd <= as_of):
@@ -546,10 +548,17 @@ def run_due(firm_id: str, current_user: dict, as_of: Optional[str] = None) -> di
             needs_code.append({"schedule_id": s["id"], "client_id": s.get("client_id"), "period": period,
                                "reason": practice_sac.NEEDS_A_CODE})
             continue
-        result = generate_for_schedule(firm_id, s, current_user)
+        try:
+            result = generate_for_schedule(firm_id, s, current_user)
+        except HTTPException as e:
+            if e.status_code != 422:
+                raise
+            # One client whose State is not recorded does not stop the others' fees (POST-A-998): named, and left due.
+            refused.append({"schedule_id": s["id"], "client_id": s.get("client_id"), "period": period, "reason": failure_sentence(e, action="prepare this fee")})
+            continue
         (generated if result["created"] else skipped).append({
             "schedule_id": s["id"], "period": result["period"],
             "invoice_id": result["invoice"].get("id"),
         })
-    return {"generated": generated, "skipped": skipped, "needs_code": needs_code,
+    return {"generated": generated, "skipped": skipped, "needs_code": needs_code, "refused": refused,
             "generated_count": len(generated), "skipped_count": len(skipped), "needs_code_count": len(needs_code)}

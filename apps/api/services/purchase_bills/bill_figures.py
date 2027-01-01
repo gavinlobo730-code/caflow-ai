@@ -11,10 +11,12 @@ from core.authz import assert_client_access
 from services import document_registration
 from services import vendor_tds
 from services.line_item_ownership import ItemOwner, check as check_items_are_the_clients
+from domain.gst import inter_state
 from domain.gst import place_of_supply as _pos
 from domain.money_sentence import rupee_text
 from models.purchase_bill_requests import BillInclusiveRateIn
 from services.purchase_bills import bill_tds
+from services.tax_heads_service import TaxHeads, vendor_state_of
 
 
 # ---------------------------------------------------------------------------
@@ -43,12 +45,6 @@ def _compute_line_gst(
     cgst = full_gst // 2
     sgst = full_gst - cgst
     return cgst, sgst, 0
-
-
-def _get_state_code_from_gstin(gstin: Optional[str]) -> Optional[str]:
-    if gstin and len(gstin) >= 2:
-        return gstin[:2]
-    return None
 
 
 def bill_inclusive_rate(*, data: BillInclusiveRateIn, current_user: dict):
@@ -404,8 +400,8 @@ def _resolve_bill_currency(db, firm_id: str, data: dict, current_user: dict):
 
 def _resolve_vendor_and_interstate(
     firm_id: str, client_id: str, vendor_id: str, bulk_cache: Optional[dict] = None, registration_state: Optional[str] = None,
-) -> tuple[dict, bool, object]:
-    """The vendor row, whether the supply is interstate, and the db handle.
+) -> tuple[dict, TaxHeads, Any]:
+    """The vendor row, whether the supply is inter-State (None where a State is not recorded, with what to record), and the db handle.
 
     `registration_state` is the state of the ADDITIONAL GST registration the bill is received under (POST-B-091): the client receives
     it there, so that is the client's side of the comparison. None is the main registration, placed by the client's own chain as before.
@@ -440,12 +436,12 @@ def _resolve_vendor_and_interstate(
         raise HTTPException(status_code=422, detail="This vendor is inactive. Reactivate the vendor before booking a bill.")
 
     # Determine is_interstate
-    vendor_state = vendor.get("state_code") or _get_state_code_from_gstin(vendor.get("gstin")) or ""
+    vendor_state = vendor_state_of(vendor)
     # THE CLIENT'S OWN STATE HAS TWO SOURCES AND THIS READ ONLY ONE, while
     # the VENDOR line above reads both — so the two sides of one comparison
     # were resolved by different rules. For an UNREGISTERED client the
-    # GSTIN-only read answers "", and `vendor_state and client_state`
-    # short-circuits to False, so every bill booked central and State tax
+    # GSTIN-only read answers nothing, and until POST-A-998 that read as
+    # intra-State, so every bill booked central and State tax
     # however far away the vendor was. The browser's own preview
     # (`lib/purchases/editorContext.ts`) reads both columns, so the CA was
     # shown IGST and the bill saved CGST + SGST.
@@ -457,14 +453,12 @@ def _resolve_vendor_and_interstate(
     elif bulk_cache is not None:
         client_state = _pos.supplier_state_code(
             {"gstin": bulk_cache.get("client_gstin"),
-             "state_code": bulk_cache.get("client_state_code")}) or ""
+             "state_code": bulk_cache.get("client_state_code")})
     else:
         client_resp  = db.table("clients").select("gstin, state_code").eq("id", client_id).eq("firm_id", firm_id).limit(1).execute()
-        client_state = ""
-        if client_resp.data:
-            client_state = _pos.supplier_state_code(client_resp.data[0]) or ""
-    is_interstate = bool(vendor_state and client_state and vendor_state != client_state)
-    return vendor, is_interstate, db
+        client_state = _pos.supplier_state_code(client_resp.data[0]) if client_resp.data else None
+    inter, why = inter_state.of_a_purchase(vendor, vendor_state=vendor_state, client_state=client_state)
+    return vendor, TaxHeads(inter, why, "nobody" if inter is None else "states"), db
 
 
 def _bill_registration(firm_id: str, client_id: str, data: dict) -> document_registration.DocumentRegistration:

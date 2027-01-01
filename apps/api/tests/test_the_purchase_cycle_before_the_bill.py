@@ -320,7 +320,7 @@ def test_the_working_says_WHICH_date_it_measured_from():
 class _FakeDB:
     def __init__(self, **tables):
         # The vendor every document here names is this client's (POST-A-338): the create doors ask for it.
-        self.store = {"vendors": [{"id": "V1", "firm_id": "F1", "client_id": "C1"}]}
+        self.store = {"vendors": [{"id": "V1", "firm_id": "F1", "client_id": "C1", "state_code": "27"}], "clients": [{"id": "C1", "firm_id": "F1", "state_code": "27"}]}
         self.store.update({k: list(v) for k, v in tables.items()})
 
     def table(self, name):

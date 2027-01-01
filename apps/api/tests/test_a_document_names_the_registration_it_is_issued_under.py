@@ -231,7 +231,7 @@ def test_a_draft_credit_note_follows_the_invoice_it_is_moved_to(monkeypatch):
     from routers.credit_notes import CreditNoteUpdateIn
     note = _credit(sales_invoice_id=_invoice()["id"])
     ka_invoice = _invoice(2, registration_gstin=KA)
-    cn.update_credit_note(note["id"], CreditNoteUpdateIn(sales_invoice_id=ka_invoice["id"]), CALLER)
+    cn.update_credit_note(note["id"], CreditNoteUpdateIn(sales_invoice_id=ka_invoice["id"], lines=[_line(10_000)]), CALLER)
     assert db.rows("credit_notes")[0]["registration_gstin"] == KA
     with pytest.raises(HTTPException):
         cn.update_credit_note(note["id"], CreditNoteUpdateIn(registration_gstin=MAIN), CALLER)

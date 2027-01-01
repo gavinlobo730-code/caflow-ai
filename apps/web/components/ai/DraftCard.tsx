@@ -31,7 +31,7 @@ interface Line {
   what: string | null; service_catalogue_id: string | null; item_name: string | null; quantity: string; amount_paise: number | null; for_one: boolean; includes_gst: boolean; gst_percent_said: string | null;
   description: string | null; hsn_sac: string | null; gst_rate_bps: number | null; rate_paise: number | null; taxable_paise: number | null; tax_paise: number | null;
 }
-interface Totals { taxable_paise: number; cgst_paise: number; sgst_paise: number; igst_paise: number; total_paise: number; inter_state: boolean; why: string | null }
+interface Totals { taxable_paise: number; cgst_paise: number; sgst_paise: number; igst_paise: number; total_paise: number; inter_state: boolean | null; why: string | null }
 interface InvoiceDraft {
   kind: "invoice"; customer_id: string | null; customer_name: string | null; customers?: Party[]; invoice_no: string | null; invoice_date: string; due_date: string | null;
   lines: Line[]; totals: Totals; notes?: string[]; said: string[]; open: string[]; save: Body<"POST /api/sales-invoices/"> | null;
@@ -199,7 +199,9 @@ function InvoiceCard({ clientId, draft }: { clientId: string; draft: InvoiceDraf
       })}
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4" aria-busy={asking}>
         <div><dt className="text-ps-label">Before GST</dt><dd className="tabular-nums">{formatPaise(t.taxable_paise)}</dd></div>
-        {t.inter_state
+        {t.inter_state === null
+          ? <div><dt className="text-ps-label">GST</dt><dd className="tabular-nums">{formatPaise(t.cgst_paise + t.sgst_paise + t.igst_paise)}</dd></div>
+          : t.inter_state
           ? <div><dt className="text-ps-label">IGST</dt><dd className="tabular-nums">{formatPaise(t.igst_paise)}</dd></div>
           : <><div><dt className="text-ps-label">CGST</dt><dd className="tabular-nums">{formatPaise(t.cgst_paise)}</dd></div><div><dt className="text-ps-label">SGST</dt><dd className="tabular-nums">{formatPaise(t.sgst_paise)}</dd></div></>}
         <div><dt className="text-ps-label">Total</dt><dd className="font-semibold tabular-nums">{formatPaise(t.total_paise)}</dd></div>

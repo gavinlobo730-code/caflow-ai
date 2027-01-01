@@ -3,10 +3,8 @@
 /**
  * Data loading for the Purchase Bill editor route — mirrors
  * lib/invoices/editorContext.ts. Focused reads: active vendors, expense/
- * asset accounts, and the buying client's own GST state (drives the
- * CGST+SGST vs IGST preview split). No new endpoints, no duplicated
- * business logic — the backend independently recomputes is_interstate
- * from the live vendor/client rows on save.
+ * asset accounts and the client's name. Which GST the bill bears is asked of
+ * the server (lib/gst/useTaxHeads), by the function the bill is saved by.
  */
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
@@ -20,7 +18,6 @@ import type { Data } from "@/lib/api/contract";
 export interface PurchaseBillEditorContext {
   vendors: PurchaseVendor[];
   accounts: AccountLike[];
-  clientStateCode: string;
   clientName: string;
 }
 
@@ -48,22 +45,12 @@ export async function loadPurchaseBillEditorContext(clientId: string): Promise<P
       .order("name")
       .order("id")),
     readBillAccounts(clientId),
-    supabase.from("clients").select("client_name, gstin, state_code").eq("id", clientId).maybeSingle(),
+    supabase.from("clients").select("client_name").eq("id", clientId).maybeSingle(),
   ]);
-  const c = clientData as { client_name: string | null; gstin: string | null; state_code: string | null } | null;
-  // THE GSTIN FIRST, matching `domain/gst/place_of_supply.supplier_state_code`.
-  // This read `state_code || gstin.slice(0,2)` — the OPPOSITE precedence to the
-  // server that actually decides the tax — so for a client with both recorded
-  // and disagreeing, the preview and the saved document could differ by the
-  // whole of it: IGST on screen, central + State tax in the ledger. CGST §25
-  // makes the first two characters of a GSTIN the registration's state, so for
-  // a registered person it is the authority and `clients.state_code` may be a
-  // stale postal address.
-  const clientStateCode = ((c?.gstin ? c.gstin.slice(0, 2) : "") || c?.state_code) ?? "";
+  const c = clientData as { client_name: string | null } | null;
   return {
     vendors: (vendorData as PurchaseVendor[]) ?? [],
     accounts: (accData as AccountLike[]) ?? [],
-    clientStateCode,
     clientName: c?.client_name ?? "",
   };
 }

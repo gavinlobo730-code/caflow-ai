@@ -426,7 +426,7 @@ def test_a_conversion_does_not_carry_the_earlier_documents_DATE():
 class _FakeDB:
     def __init__(self, **tables):
         # The customer every document here names is this client's (POST-A-338): the create doors ask for it.
-        self.store = {"customers": [{"id": "X1", "firm_id": "F1", "client_id": "C1"}]}
+        self.store = {"customers": [{"id": "X1", "firm_id": "F1", "client_id": "C1", "state_code": "27"}], "clients": [{"id": "C1", "firm_id": "F1", "state_code": "27"}]}
         self.store.update({k: list(v) for k, v in tables.items()})
 
     def table(self, name):
@@ -936,7 +936,7 @@ def test_recording_the_goods_back_stops_the_clock():
     from services import sales_cycle_service as svc
     db = _order_db()
     svc.create_challan(db, "F1", {
-        "client_id": "C1", "document_no": "DC/7", "document_date": "2025-04-10",
+        "client_id": "C1", "is_inter_state": False, "document_no": "DC/7", "document_date": "2025-04-10",
         "reason": dc.REASON_JOB_WORK, "goods_kind": dc.GOODS_KIND_INPUTS,
         "lines": [{"description": "Casting", "quantity": 1, "rate_paise": 100}],
     })
@@ -1065,7 +1065,7 @@ def test_the_challan_PATCH_refuses_a_kind_of_goods_on_a_non_job_work_movement():
     from services import sales_cycle_service as svc
     db = _order_db()
     svc.create_challan(db, "F1", {
-        "client_id": "C1", "document_no": "DC/9", "document_date": "2026-04-05",
+        "client_id": "C1", "is_inter_state": False, "document_no": "DC/9", "document_date": "2026-04-05",
         "reason": dc.REASON_NOT_A_SUPPLY,
         "lines": [{"description": "Sample", "quantity": 1, "rate_paise": 100}]})
     cid = db.store["delivery_challans"][0]["id"]
@@ -1081,7 +1081,7 @@ def test_the_challan_PATCH_records_the_goods_back_and_stamps_the_status():
     from services import sales_cycle_service as svc
     db = _order_db()
     svc.create_challan(db, "F1", {
-        "client_id": "C1", "document_no": "DC/10",
+        "client_id": "C1", "is_inter_state": False, "document_no": "DC/10",
         "document_date": "2025-04-10", "reason": dc.REASON_JOB_WORK,
         "goods_kind": dc.GOODS_KIND_INPUTS,
         "lines": [{"description": "Casting", "quantity": 1, "rate_paise": 100}]})

@@ -40,6 +40,7 @@ from services import note_pdf_service
 from services import inclusive_import
 from services import named_row_ownership
 from services import document_registration
+from services import tax_heads_service
 from services import income_ledger
 from services import operator_supply_service
 from services import draft_document_lines
@@ -199,9 +200,10 @@ def update_sales_debit_note(sdn_id: str, data: SalesDebitNoteUpdateIn, current_u
             period_lock_service.assert_open(
                 get_supabase(), firm_id or "", d.get("client_id"), data["debit_note_date"], outward=True)
 
+        tax_heads_service.of_an_edited_note(db, firm_id or "", side="sale", note=d, data=data, lines=lines_data, cleared="sales_invoice_id" in draft_clears)
         computed = None
         if lines_data is not None:
-            is_interstate = data.get("is_interstate", d.get("is_interstate", False))
+            is_interstate = bool(data["is_interstate"])
             computed, *_ = _compute_lines(
                 lines_data, is_interstate,
                 owner=ItemOwner.live(current_user.get("firm_id") or "", d.get("client_id") or ""))

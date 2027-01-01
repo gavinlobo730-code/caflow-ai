@@ -321,7 +321,8 @@ def test_a_bill_from_a_non_resident_vendor_reaches_4a2(monkeypatch):
     db = _e2e_setup(monkeypatch)
     _e2e_bill(db, "BILL-NRI", "V-NRI", 5_00000)      # Rs 5,000 @ 18% RCM
     avl, _ = _e2e_avl(db)
-    assert avl["IMPS"]["camt"] + avl["IMPS"]["samt"] == 900, avl["IMPS"]
+    # In integrated tax, wherever the client is: IGST Act s.7(4) makes an import of services inter-State (POST-A-998).
+    assert (avl["IMPS"]["iamt"], avl["IMPS"]["camt"], avl["IMPS"]["samt"]) == (900, 0, 0), avl["IMPS"]
     assert avl["ISRC"]["camt"] + avl["ISRC"]["samt"] == 0, (
         "a reverse-charge bill from a vendor recorded as non-resident is an "
         "import of services and belongs on 4(A)(2)")
@@ -352,7 +353,7 @@ def test_the_three_kinds_are_separated_on_one_return(monkeypatch):
     _e2e_bill(db, "B-RES", "V-RES", 3_00000)
     _e2e_bill(db, "B-NULL", "V-NULL", 2_00000)
     avl, out = _e2e_avl(db)
-    assert avl["IMPS"]["camt"] + avl["IMPS"]["samt"] == 900       # 5,000 @ 18%
+    assert avl["IMPS"]["iamt"] == 900       # 5,000 @ 18%
     assert avl["ISRC"]["camt"] + avl["ISRC"]["samt"] == 900       # (3,000 + 2,000) @ 18%
     # And the liability is unmoved: all three are still reverse-charge.
     assert out["rcm_cash_paise"] == 180000

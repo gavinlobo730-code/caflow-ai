@@ -88,7 +88,8 @@ def the_database_behind_the_server(monkeypatch, request):
                       for firm, members in getattr(request.module, "ITS_MEMBERS", {}).items() for member in members
                       if member not in {row["id"] for row in getattr(request.module, "ITS_ROWS", {}).get("users", [])}]}
     for table, rows in getattr(request.module, "ITS_ROWS", {}).items():
-        held.setdefault(table, []).extend({"is_active": True, "deleted_at": None, **row} for row in rows)
+        said_more = {row["id"] for row in rows if "id" in row}      # a client named above whose own row the file gives: the row it gives is the one
+        held[table] = [r for r in held.get(table, []) if r.get("id") not in said_more] + [{"is_active": True, "deleted_at": None, **row} for row in rows]
     # Every double the test makes for itself starts from the same clients and members, or a firm the file names would exist in one and not the other.
     monkeypatch.setattr(e2e_harness.FakeDB, "holds_from_the_start", {t: rows for t, rows in held.items() if rows})
     db = e2e_harness.FakeDB()

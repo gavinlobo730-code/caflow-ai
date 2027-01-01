@@ -839,6 +839,12 @@ def _practice_books(api: Api, written: dict) -> Optional[tuple[str, str, str]]:
             "The practice's own fees were not billed: the firm's practice record is not provisioned (it needs the firm's PAN, "
             "Settings), so there are no books of the practice's own to bill from.")
         return None
+    who = practice.get("identity") or (api.get("/api/practice").get("data") or {}).get("identity") or {}
+    if not (who.get("state_code") or who.get("gstin")):
+        written["practice_not_billed"] = (
+            "The practice's own fees were not billed: no State and no GSTIN is recorded for the practice (My practice, Edit), so which GST its fees bear is "
+            "not known.")
+        return None
     service_id = _id(api.post("/api/service-catalogue/", {
         "client_id": internal_id, "name": fixture.PRACTICE_FEE_SERVICE, "kind": "service",
         "hsn_sac": None, "gst_rate_bps": 1800, "default_rate_paise": 0, "unit": None,

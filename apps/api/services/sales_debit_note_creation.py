@@ -13,6 +13,7 @@ from services import note_kinds, note_money
 from core.authz import assert_client_access
 from services import named_row_ownership
 from services import document_registration
+from services import tax_heads_service
 from services import income_ledger
 from services.line_item_ownership import ItemOwner, check as check_items_are_the_clients
 from services.period_validation_service import period_validation_service
@@ -76,7 +77,12 @@ def create_sales_debit_note(data: SalesDebitNoteIn, current_user: dict):
         firm_id = current_user.get("firm_id")
         client_id = data["client_id"]
         assert_client_access(current_user, client_id)
-        is_interstate = bool(data.get("is_interstate"))
+        from core.supabase_client import get_supabase
+        db = get_supabase()
+        # THE CUSTOMER IS THIS CLIENT'S (POST-A-338): the foreign key is not client-aware.
+        named_row_ownership.customer_is_the_clients(db, firm_id, client_id, data["customer_id"])
+        named_row_ownership.note_invoice_is_its_customers(db, firm_id, client_id, data)   # the invoice it debits is this customer's (POST-A-553)
+        is_interstate = tax_heads_service.of_a_new_note(db, firm_id or "", client_id, side="sale", data=data)
         computed, *_ = _compute_lines(
             data.get("lines", []), is_interstate,
             owner=ItemOwner.live(firm_id or "", client_id))
@@ -111,10 +117,6 @@ def create_sales_debit_note(data: SalesDebitNoteIn, current_user: dict):
 
         from core.supabase_client import get_supabase
         from services.numbering import insert_numbered_document_with_lines
-        db = get_supabase()
-        # THE CUSTOMER IS THIS CLIENT'S (POST-A-338): the foreign key is not client-aware.
-        named_row_ownership.customer_is_the_clients(db, firm_id, client_id, data["customer_id"])
-        named_row_ownership.note_invoice_is_its_customers(db, firm_id, client_id, data)   # the invoice it debits is this customer's (POST-A-553)
         # WHICH REGISTRATION ISSUES IT (POST-B-091): the invoice's, for a note against one; the one chosen, for a note against none.
         payload["registration_gstin"] = document_registration.for_note(
             db, firm_id or "", client_id, original_table=document_registration.SALES_INVOICE, original_id=data.get("sales_invoice_id"),

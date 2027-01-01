@@ -30,7 +30,7 @@ from domain.sales import inclusive_price
 from domain.spreadsheet_cells import fold_name
 from models.invoices import SalesInvoiceIn
 from repositories.user_repository import user_repo
-from services import collections_service, sales_cycle_service, sales_numbering_service
+from services import collections_service, sales_cycle_service, sales_numbering_service, tax_heads_service
 from services.email_service import payment_reminder_words
 
 #: What each kind needs of the person, which is what the route that saves it asks.
@@ -109,7 +109,9 @@ def invoice_figures(db: Any, firm_id: str, client_id: str, wanted: dict) -> dict
     if not lines:
         open_.append("Add what is being billed.")
     ready = [ln for ln in lines if ln["rate_paise"] is not None]
-    priced, totals = sales_cycle_service.compute_lines([_for_the_rule(ln) for ln in ready], is_inter_state=inter)
+    if inter is None and customer and tax_heads_service.bears_tax(ready):
+        open_.append(why)
+    priced, totals = sales_cycle_service.compute_lines([_for_the_rule(ln) for ln in ready], is_inter_state=bool(inter))
     for line, worked in zip(ready, priced, strict=True):
         line.update(taxable_paise=worked["taxable_amount_paise"], tax_paise=worked["cgst_paise"] + worked["sgst_paise"] + worked["igst_paise"])
     number, gap = _the_number(db, firm_id, client_id, wanted)
@@ -303,7 +305,7 @@ def _the_one(rows: list[dict], said: str) -> Optional[str]:
 def _customer(db: Any, firm_id: str, client_id: str, customer_id: Optional[str]) -> Optional[dict]:
     if not customer_id:
         return None
-    rows = (db.table("customers").select("id, name, gstin, state_code, credit_days, is_active")
+    rows = (db.table("customers").select(f"id, name, {place_of_supply.CUSTOMER_COLUMNS}, credit_days, is_active")
             .eq("id", customer_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data or [])
     return rows[0] if rows else None
 

@@ -62,6 +62,8 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { mainAction } from "@/lib/keys/onScreen";
 import type { Body } from "@/lib/api/contract";
+import { useTaxHeads } from "@/lib/gst/useTaxHeads";
+import { TaxHeadsChoice } from "@/components/gst/TaxHeadsChoice";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const EMPTY_LINE: DebitNoteEditorLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "", service_catalogue_id: "" };
@@ -204,7 +206,6 @@ export function DebitNoteEditor({
   const [openBills, setOpenBills] = useState<OpenBillOption[]>([]);
   // A read of the vendor's bills that did not come is not a vendor with none (POST-A-527): the picker says so.
   const [openBillsUnread, setOpenBillsUnread] = useState(false);
-  const [isInterstate, setIsInterstate] = useState(existing?.is_interstate ?? duplicateSeed?.is_interstate ?? false);
   const [isReverseCharge, setIsReverseCharge] = useState(existing?.is_reverse_charge ?? duplicateSeed?.is_reverse_charge ?? false);
   // Once issued, everything except notes/document_url is frozen — a
   // correction goes through a fresh note (CGST Act §34), not an edit
@@ -218,6 +219,10 @@ export function DebitNoteEditor({
   const chosenRegistration = registrationChoice ?? shownGstin(registrations.list, storedRegistration);
   const registrationSent = billId ? {} : registrationPayload(registrations.list, chosenRegistration, storedRegistration);
   const registrationOnCreate = billId ? {} : registrationPayload(registrations.list, chosenRegistration, null);
+  // IGST, or CGST with SGST: what the document it corrects or the two States say, unless the person says otherwise (POST-A-998).
+  const heads = useTaxHeads({ clientId, side: "purchase", partyId: vendorId, documentId: billId, registrationGstin: billId ? "" : chosenRegistration ?? "",
+    stored: existing ? { partyId: existing.vendor_id ?? "", documentId: existing.purchase_bill_id ?? "", isInterstate: !!existing.is_interstate } : null });
+  const { isInterstate } = heads;
   const [lines, setLines] = useState<EditorLine[]>(initialLines);
   // Compensation cess reaches a handful of trades, so its two columns are revealed rather than always shown, and are on from the
   // start whenever the note already carries cess (migration 615), so the fields are never hidden from a note that has them.
@@ -303,7 +308,7 @@ export function DebitNoteEditor({
     goodsReturned: (existing?.goods_returned ?? null) as GoodsReturned,
     notes: existing?.notes ?? "",
     billId: existing?.purchase_bill_id ?? "",
-    isInterstate: existing?.is_interstate ?? false,
+    headsPicked: null as boolean | null,
     isReverseCharge: existing?.is_reverse_charge ?? false,
     lines: initialLines,
     registrationChoice: null as string | null,
@@ -328,7 +333,7 @@ export function DebitNoteEditor({
     setIsReverseCharge(asItsBill);
     if (billId === existing?.purchase_bill_id) initialSnapshot.current = { ...initialSnapshot.current, isReverseCharge: asItsBill };
   }, [asItsBill, billId, existing?.purchase_bill_id]);
-  const currentSnapshot = { vendorId, dnDate, reason, goodsReturned, notes, billId, isInterstate, isReverseCharge, lines, registrationChoice, rateBasis: currency.basis, booksRate: currency.rate };
+  const currentSnapshot = { vendorId, dnDate, reason, goodsReturned, notes, billId, headsPicked: heads.picked, isReverseCharge, lines, registrationChoice, rateBasis: currency.basis, booksRate: currency.rate };
   // The question is asked only of a note that names goods; a line's item says so. No rule here: the server decides what each answer does.
   const namesGoods = lines.some((l) => l.product?.kind === "good");
   const goodsAnswer = namesGoods && goodsReturned !== null ? goodsReturned : undefined;
@@ -474,7 +479,7 @@ export function DebitNoteEditor({
             purchase_bill_id: billId || undefined,
             reason: reason.trim() || undefined,
             goods_returned: goodsAnswer,
-            is_interstate: isInterstate,
+            is_interstate: heads.said,
             is_reverse_charge: isReverseCharge,
             notes: notes.trim() || undefined,
             document_url: documentUrl || undefined,
@@ -527,7 +532,7 @@ export function DebitNoteEditor({
       {/* Its own row, below the GST heads and never folded into them: Compensation Act s.11(2) proviso. */}
       {totals.cess_paise > 0 && <Row label="Compensation cess" value={currency.money(totals.cess_paise)} />}
       <p className="text-3xs text-ps-hint">
-        {isInterstate ? "Interstate — IGST" : "Intra-state — CGST + SGST"} (IGST Act §7 and §8)
+        {heads.unknown ? "Which GST applies is not known yet." : isInterstate ? "Interstate — IGST" : "Intra-state — CGST + SGST"}
       </p>
       {isReverseCharge && (
         <p className="text-3xs text-state-attention">
@@ -634,11 +639,10 @@ export function DebitNoteEditor({
                 <GoodsReturnedChoice kind="debit_note" value={goodsReturned} onChange={setGoodsReturned} disabled={isLocked} />
               </div>
             )}
+            <div className="max-sm:col-span-2">
+              <TaxHeadsChoice heads={heads} disabled={isLocked} />
+            </div>
             <div className="max-sm:col-span-2 flex flex-col justify-end gap-2 pb-1.5">
-              <label className={`flex items-center gap-2 text-xs text-ps-label ${isLocked ? "opacity-50" : "cursor-pointer"}`}>
-                <input type="checkbox" checked={isInterstate} disabled={isLocked} onChange={(e) => setIsInterstate(e.target.checked)} className="rounded" />
-                Interstate (IGST)
-              </label>
               <label className={`flex items-center gap-2 text-xs text-ps-label ${isLocked ? "opacity-50" : "cursor-pointer"}`}>
                 <input type="checkbox" checked={isReverseCharge} disabled={isLocked || !!picked} onChange={(e) => setIsReverseCharge(e.target.checked)} className="rounded" />
                 Reverse Charge (RCM)

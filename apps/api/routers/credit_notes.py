@@ -27,6 +27,7 @@ from services import note_pdf_service
 from services import inclusive_import
 from services import named_row_ownership
 from services import document_registration
+from services import tax_heads_service
 from services import income_ledger
 from services import operator_supply_service
 from services import draft_document_lines
@@ -54,7 +55,8 @@ class CreditNoteIn(HowTheBooksTakeIt):
     reason: str | None = None
     #: Did the goods on this note physically come back? Required to ISSUE a note that names goods (domain/inventory/note_goods).
     goods_returned: bool | None = None
-    is_interstate: bool = False
+    #: Asked only of a note against no document, and only where the two States on record would not say it right (services/tax_heads_service).
+    is_interstate: bool | None = None
     #: Which of the client's GST registrations it is issued under (POST-B-091). A note against an invoice takes the invoice's; one
     #: against none takes this, and none chosen is the client's main registration.
     registration_gstin: str | None = None
@@ -305,7 +307,7 @@ def create_credit_note_keyed(
 def create_credit_note(data: CreditNoteIn, current_user: dict):
     """
     Create a credit note.
-    If sales_invoice_id is provided, inherit is_interstate from that invoice.
+    Whether it is inter-State is the invoice's own answer, or the two States' for a note against none (services/tax_heads_service).
     CGST Act §34: Credit notes must reference the original supply.
     All money in integer paise.
     """
@@ -318,8 +320,6 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
         if not lines_data:
             raise HTTPException(status_code=422, detail="At least one line item is required")
 
-        # Determine is_interstate
-        is_interstate = False
         original_invoice = None
         db: Any = None
 
@@ -384,7 +384,6 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
                         "returns never declared. Raise the note in the system "
                         "that issued the invoice, or record the adjustment as "
                         "a change to the opening balance."))
-            is_interstate = original_invoice.get("is_interstate", False)
 
         # WHICH REGISTRATION ISSUES IT (POST-B-091): the invoice's, for a note against one; the one chosen, for a note against none.
         registration = document_registration.for_note(
@@ -392,6 +391,8 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
             original_id=data.get("sales_invoice_id"), original_stored=(original_invoice or {}).get("registration_gstin") or "",
             chosen=data.get("registration_gstin"), on=data["credit_note_date"], note="credit note")
 
+        # The invoice's own heads, or for a note against none the two States'. A note against none took CGST and SGST whatever they were until POST-A-998.
+        is_interstate = tax_heads_service.of_a_new_note(db, firm_id or "", client_id, side="sale", data=data)
         # Compute lines (shared with the PATCH endpoint — see _compute_lines)
         computed_lines, *_ = _compute_lines(
             lines_data, is_interstate, owner=ItemOwner.live(firm_id or "", client_id))
@@ -578,9 +579,10 @@ def update_credit_note(cn_id: str, data: CreditNoteUpdateIn, current_user: dict 
             period_lock_service.assert_open(
                 get_supabase(), firm_id or "", c.get("client_id"), data["credit_note_date"], outward=True)
 
+        tax_heads_service.of_an_edited_note(db, firm_id or "", side="sale", note=c, data=data, lines=lines_data, cleared="sales_invoice_id" in draft_clears)
         computed = None
         if lines_data is not None:
-            is_interstate = data.get("is_interstate", c.get("is_interstate", False))
+            is_interstate = bool(data["is_interstate"])
             computed, *_ = _compute_lines(
                 lines_data, is_interstate,
                 owner=ItemOwner.live(current_user.get("firm_id") or "", c.get("client_id") or ""))

@@ -49,6 +49,7 @@ from services import idempotency
 from services import inclusive_import
 from services import named_row_ownership
 from services import document_registration
+from services import tax_heads_service
 from services import draft_document_lines
 from core.permissions import rbac
 from core.storage_door import StoragePathRefused, storage_folder
@@ -78,7 +79,8 @@ class PurchaseCreditNoteIn(HowTheBooksTakeIt):
     lines: list[PurchaseNoteLineIn]
     purchase_bill_id: str | None = None
     reason: str | None = None
-    is_interstate: bool = False
+    #: Asked only of a note against no document, and only where the two States on record would not say it right (services/tax_heads_service).
+    is_interstate: bool | None = None
     is_reverse_charge: bool = False
     #: The note and the attached copy the new-credit-note screen takes (it uploads the copy first and sends the path). The create model had neither field, so both were dropped on the way in
     #: and the screen said "saved as draft" without them (POST-A-399); the edit door has always had both. The path is stored as sent, as the edit door stores it: the signed-URL door re-checks
@@ -255,7 +257,12 @@ def create_purchase_credit_note(data: PurchaseCreditNoteIn, current_user: dict):
         firm_id = current_user.get("firm_id")
         client_id = data["client_id"]
         assert_client_access(current_user, client_id)
-        is_interstate = bool(data.get("is_interstate"))
+        from core.supabase_client import get_supabase
+        db = get_supabase()
+        # THE VENDOR IS THIS CLIENT'S (POST-A-338): the foreign key is not client-aware.
+        named_row_ownership.vendor_is_the_clients(db, firm_id, client_id, data["vendor_id"])
+        named_row_ownership.note_bill_is_its_suppliers(db, firm_id, client_id, data)   # the bill it credits is this supplier's (POST-A-553)
+        is_interstate = tax_heads_service.of_a_new_note(db, firm_id or "", client_id, side="purchase", data=data)
         computed, *_ = _compute_lines(
             data.get("lines", []), is_interstate,
             owner=ItemOwner.live(firm_id or "", client_id))
@@ -291,10 +298,6 @@ def create_purchase_credit_note(data: PurchaseCreditNoteIn, current_user: dict):
 
         from core.supabase_client import get_supabase
         from services.numbering import insert_numbered_document_with_lines
-        db = get_supabase()
-        # THE VENDOR IS THIS CLIENT'S (POST-A-338): the foreign key is not client-aware.
-        named_row_ownership.vendor_is_the_clients(db, firm_id, client_id, data["vendor_id"])
-        named_row_ownership.note_bill_is_its_suppliers(db, firm_id, client_id, data)   # the bill it credits is this supplier's (POST-A-553)
         # WHICH REGISTRATION RECEIVED IT (POST-B-091): the bill's, for a note against one; the one chosen, for a note against none.
         payload["registration_gstin"] = document_registration.for_note(
             db, firm_id or "", client_id, original_table=document_registration.PURCHASE_BILL, original_id=data.get("purchase_bill_id"),
@@ -378,9 +381,10 @@ def update_purchase_credit_note(pcn_id: str, data: PurchaseCreditNoteUpdateIn, c
             period_lock_service.assert_open(
                 get_supabase(), firm_id or "", d.get("client_id"), data["credit_note_date"], only_in_gstr3b=True)
 
+        tax_heads_service.of_an_edited_note(db, firm_id or "", side="purchase", note=d, data=data, lines=lines_data, cleared="purchase_bill_id" in draft_clears)
         computed = None
         if lines_data is not None:
-            is_interstate = data.get("is_interstate", d.get("is_interstate", False))
+            is_interstate = bool(data["is_interstate"])
             computed, *_ = _compute_lines(
                 lines_data, is_interstate,
                 owner=ItemOwner.live(current_user.get("firm_id") or "", d.get("client_id") or ""))

@@ -61,12 +61,12 @@ class SpyDB(FakeDB):
 @pytest.fixture
 def db():
     x = SpyDB()
-    x.seed("clients", {"id": itc.CLIENT, "firm_id": itc.FIRM, "client_name": "Mfg Co"})
+    x.seed("clients", {"id": itc.CLIENT, "firm_id": itc.FIRM, "client_name": "Mfg Co", "state_code": "27"})
     return x
 
 
 def _payload(no="DC/1", reason=dc.REASON_JOB_WORK, **more):
-    return {"client_id": itc.CLIENT, "document_no": no, "document_date": "2026-06-01", "reason": reason, "goods_kind": dc.GOODS_KIND_INPUTS if reason == dc.REASON_JOB_WORK else None,
+    return {"client_id": itc.CLIENT, "document_no": no, "document_date": "2026-06-01", "is_inter_state": False, "reason": reason, "goods_kind": dc.GOODS_KIND_INPUTS if reason == dc.REASON_JOB_WORK else None,
             "consignee_name": "Precision Castings", "consignee_address": "Plot 4, Pune",
             "lines": [{"description": "Steel bar", "hsn_sac": "7214", "quantity": 10, "unit": "KGS", "rate_paise": 100000, "gst_rate_percent": 18},
                       {"description": "Steel plate", "hsn_sac": "7208", "quantity": 4, "unit": "KGS", "rate_paise": 50000, "gst_rate_percent": 18}], **more}

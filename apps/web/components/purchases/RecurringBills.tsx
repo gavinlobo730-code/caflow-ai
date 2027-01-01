@@ -507,7 +507,6 @@ function RecurringBillEditor({
   // nothing said (frontend_ux-19).
   const dates = useDateProblems();
   const [notes, setNotes] = useState(existing?.notes ?? "");
-  const [interState, setInterState] = useState(Boolean(existing?.is_inter_state));
   const [reverseCharge, setReverseCharge] = useState(Boolean(existing?.is_reverse_charge));
   const [lines, setLines] = useState<DraftLine[]>(
     existing?.lines?.length
@@ -603,7 +602,6 @@ function RecurringBillEditor({
         // null and not undefined: an edit that cleared the box must say so, or the stored stop date stays (JSON drops undefined).
         end_date: endDate || null,
         notes: notes || undefined,
-        is_inter_state: interState,
         is_reverse_charge: reverseCharge,
         lines: payloadLines,
       };
@@ -665,10 +663,7 @@ function RecurringBillEditor({
                 className="py-1.5" />
             </div>
             <div className="col-span-2 max-sm:col-span-1 lg:col-span-3 flex flex-wrap gap-4 pt-1">
-              <label className="flex items-center gap-2 text-xs text-ps-label">
-                <input type="checkbox" checked={interState} onChange={(e) => setInterState(e.target.checked)} />
-                Inter-state supply (IGST)
-              </label>
+              <p className="text-2xs text-ps-label">Each bill takes IGST, or CGST and SGST, from the supplier&apos;s State and this client&apos;s as they are on record that day.</p>
               <label className="flex items-center gap-2 text-xs text-ps-label">
                 <input type="checkbox" checked={reverseCharge} onChange={(e) => setReverseCharge(e.target.checked)} />
                 Reverse charge — CGST §9(3)/(4)

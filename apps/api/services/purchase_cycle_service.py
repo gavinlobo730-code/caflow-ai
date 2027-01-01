@@ -33,6 +33,7 @@ from fastapi import HTTPException
 from core.db_paging import fetch_all, fetch_all_in
 from core.ist_clock import ist_now
 from services import named_row_ownership
+from services import tax_heads_service
 from services.line_item_ownership import items_are_the_clients
 from domain.gst import compensation_cess
 from domain.gst.uqc import recorded as unit_recorded
@@ -490,9 +491,8 @@ def create_order(db, firm_id: str, payload: dict,
     items_are_the_clients(db, firm_id, client_id, payload.get("lines"))
     _refuse_duplicate(db, "purchase_orders", firm_id, client_id,
                       payload["document_no"], None)
-    priced, totals = compute_lines(
-        payload.get("lines") or [],
-        is_inter_state=bool(payload.get("is_inter_state")))
+    inter = tax_heads_service.settle(db, firm_id, client_id, side="purchase", party_id=payload.get("vendor_id"), lines=payload.get("lines") or [], said=payload.get("is_inter_state"))
+    priced, totals = compute_lines(payload.get("lines") or [], is_inter_state=inter)
     now = ist_now().isoformat()
     row = (db.table("purchase_orders").insert({
         "firm_id": firm_id,
@@ -505,7 +505,7 @@ def create_order(db, firm_id: str, payload: dict,
         "vendor_name": payload.get("vendor_name"),
         "vendor_gstin": payload.get("vendor_gstin"),
         "place_of_supply": payload.get("place_of_supply"),
-        "is_inter_state": bool(payload.get("is_inter_state")),
+        "is_inter_state": inter,
         "currency": payload.get("currency") or "INR",
         "taxable_paise": totals["taxable_paise"],
         "cgst_paise": totals["cgst_paise"],
@@ -693,10 +693,8 @@ def update_order(db, firm_id: str, order_id: str, patch: dict) -> dict:
             raise HTTPException(status_code=422,
                                 detail="A purchase order needs at least one line.")
         items_are_the_clients(db, firm_id, str(row["client_id"]), lines)   # POST-A-441
-        priced, totals = compute_lines(
-            lines,
-            is_inter_state=bool(fields.get("is_inter_state",
-                                           row.get("is_inter_state"))))
+        fields["is_inter_state"] = tax_heads_service.of_an_edited_order(db, firm_id, side="purchase", row=row, fields=fields, lines=lines)
+        priced, totals = compute_lines(lines, is_inter_state=fields["is_inter_state"])
         fields.update(totals)
         now = ist_now().isoformat()
         for old in order_lines(db, firm_id, order_id):
