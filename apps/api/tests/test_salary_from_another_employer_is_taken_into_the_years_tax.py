@@ -537,7 +537,7 @@ def test_the_opening_position_screen_no_longer_says_this_is_not_built():
 # ── the leaver's settlement ──────────────────────────────────────────────────────
 
 def _settle(db, salary_to_last_day=300_000_00):
-    body = payroll_requests.SettlementRecordIn(client_id=CLIENT, leaving_date="2026-12-31", on_retirement=False,
+    body = payroll_requests.SettlementRecordIn(client_id=CLIENT, leaving_date="2026-12-31", on_retirement=False, on_death_or_disablement=False,
                                 salary_to_last_day_paise=salary_to_last_day)
     out = P.record_settlement(EMP, body, USER)
     assert out["success"] is True, out

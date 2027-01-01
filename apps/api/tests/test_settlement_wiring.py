@@ -30,11 +30,11 @@ USER = {"id": "u1", "firm_id": "f1", "auth_user_id": "a1", "role": "Partner"}
 def _settlement():
     g = G.compute(basic_plus_da_paise=50_000 * 100,
                   joining=date(2015, 4, 1), leaving=date(2025, 9, 30),
-                  amount_actually_paid_paise=5_00_000 * 100)
+                  amount_actually_paid_paise=5_00_000 * 100, exemption_already_used_paise=0)
     l = L.compute(amount_received_paise=1_50_000 * 100,
                   average_monthly_salary_paise=50_000 * 100,
                   completed_years_of_service=10, leave_days_encashed=60,
-                  on_retirement=True, retired_on=date(2025, 9, 30))
+                  on_retirement=True, retired_on=date(2025, 9, 30), exemption_already_used_paise=0)
     return S.build(salary_to_last_day_paise=50_000 * 100, gratuity=g, leave=l)
 
 

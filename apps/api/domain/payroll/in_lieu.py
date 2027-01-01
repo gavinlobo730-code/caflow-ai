@@ -79,8 +79,8 @@ class Payment:
     kind: str
     amount_paise: int
     label: str = ""
-    #: Retrenchment: under a scheme the Central Government approved, where the limits do not apply.
-    approved_scheme: bool = False
+    #: Retrenchment: under a scheme the Central Government approved, where the limits do not apply. None is "nobody said".
+    approved_scheme: Optional[bool] = None
     section_25f_paise: int = 0
     #: Voluntary retirement: never claimed before, no relief under section 89 taken on it, and the scheme meets Rule 2BA. None is "nobody said".
     vrs_conditions_met: Optional[bool] = None
@@ -105,17 +105,17 @@ def problems(payments: list[Payment], kinds: dict[str, Kind]) -> list[str]:
 
 def _worked(p: Payment, fy: str) -> rb.Worked:
     if p.kind == RETRENCHMENT:
-        b = rb.Benefit(kind=rb.RETRENCHMENT, received_paise=p.amount_paise, paid_by="approved_scheme" if p.approved_scheme else "other",
+        b = rb.Benefit(kind=rb.RETRENCHMENT, received_paise=p.amount_paise, paid_by={True: "approved_scheme", False: "other", None: ""}[p.approved_scheme],
                        section_25f_paise=p.section_25f_paise)
     else:
         b = rb.Benefit(kind=rb.VRS, received_paise=p.amount_paise, vrs_conditions_met=p.vrs_conditions_met)
     return rb.work(b, fy=fy)
 
 
-def components(payments: list[Payment], *, paid_on: date, fy: str, kinds: Optional[dict[str, Kind]] = None) -> tuple[list[SettlementComponent], list[str], list[str]]:
-    """(the lines, how each exemption was worked, what is not known), in the words of the Act of the day the money is paid."""
+def components(payments: list[Payment], *, paid_on: date, fy: str, kinds: Optional[dict[str, Kind]] = None) -> tuple[list[SettlementComponent], list[str], list[str], list[str]]:
+    """(the lines, how each exemption was worked, what to know about it, what its exemption waits for), in the words of the Act of the day the money is paid."""
     kinds = AT_LEAVING if kinds is None else kinds
-    lines, workings, gaps = [], [], []
+    lines, workings, gaps, questions = [], [], [], []
     for p in payments:
         kind = kinds[p.kind]
         exempt = 0
@@ -124,11 +124,12 @@ def components(payments: list[Payment], *, paid_on: date, fy: str, kinds: Option
             exempt = got.exempt_paise
             workings += got.workings
             gaps += got.gaps
+            questions += got.questions
         lines.append(SettlementComponent(
             label=p.label.strip() or kind.label, gross_paise=p.amount_paise, exempt_paise=exempt, statute=provision(kind.clause, event_date=paid_on),
             tax_head=kind.tax_head, exempt_section=_EXEMPT_AS.get(p.kind, "") if exempt else ""))
-    said = act_2025_places.say({"workings": workings, "gaps": gaps}, fy)
-    return lines, said["workings"], said["gaps"]
+    said = act_2025_places.say({"workings": workings, "gaps": gaps, "questions": questions}, fy)
+    return lines, said["workings"], said["gaps"], said["questions"]
 
 
 def for_the_screen(on: date) -> dict:

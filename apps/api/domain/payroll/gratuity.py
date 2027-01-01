@@ -210,6 +210,9 @@ class GratuityResult:
     one_year_before_expiry: bool = False
     reasons: list[str] = field(default_factory=list)
     gaps: list[str] = field(default_factory=list)
+    #: What the tax relief turns on and nobody has said (POST-A-998). While one stands `exempt_paise` and `taxable_paise` are nil and are NOT the
+    #: answer: a caller that taxes the sum refuses with these. What is payable does not turn on them.
+    questions: list[str] = field(default_factory=list)
 
 
 def _add_months(d: date, months: int) -> date:
@@ -356,33 +359,23 @@ def _limit_left(out: GratuityResult, act_2025: bool, covered: bool, already_used
         return GRATUITY_CEILING_PAISE
     if already_used_paise is not None:
         return max(0, GRATUITY_CEILING_PAISE - max(0, already_used_paise))
-    out.gaps.append(
-        f"The ₹20,00,000 under {'section 19(2)(a) of the Income-tax Act, 2025' if act_2025 else '§10(10)'} is a LIFETIME limit "
-        "aggregated across "
-        "employers. Nothing is recorded about gratuity exempted at a previous "
-        "employer, so the full limit is assumed available. Where the employee "
-        "has had gratuity before, the exemption here is smaller and the "
-        "taxable amount larger."
+    out.questions.append(
+        f"How much gratuity was exempted at an earlier employer? The ₹20,00,000 under "
+        f"{'section 19(2)(a) of the Income-tax Act, 2025' if act_2025 else '§10(10)'} is one limit for a lifetime, across employers. Enter 0 if none was."
     )
     return GRATUITY_CEILING_PAISE
 
 
-def _uncovered_formula(out: GratuityResult, act_2025: bool, basic_plus_da_paise: int, average_paise: int | None) -> int:
+def _uncovered_formula(out: GratuityResult, act_2025: bool, average_paise: int | None) -> int:
     """§10(10)(iii), or Sl. No. 6: half a month's AVERAGE salary of the last ten months, per COMPLETED year. Part years are dropped here,
     not rounded up."""
     if average_paise is None:
         clause = "section 19(1), Table Sl. No. 6 of the Income-tax Act, 2025" if act_2025 else "IT Act §10(10)(iii)"
-        out.gaps.append(
-            "This employee is recorded as not covered by gratuity (the "
-            "repealed Payment of Gratuity Act, 1972, now section 53 of the "
-            f"Code on Social Security, 2020), so {clause} applies: "
-            "the exemption is half a month's AVERAGE "
-            "salary of the last ten months, per completed year. That average "
-            "is not supplied, so the last drawn wage is used instead. Where "
-            "pay changed in the final ten months the two differ, and the "
-            "average is the one the section asks for."
+        out.questions.append(
+            f"What was the average monthly basic and DA of the last ten months? This employee is recorded as not covered by gratuity, so {clause} exempts half a "
+            "month's AVERAGE salary of those months for each completed year."
         )
-        average_paise = basic_plus_da_paise
+        return 0
     return (max(0, average_paise) * UNCOVERED_DAYS_PER_YEAR // UNCOVERED_DIVISOR) * out.completed_years
 
 
@@ -480,9 +473,14 @@ def compute(
         # §10(10)(ii), or Sl. No. 5: least of actual, the formula with its own ceiling, and (1961 Act) what is left of the limit.
         out.exempt_paise = min(paid, statutory, limit)
     else:
-        out.exempt_paise = min(paid, _uncovered_formula(out, act_2025, basic_plus_da_paise, average_last_ten_months_paise), limit)
+        out.exempt_paise = min(paid, _uncovered_formula(out, act_2025, average_last_ten_months_paise), limit)
 
-    out.taxable_paise = max(0, paid - out.exempt_paise)
+    if not paid:
+        out.questions.clear()  # nothing is paid, so nothing turns on them
+    if out.questions:
+        out.exempt_paise = 0
+    else:
+        out.taxable_paise = max(0, paid - out.exempt_paise)
     out.statute = (("Code on Social Security, 2020 section 53" if under_the_code else "Payment of Gratuity Act, 1972 section 4")
                    + ("; Income-tax Act, 2025 section 19(1)" if act_2025 else "; IT Act §10(10)"))
 

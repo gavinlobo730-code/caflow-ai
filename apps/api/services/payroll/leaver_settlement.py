@@ -79,7 +79,25 @@ def _leaver_on_the_pay_in_force(db, current_user: dict, emp: dict, body: "Settle
     return pay_revisions._pay_in_force(emp, revisions), contributions._client_pf(db, current_user["firm_id"], body.client_id)
 
 
-def _compose_settlement(emp: dict, body: "SettlementIn", client_pf: ClientPf = contribution_rate.NOTHING_RECORDED):
+def _still_owed_on_loans(db, firm_id: str, client_id: str, employee_id: str) -> int:
+    """What the client's own record of staff loans says this person still owes."""
+    rows = (db.table("payroll_loans").select("outstanding_paise").eq("firm_id", firm_id).eq("client_id", client_id).eq("employee_id", employee_id)
+            .is_("closed_on", "null").execute().data) or []
+    return sum(max(0, int(r.get("outstanding_paise") or 0)) for r in rows)
+
+
+def _gratuity(facts: dict, on_death_or_disablement: Optional[bool]) -> gratuity_domain.GratuityResult:
+    """Section 53(1) waives the years of service on death or disablement, so which it was is asked where the years are short (POST-A-998)."""
+    worked = gratuity_domain.compute(**facts, on_death_or_disablement=bool(on_death_or_disablement))
+    if on_death_or_disablement is None and not worked.eligible:
+        waived = gratuity_domain.compute(**facts, on_death_or_disablement=True)
+        if waived.eligible:
+            worked.questions.append(f"Did the employment end by death or disablement? After {worked.completed_years} completed year(s) of service gratuity is payable "
+                                    f"only if it did, and it is then {rupee_text(waived.payable_paise)}.")
+    return worked
+
+
+def _compose_settlement(emp: dict, body: "SettlementIn", client_pf: ClientPf = contribution_rate.NOTHING_RECORDED, owed_on_loans_paise: int = 0):
     """(settlement, gratuity result, leaving date) from an employee and the facts.
 
     ONE computation path, shared by the preview and the recording. A second copy
@@ -88,30 +106,25 @@ def _compose_settlement(emp: dict, body: "SettlementIn", client_pf: ClientPf = c
     """
     leaving = _parse_leaving_date(body.leaving_date)
 
-    basic = int(emp.get("basic_paise") or 0)
-    da = contributions._percent_of(basic, emp.get("da_percent", 0))
     joining = emp.get("joining_date")
 
-    grat = gratuity_domain.compute(
+    grat = _gratuity(dict(
         **contributions._gratuity_wages(emp, leaving, client_pf),
         joining=date.fromisoformat(str(joining)) if joining else None,
         leaving=leaving,
         covered_by_the_act=bool(emp.get("gratuity_act_covered", True)),
         **_fixed_term_for_gratuity(emp, leaving, body.fixed_term_contract_expired),
         one_year_before_expiry=body.fixed_term_one_year_though_left_early,
-        on_death_or_disablement=body.on_death_or_disablement,
         amount_actually_paid_paise=body.gratuity_amount_actually_paid_paise,
         exemption_already_used_paise=body.gratuity_exemption_already_used_paise,
         average_last_ten_months_paise=body.average_last_ten_months_paise,
-    )
+    ), body.on_death_or_disablement)
 
     leave = None
     if body.leave_encashment_paise or body.leave_days_encashed:
         leave = leave_domain.compute(
             amount_received_paise=body.leave_encashment_paise,
-            average_monthly_salary_paise=(body.average_last_ten_months_paise
-                                          if body.average_last_ten_months_paise is not None
-                                          else basic + da),
+            average_monthly_salary_paise=body.average_last_ten_months_paise,
             completed_years_of_service=grat.completed_years,
             leave_days_encashed=body.leave_days_encashed,
             on_retirement=body.on_retirement,
@@ -119,32 +132,40 @@ def _compose_settlement(emp: dict, body: "SettlementIn", client_pf: ClientPf = c
             is_government_employee=body.is_government_employee,
             exemption_already_used_paise=body.leave_exemption_already_used_paise,
         )
-        if body.average_last_ten_months_paise is None:
-            leave.gaps.append(leave_domain.ten_month_average_note(leaving))
 
     bon = None
     if body.bonus_accounting_year:
         bon = _leavers_bonus(emp, body)
 
-    other_lines, workings, unknown = _in_lieu_lines(body.in_lieu, in_lieu.AT_LEAVING, leaving)
+    other_lines, workings, notes, waits = _in_lieu_lines(body.in_lieu, in_lieu.AT_LEAVING, leaving)
+    if owed_on_loans_paise and body.loans_outstanding_paise is None:
+        waits = [*waits, f"How much of the staff loan is being recovered? The record shows {rupee_text(owed_on_loans_paise)} still owed. Enter 0 if none of it is."]
+    _refuse_what_is_not_said([*grat.questions, *(leave.questions if leave else []), *waits])
     s_ = settlement_domain.build(
         salary_to_last_day_paise=body.salary_to_last_day_paise,
         gratuity=grat if (grat.eligible or grat.reasons) else None,
         leave=leave,
         bonus=bon,
         notice_pay_recovered_paise=body.notice_pay_recovered_paise,
-        loans_outstanding_paise=body.loans_outstanding_paise,
+        loans_outstanding_paise=body.loans_outstanding_paise or 0,
         other_recoveries_paise=body.other_recoveries_paise,
         left_on=leaving,
         in_lieu=other_lines,
     )
     s_.workings.extend(workings)
-    s_.gaps.extend(unknown)
+    s_.gaps.extend(notes)
     # A gratuity that is simply not due yet is an answer, not a gap — but it has
     # to be visible, or a CA cannot tell "nil" from "not computed".
     if grat.reasons:
         s_.gaps.extend(grat.reasons)
     return s_, grat, leaving
+
+
+def _refuse_what_is_not_said(questions: list[str]) -> None:
+    """No settlement is worked out on a fact nobody gave (POST-A-998): what is paid or taxed turns on each of these. Said once each."""
+    asked = list(dict.fromkeys(questions))
+    if asked:
+        raise HTTPException(status_code=422, detail="Say this first, because the settlement depends on it. " + " ".join(asked))
 
 
 def _in_lieu_lines(asked: list[InLieuIn], kinds: dict, paid_on: date) -> tuple:
@@ -267,7 +288,7 @@ def preview_settlement(*, employee_id: str, body: SettlementIn, current_user: di
     emp = _employee_of_client(db, current_user, employee_id, body.client_id, "*")
     emp, client_pf = _leaver_on_the_pay_in_force(db, current_user, emp, body)
 
-    s, grat, leaving = _compose_settlement(emp, body, client_pf)
+    s, grat, leaving = _compose_settlement(emp, body, client_pf, _still_owed_on_loans(db, current_user["firm_id"], body.client_id, employee_id))
     s.gaps.extend(lwf_domain.of_a_leaver(emp, leaving=leaving, registrations=lwf_service.registrations(db, current_user["firm_id"], body.client_id)))
     payload = _settlement_payload(employee_id, emp, s, grat, body)
     payload["disclaimer"] = ("CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing "
@@ -420,9 +441,9 @@ def record_settlement(*, employee_id: str, body: SettlementRecordIn, current_use
 
     Refused where the settlement has PROBLEMS — an employee owing more than the
     settlement covers has nothing to pay and a debt to collect separately, and
-    posting a negative payment would be a fiction. Gaps do not block: a missing
-    minimum wage or an unknown prior exemption makes a figure uncertain, not
-    wrong, and blocking on them would stop a CA settling anybody.
+    posting a negative payment would be a fiction. A fact the
+    settlement turns on and nobody gave is asked before anything is worked out
+    (POST-A-998). A gap does not block: it says what a figure rests on.
 
     Guarded at payroll:finalize — Partner — because this releases money and ends
     an employment, which is the same weight as finalising a run.
@@ -436,6 +457,8 @@ def record_settlement(*, employee_id: str, body: SettlementRecordIn, current_use
         raise HTTPException(
             status_code=422,
             detail="Say how they left: resigned, retired, terminated or deceased.")
+    if body.new_status == "deceased" and not body.on_death_or_disablement:
+        raise HTTPException(status_code=422, detail="They are recorded as deceased. Answer Yes to \"Left by death or disablement\" and compute the settlement again.")
     _parse_leaving_date(body.leaving_date)
 
     db = _db()
@@ -444,7 +467,7 @@ def record_settlement(*, employee_id: str, body: SettlementRecordIn, current_use
     emp = _employee_of_client(db, current_user, employee_id, body.client_id, "*")
     emp, client_pf = _leaver_on_the_pay_in_force(db, current_user, emp, body)
 
-    s, grat, leaving = _compose_settlement(emp, body, client_pf)
+    s, grat, leaving = _compose_settlement(emp, body, client_pf, _still_owed_on_loans(db, current_user["firm_id"], body.client_id, employee_id))
     s.gaps.extend(lwf_domain.of_a_leaver(emp, leaving=leaving, registrations=lwf_service.registrations(db, current_user["firm_id"], body.client_id)))
 
     if s.problems:
@@ -468,7 +491,7 @@ def record_settlement(*, employee_id: str, body: SettlementRecordIn, current_use
 
     settlement_id, journal_id = _store_and_post(
         db, current_user, body.client_id, emp, s, fy=fy, leaving=leaving, tds=tds, net_paid=net_paid, paid_on=str(body.payment_date or leaving.isoformat()),
-        loan_recovery_paise=max(0, body.loans_outstanding_paise), cost_reductions_paise=max(0, body.notice_pay_recovered_paise) + max(0, body.other_recoveries_paise))
+        loan_recovery_paise=max(0, body.loans_outstanding_paise or 0), cost_reductions_paise=max(0, body.notice_pay_recovered_paise) + max(0, body.other_recoveries_paise))
 
     # ── Close the employee ───────────────────────────────────────────────────
     db.table("payroll_employees").update({
@@ -589,7 +612,8 @@ def _after_leaving(db, current_user: dict, emp: dict, body: AfterLeavingIn) -> t
     if not body.payments:
         raise HTTPException(status_code=422, detail="Enter what is being paid.")
     s = settlement_domain.Settlement()
-    lines, workings, unknown = _in_lieu_lines(body.payments, in_lieu.AFTER, paid)
+    lines, workings, unknown, waits = _in_lieu_lines(body.payments, in_lieu.AFTER, paid)
+    _refuse_what_is_not_said(waits)
     s.components, s.workings, s.gaps = lines, workings, unknown
     fy = payroll_scope._fy_for_month(paid.isoformat()[:7])
     tds, note = _tax_on_a_last_payment(db, current_user, body.client_id, emp, taxable_paise=s.taxable_paise, fy=fy, on=paid, what="payment")

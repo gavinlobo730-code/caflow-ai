@@ -227,7 +227,7 @@ class EmployerResult:
     exemptions_allowed_paise: int = 0
     professional_tax_allowed_paise: int = 0
     entertainment_allowed_paise: int = 0
-    net_salary_paise: int = 0
+    net_salary_paise: Optional[int] = 0
     startup_esop_paise: int = 0
     esop_lines: list = field(default_factory=list)
     workings: list = field(default_factory=list)
@@ -248,9 +248,12 @@ class SalaryResult:
     entertainment_allowance_paise: int = 0
     startup_esop_perquisite_paise: int = 0
     standard_deduction_paise: int = 0
-    income_chargeable_paise: int = 0
+    #: None while `questions` holds one.
+    income_chargeable_paise: Optional[int] = 0
     engine_inputs: dict = field(default_factory=dict)
     gaps: list = field(default_factory=list)
+    #: What the exempt part of a retirement benefit turns on and nobody has said. While one stands there is no salary income to use (POST-A-998).
+    questions: list = field(default_factory=list)
     caveats: list = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -266,7 +269,7 @@ class SalaryResult:
             "standard_deduction_paise": self.standard_deduction_paise,
             "income_chargeable_paise": self.income_chargeable_paise,
             "engine_inputs": dict(self.engine_inputs),
-            "gaps": list(self.gaps), "caveats": list(self.caveats),
+            "gaps": list(self.gaps), "questions": list(self.questions), "caveats": list(self.caveats),
             "not_modelled": list(NOT_MODELLED),
             "verified": VERIFIED,
         }
@@ -398,6 +401,7 @@ def _add_retirement_benefits(emp: Employer, r: EmployerResult, out: SalaryResult
         r.exemptions_allowed_paise += worked.exempt_paise
         r.workings += worked.workings
         out.gaps += [f"{emp.name}: {g}" for g in worked.gaps]
+        out.questions += [f"{emp.name}: {q}" for q in worked.questions]
         pairs.append((emp.name, benefit, worked.exempt_paise))
     got = sum(b.received_paise for b in emp.retirement_benefits)
     if got > r.gross_salary_paise:
@@ -495,6 +499,13 @@ def compute(employers: list[Employer], *, fy: str, use_new_regime: bool,
     out.standard_deduction_paise = min(limit, base)
     out.income_chargeable_paise = max(
         0, base - out.hra_exemption_paise - out.standard_deduction_paise)
+
+    if out.questions:
+        out.income_chargeable_paise, out.engine_inputs = None, {}
+        out.standard_deduction_paise = out.exemptions_allowed_paise = 0
+        for r in out.employers:
+            r.net_salary_paise = None
+        return out
 
     out.engine_inputs = {
         # The engine's ONE salary box.

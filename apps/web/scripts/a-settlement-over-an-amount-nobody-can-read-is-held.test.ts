@@ -29,10 +29,11 @@ test("Preview and Record refuse an unreadable amount box before anything is sent
   }
 });
 
-test("every amount box the settlement body reads with a default of nothing is asked about", () => {
+test("every amount box the settlement body reads, blank as nothing or blank as not said, is asked about", () => {
   const bodyText = src.slice(src.indexOf("function body(): SettlementInput"), src.indexOf("/** The amount boxes whose text is not an amount."));
-  const read = [...bodyText.matchAll(/paiseFromRupeeInput\((\w+)\) \?\? 0/g)].map((m) => m[1]);
-  assert.ok(read.length >= 5, `the body reads only ${read.length} boxes with a default`);
+  // `blankOr` sends a blank as "not said" (POST-A-998), and an unreadable box must not be sent as either.
+  const read = [...bodyText.matchAll(/(?:paiseFromRupeeInput\((\w+)\) \?\? 0|blankOr\((\w+)\))/g)].map((m) => m[1] ?? m[2]);
+  assert.ok(read.length >= 8, `the body reads only ${read.length} amount boxes`);
   const asked = src.slice(src.indexOf("function unreadableAmounts()"), src.indexOf("async function preview()"));
   for (const box of read) assert.ok(asked.includes(`, ${box}]`), `${box} is read as 0 when unreadable and is not on the list unreadableAmounts() asks about`);
 });

@@ -225,6 +225,7 @@ export function SalaryWorksheet({
   const upd = (key: string, patch: Partial<Emp>) =>
     setEmps(es => es.map(e => (e.key === key ? { ...e, ...patch } : e)));
   const blocks = arrayOrEmpty<SalaryResult["employers"][number]>(result?.employers);
+  const questions = arrayOrEmpty<string>(result?.questions);
 
   return (
     <div className="space-y-3">
@@ -408,7 +409,7 @@ export function SalaryWorksheet({
               <p className="text-3xs text-ps-label">
                 {say("§17(1) ")}{formatPaise(b.salary_17_1_paise)} · perquisites {formatPaise(b.perquisites_17_2_paise)}
                 {" "}· ESOP/RSU {formatPaise(b.esop_perquisite_paise)}{say(" · §17(3) ")}{formatPaise(b.profits_in_lieu_17_3_paise)}
-                {" "}· exemptions allowed {formatPaise(b.exemptions_allowed_paise)}
+                {b.net_salary_paise !== null && <>{" "}· exemptions allowed {formatPaise(b.exemptions_allowed_paise)}</>}
                 {" "}· professional tax {formatPaise(b.professional_tax_allowed_paise)}
               </p>
               {arrayOrEmpty<string>(b.workings).map((w, i) => <p key={i} className="text-3xs text-ps-hint">{w}</p>)}
@@ -416,16 +417,26 @@ export function SalaryWorksheet({
           ))}
           <div className="text-xs space-y-0.5 border-t border-ps-border pt-2">
             <p>Gross salary {formatPaise(result.gross_salary_paise)}</p>
-            <p>Exemptions {formatPaise(result.exemptions_allowed_paise)} · HRA {formatPaise(result.hra_exemption_paise)}</p>
-            <p>Standard deduction, once: {formatPaise(result.standard_deduction_paise)}</p>
-            <p className="font-semibold">Income chargeable under Salaries: {formatPaise(result.income_chargeable_paise)}</p>
+            {questions.length === 0 && (
+              <>
+                <p>Exemptions {formatPaise(result.exemptions_allowed_paise)} · HRA {formatPaise(result.hra_exemption_paise)}</p>
+                <p>Standard deduction, once: {formatPaise(result.standard_deduction_paise)}</p>
+                <p className="font-semibold">Income chargeable under Salaries: {formatPaise(result.income_chargeable_paise)}</p>
+              </>
+            )}
           </div>
-          <div className="flex justify-end">
-            <button type="button" onClick={() => onUse(result.engine_inputs)}
-              className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg">
-              Use in the computation
-            </button>
-          </div>
+          {questions.length > 0 ? (
+            <Callout tone="attention" title="Answer these first. There is no salary income to use until they are answered.">
+              {questions.map((q, i) => <p key={i}>{q}</p>)}
+            </Callout>
+          ) : (
+            <div className="flex justify-end">
+              <button type="button" onClick={() => onUse(result.engine_inputs)}
+                className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg">
+                Use in the computation
+              </button>
+            </div>
+          )}
         </div>
       )}
 

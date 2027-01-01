@@ -21,6 +21,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
+from fastapi import HTTPException
 
 import routers.payroll as pr
 from models import payroll_requests
@@ -46,6 +47,8 @@ def _emp(**kw):
 
 
 def _grat(emp: dict, leaving: str, reading=None, **body):
+    body.setdefault("gratuity_exemption_already_used_paise", 0)
+    body.setdefault("on_death_or_disablement", False)
     s, grat, _ = leaver_settlement._compose_settlement(emp, payroll_requests.SettlementIn(client_id="CLI", leaving_date=leaving, **body), contributions.ClientPf(reading))
     return s, grat
 
@@ -87,7 +90,7 @@ def test_a_caller_that_forgets_the_codes_wage_is_refused_and_not_answered_on_bas
 
 def test_an_employee_recorded_as_not_covered_stays_on_basic_and_da():
     """No Act fixes a wage for them, and the tax law's own formula is on salary (basic and DA)."""
-    _, r = _grat(_emp(**SPECIAL_ALLOWANCE, gratuity_act_covered=False), "2026-12-31")
+    _, r = _grat(_emp(**SPECIAL_ALLOWANCE, gratuity_act_covered=False), "2026-12-31", average_last_ten_months_paise=20_000_00)
     assert r.basis == G.BASIS_NOT_COVERED and r.wages_paise == 20_000_00
 
 
@@ -135,7 +138,7 @@ def _revision(db, effective: str, basic: int):
 
 
 def _preview(leaving: str) -> dict:
-    out = pr.preview_settlement("e1", payroll_requests.SettlementIn(client_id="CLI", leaving_date=leaving, leave_days_encashed=30,
+    out = pr.preview_settlement("e1", payroll_requests.SettlementIn(client_id="CLI", leaving_date=leaving, leave_days_encashed=30, on_retirement=False,
                                                       leave_encashment_paise=50_000_00), CALLER)
     assert out["success"] is True
     return out["data"]
@@ -234,6 +237,48 @@ def test_the_lifetime_limit_still_reaches_an_employee_who_is_not_covered():
 
 
 def test_the_lifetime_question_is_asked_only_where_it_changes_the_answer():
+    """And where it does, no settlement is worked out until it is answered (POST-A-998): the full limit was taken until then."""
     emp = _emp(basic_paise=52_000_00, da_percent=0)
-    assert any("LIFETIME" in g for g in _grat(emp, "2026-03-31")[0].gaps)
-    assert not any("LIFETIME" in g for g in _grat(emp, "2026-12-31")[0].gaps)
+    with pytest.raises(HTTPException) as refused:
+        _grat(emp, "2026-03-31", gratuity_exemption_already_used_paise=None)
+    assert refused.value.status_code == 422 and "How much gratuity was exempted at an earlier employer?" in refused.value.detail
+    assert _grat(emp, "2026-12-31", gratuity_exemption_already_used_paise=None)[1].exempt_paise > 0
+
+
+def test_death_or_disablement_is_asked_only_where_the_years_are_short():
+    """Section 53(1) waives the five years for it. A tick nobody made was read as "no", and nothing was shown as payable."""
+    short = _emp(basic_paise=52_000_00, da_percent=0, joining_date="2024-06-01")
+    with pytest.raises(HTTPException) as refused:
+        _grat(short, "2026-06-15", on_death_or_disablement=None)
+    assert "Did the employment end by death or disablement? After 2 completed year(s)" in refused.value.detail and "₹60,000.00" in refused.value.detail
+    assert _grat(short, "2026-06-15", on_death_or_disablement=True)[1].payable_paise == 60_000_00
+    assert _grat(short, "2026-06-15", on_death_or_disablement=False)[1].payable_paise == 0
+    assert _grat(_emp(basic_paise=52_000_00, da_percent=0), "2026-06-15", on_death_or_disablement=None)[1].eligible, "ten years: it changes nothing"
+
+
+def test_a_loan_the_record_shows_is_asked_about_before_the_last_payment_is_worked_out(db):
+    loan = {"id": "l1", "firm_id": FIRM, "client_id": "CLI", "employee_id": "e1", "principal_paise": 50_000_00, "outstanding_paise": 20_000_00,
+            "monthly_instalment_paise": 5_000_00, "closed_on": None}
+    db.seed("payroll_loans", loan)
+    db.seed("payroll_loans", {**loan, "id": "l2", "employee_id": "someone-else", "outstanding_paise": 9_00_000_00})
+    ask = {"leaving_date": "2026-12-31", "client_id": "CLI", "salary_to_last_day_paise": 30_000_00}
+    with pytest.raises(HTTPException) as refused:
+        pr.preview_settlement("e1", payroll_requests.SettlementIn(**ask), CALLER)
+    assert "How much of the staff loan is being recovered? The record shows ₹20,000.00 still owed." in refused.value.detail
+    paid = lambda n: pr.preview_settlement("e1", payroll_requests.SettlementIn(**ask, loans_outstanding_paise=n), CALLER)["data"]["totals"]["net_payable_paise"]  # noqa: E731
+    assert paid(0) - paid(20_000_00) == 20_000_00
+
+
+def test_a_settlement_names_every_fact_its_tax_waits_for_in_one_answer(db):
+    """A blank average of the last ten months was sent as nil by the screen, and the leave pay of a person who retired was then taxed in full."""
+    ask = {"leaving_date": "2026-12-31", "client_id": "CLI", "leave_days_encashed": 30, "leave_encashment_paise": 50_000_00}
+    with pytest.raises(HTTPException) as refused:
+        pr.preview_settlement("e1", payroll_requests.SettlementIn(**ask), CALLER)
+    assert "Is the leave paid out on retirement" in refused.value.detail
+    with pytest.raises(HTTPException) as refused:
+        pr.preview_settlement("e1", payroll_requests.SettlementIn(**ask, on_retirement=True), CALLER)
+    assert refused.value.detail.count("?") == 2 and "last ten months" in refused.value.detail and "exempted before" in refused.value.detail
+    done = pr.preview_settlement("e1", payroll_requests.SettlementIn(**ask, on_retirement=True, average_last_ten_months_paise=30_000_00,
+                                                                     leave_exemption_already_used_paise=0), CALLER)["data"]
+    (leave,) = [c for c in done["components"] if c["label"] == "Leave encashment"]
+    assert leave["exempt_paise"] == 30_000_00 and leave["taxable_paise"] == 20_000_00

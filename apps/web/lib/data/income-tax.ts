@@ -950,7 +950,7 @@ export interface SalaryEmployerBlock {
   salary_17_1_paise: number; perquisites_17_2_paise: number;
   esop_perquisite_paise: number; profits_in_lieu_17_3_paise: number;
   gross_salary_paise: number; exemptions_allowed_paise: number;
-  professional_tax_allowed_paise: number; net_salary_paise: number;
+  professional_tax_allowed_paise: number; net_salary_paise: number | null;
   workings: string[];
 }
 export interface SalaryResult {
@@ -958,8 +958,12 @@ export interface SalaryResult {
   employers: SalaryEmployerBlock[];
   gross_salary_paise: number; exemptions_allowed_paise: number;
   hra_exemption_paise: number; professional_tax_paise: number;
-  standard_deduction_paise: number; income_chargeable_paise: number;
-  /** What the computation's own boxes take: the salary box and the HRA fields. */
+  standard_deduction_paise: number;
+  /** Null while `questions` holds one. */
+  income_chargeable_paise: number | null;
+  /** What the exempt part of a retirement benefit waits for. */
+  questions?: string[];
+  /** What the computation's own boxes take: the salary box and the HRA fields. Empty while `questions` holds one. */
   engine_inputs: {
     gross_salary_paise: number;
     /** What of it is an eligible start-up's shares, whose tax is paid later. */

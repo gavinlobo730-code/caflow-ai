@@ -143,7 +143,8 @@ def test_any_other_gratuity_is_half_a_months_average_for_each_completed_year_wit
     facts = dict(kind="gratuity", paid_by="other", received_paise=rs(600_000), average_monthly_salary_paise=rs(50_000), years=20)
     assert exempt(**facts, used_before_paise=0).exempt_paise == rs(500_000)
     assert exempt(**facts, used_before_paise=rs(17_00_000)).exempt_paise == rs(300_000)
-    assert any("lifetime" in g for g in exempt(**facts).gaps)
+    unsaid = exempt(**facts)
+    assert unsaid.exempt_paise == 0 and "lifetime" in unsaid.questions[0], "all of it was taken as left until POST-A-998"
 
 
 def test_from_tax_year_2026_27_an_earlier_gratuity_takes_nothing_off_one_under_the_gratuity_law():
@@ -159,10 +160,12 @@ def test_leave_encashment_is_payrolls_own_working():
     assert got.exempt_paise == rs(600_000) and not got.gaps
 
 
-@pytest.mark.parametrize("gratuity_too, share", [(True, 400_000), (False, 600_000), (None, 400_000)])
+@pytest.mark.parametrize("gratuity_too, share", [(True, 400_000), (False, 600_000), (None, 0)])
 def test_a_commuted_pension_is_exempt_to_a_third_or_a_half_of_the_whole_pensions_value(gratuity_too, share):
     got = exempt(kind="commuted_pension", paid_by="other", received_paise=rs(900_000), full_commuted_value_paise=rs(12_00_000), gratuity_also_received=gratuity_too)
-    assert got.exempt_paise == rs(share) and bool(got.gaps) is (gratuity_too is None)
+    assert got.exempt_paise == rs(share) and bool(got.questions) is (gratuity_too is None)
+    within_a_third = exempt(kind="commuted_pension", paid_by="other", received_paise=rs(300_000), full_commuted_value_paise=rs(12_00_000), gratuity_also_received=gratuity_too)
+    assert within_a_third.exempt_paise == rs(300_000) and not within_a_third.questions, "whole either way, so nothing is asked"
 
 
 @pytest.mark.parametrize("paid_by", ["government", "fund"])
@@ -173,23 +176,26 @@ def test_a_government_or_fund_pension_is_exempt_whole(paid_by):
 def test_voluntary_retirement_is_five_lakh_and_only_where_its_conditions_are_said_to_be_met():
     facts = dict(kind="voluntary_retirement", received_paise=rs(800_000))
     assert exempt(**facts, vrs_conditions_met=True).exempt_paise == rs(500_000)
-    for said in (None, False):
-        got = exempt(**facts, vrs_conditions_met=said)
-        assert got.exempt_paise == 0 and "Rule 2BA" in got.gaps[0]
+    no = exempt(**facts, vrs_conditions_met=False)
+    assert no.exempt_paise == 0 and "Rule 2BA" in no.gaps[0] and not no.questions
+    unsaid = exempt(**facts, vrs_conditions_met=None)
+    assert unsaid.exempt_paise == 0 and "Rule 2BA" in unsaid.questions[0] and not unsaid.gaps
 
 
 def test_retrenchment_is_the_least_of_three_and_whole_under_an_approved_scheme():
     assert exempt(kind="retrenchment", paid_by="other", received_paise=rs(700_000), section_25f_paise=rs(300_000)).exempt_paise == rs(300_000)
     assert exempt(kind="retrenchment", paid_by="other", received_paise=rs(900_000), section_25f_paise=rs(700_000)).exempt_paise == rs(500_000)
-    assert exempt(kind="retrenchment", received_paise=rs(700_000)).exempt_paise == 0
+    assert len(exempt(kind="retrenchment", received_paise=rs(700_000)).questions) == 2
+    assert exempt(kind="retrenchment", received_paise=rs(200_000), section_25f_paise=rs(300_000)).exempt_paise == rs(200_000), "whole either way"
     approved = exempt(kind="retrenchment", paid_by="approved_scheme", received_paise=rs(700_000))
     assert approved.exempt_paise == rs(700_000) and "rule 184" in approved.gaps[0]
 
 
 @pytest.mark.parametrize("kind", list(rb.KINDS))
-def test_a_benefit_with_no_facts_exempts_nothing_and_says_what_is_missing(kind):
+def test_a_benefit_with_no_facts_is_a_question_and_nothing_else(kind):
     got = exempt(kind=kind, received_paise=rs(100_000))
-    assert got.exempt_paise == 0 and got.gaps
+    assert got.exempt_paise == 0 and got.questions and not got.gaps and not got.workings
+    assert not exempt(kind=kind, received_paise=0).questions, "nothing received, nothing asked"
 
 
 # ── In Schedule S ────────────────────────────────────────────────────────────
@@ -207,6 +213,17 @@ def test_the_worked_exemption_comes_off_the_salary_under_either_regime(new):
     vrs = rb.Benefit(kind="voluntary_retirement", received_paise=rs(800_000), vrs_conditions_met=True)
     got = salary(employer(retirement_benefits=(vrs,)), new=new)
     assert got.exemptions_allowed_paise == rs(500_000) and got.engine_inputs["gross_salary_paise"] == rs(15_00_000)
+
+
+def test_there_is_no_salary_income_while_a_benefit_waits_for_a_fact():
+    """Until POST-A-998 the whole of it was taxed for a fact nobody had given, and the figure could be used in the computation."""
+    unsaid = rb.Benefit(kind="voluntary_retirement", received_paise=rs(800_000))
+    got = salary(employer(retirement_benefits=(unsaid,)), employer("e2"))
+    assert got.income_chargeable_paise is None and got.engine_inputs == {} and [e.net_salary_paise for e in got.employers] == [None, None]
+    assert got.gross_salary_paise == rs(40_00_000), "what was received is known"
+    (asked,) = got.questions
+    assert asked.startswith("Employer e1: Voluntary retirement: are the conditions")
+    assert got.to_dict()["questions"] == got.questions
 
 
 def test_a_typed_voluntary_retirement_exemption_is_held_at_five_lakh():

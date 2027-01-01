@@ -19,9 +19,9 @@ THE RULES, EACH READ 28-12-2026 IN THE STORED ACT
     None is withdrawn by the new regime: §115BAC(2)(i) names clauses (5), (13A), (14), (17) and (32) of §10, and section 202(2)(a)(iv) of the 2025 Act
     names Sl. No. 1 of that Table alone.
 
-WHAT IS NOT KNOWN IS NOT EXEMPTED
-    A fact that decides the limit and is not given leaves the exemption at nil or at the lower of its two limits, and the answer says which fact. That can
-    overstate the income until it is answered and can never understate it.
+WHAT IS NOT KNOWN IS ASKED (POST-A-998)
+    A fact that decides the limit and is not given is a question, and while one stands there is no exempt figure and the salary that holds the sum is not
+    worked out. Until then nothing was exempted for it, or the lower of two limits was taken, and the income was given too high.
 
 All amounts are integer paise.
 """
@@ -82,9 +82,11 @@ class Benefit:
 
 @dataclass
 class Worked:
+    #: Nil, and not the answer, while `questions` holds one.
     exempt_paise: int = 0
     workings: list = field(default_factory=list)
     gaps: list = field(default_factory=list)
+    questions: list = field(default_factory=list)
 
 
 def problem_with(b: Benefit) -> Optional[str]:
@@ -108,35 +110,48 @@ def _gratuity(b: Benefit, out: Worked, act_2025: bool) -> int:
     if b.paid_by == "government":
         out.workings.append("Gratuity from the Government or a local authority: all of it is exempt (§10(10)(i)).")
         return b.received_paise
-    if not b.average_monthly_salary_paise or not b.years:
-        out.gaps.append("Gratuity: the salary and the years of service are needed to work out the limit, and one is not entered, so nothing is exempted.")
-        return 0
+    if not b.paid_by:
+        out.questions.append("Gratuity: who paid it? The Government's is exempt in full, and one under the gratuity law has a formula of its own.")
+    if not b.average_monthly_salary_paise:
+        out.questions.append("Gratuity: what was the monthly salary? The limit is worked on it.")
+    if not b.years:
+        out.questions.append("Gratuity: how many completed years of service were there? The limit is worked on them.")
     left = gratuity.GRATUITY_CEILING_PAISE
     if b.paid_by == "gratuity_law" and act_2025:
         if b.used_before_paise:
             out.workings.append("What an earlier employer's gratuity used is not taken off a gratuity under the gratuity law from tax year 2026-27: section 19(2)(a) "
                                 "of the Income-tax Act 2025 adds employers together for Sl. No. 6 alone.")
     elif b.used_before_paise is None:
-        out.gaps.append("Gratuity: the limit is one for a lifetime across employers, and it is not said whether any was exempted before, so all of it is taken as left.")
+        out.questions.append("Gratuity: how much was exempted before? The limit is one for a lifetime, across employers. Enter 0 if none was.")
     else:
         left = max(0, left - b.used_before_paise)
+    if out.questions:
+        return 0
     if b.paid_by == "gratuity_law":
         return _limit({"received": b.received_paise, "the gratuity law's own formula": gratuity.amount_under_the_law(b.average_monthly_salary_paise, b.years),
                        "the limit left": left}, "Gratuity under the gratuity law (§10(10)(ii))", out)
-    if not b.paid_by:
-        out.gaps.append("Gratuity: who paid it is not said, so it is worked as any other employer's, the lower of the two formulas.")
     half = b.average_monthly_salary_paise // 2 * b.years
     return _limit({"received": b.received_paise, "half a month's average salary for each completed year": half, "the limit left": left},
                   "Gratuity (§10(10)(iii))", out)
 
 
 def _leave(b: Benefit, out: Worked) -> int:
+    if not b.paid_by:
+        out.questions.append("Leave encashment: who paid it? The Central or a State Government's is exempt in full.")
+    if b.paid_by != "government":
+        if not b.years:
+            out.questions.append("Leave encashment: how many completed years of service were there? At most thirty days' leave counts for each.")
+        if not b.leave_days:
+            out.questions.append("Leave encashment: how many days of leave were encashed?")
     got = leave_encashment.compute(
-        amount_received_paise=b.received_paise, average_monthly_salary_paise=b.average_monthly_salary_paise, completed_years_of_service=b.years,
+        amount_received_paise=b.received_paise, average_monthly_salary_paise=b.average_monthly_salary_paise or None, completed_years_of_service=b.years,
         leave_days_encashed=b.leave_days, on_retirement=True, retired_on=b.retired_on, is_government_employee=b.paid_by == "government",
         exemption_already_used_paise=b.used_before_paise)
     out.workings += [f"Leave encashment: {n}" for n in got.notes]
     out.gaps += [f"Leave encashment: {g}" for g in got.gaps]
+    out.questions += [f"Leave encashment: {q}" for q in got.questions]
+    if out.questions:
+        return 0
     if b.paid_by != "government" and got.limb_statutory_paise:
         out.workings.append(
             f"Leave encashment: {rupee_whole_text(got.exempt_paise)} is exempt, the least of received {rupee_whole_text(got.limb_actual_paise)}, the limit left "
@@ -150,20 +165,26 @@ def _pension(b: Benefit, out: Worked) -> int:
         out.workings.append("Commuted pension from the Government, a local authority, a statutory corporation or an insurer's pension fund: all of it is exempt "
                             "(§10(10A)(i) and §10(10A)(iii)).")
         return b.received_paise
+    if not b.paid_by:
+        out.questions.append("Commuted pension: who paid it? The Government's, a statutory corporation's and an insurer's pension fund's is exempt in full.")
     if not b.full_commuted_value_paise:
-        out.gaps.append("Commuted pension: the commuted value of the whole pension is not entered, and the limit is one-third or one-half of it, so nothing is exempted.")
+        out.questions.append("Commuted pension: what is the commuted value of the whole pension? The limit is one-third or one-half of it.")
+    if b.gratuity_also_received is None and not (b.full_commuted_value_paise and b.received_paise <= b.full_commuted_value_paise // PENSION_PART_WITH_GRATUITY):
+        out.questions.append("Commuted pension: was a gratuity also received? One-third of the pension's commuted value is exempt where it was, one-half where not.")
+    if out.questions:
         return 0
-    if b.gratuity_also_received is None:
-        out.gaps.append("Commuted pension: it is not said whether a gratuity was also received, so one-third was taken. Without a gratuity it is one-half.")
     part = PENSION_PART_WITHOUT if b.gratuity_also_received is False else PENSION_PART_WITH_GRATUITY
     words = "one-half of the pension's commuted value" if part == PENSION_PART_WITHOUT else "one-third of the pension's commuted value"
     return _limit({"received": b.received_paise, words: b.full_commuted_value_paise // part}, "Commuted pension (§10(10A)(ii))", out)
 
 
 def _voluntary(b: Benefit, out: Worked) -> int:
-    if b.vrs_conditions_met is not True:
-        says = "are said not to be met" if b.vrs_conditions_met is False else "are not said to be met"
-        out.gaps.append(f"Voluntary retirement: the conditions of §10(10C) {says}, so nothing is exempted. It is allowed once in a lifetime, not where relief under §89 "
+    if b.vrs_conditions_met is None:
+        out.questions.append("Voluntary retirement: are the conditions of §10(10C) met? It is allowed once in a lifetime, not where relief under §89 is taken on the same "
+                             "sum, and only under a scheme that meets Rule 2BA.")
+        return 0
+    if not b.vrs_conditions_met:
+        out.gaps.append("Voluntary retirement: the conditions of §10(10C) are said not to be met, so nothing is exempted. It is allowed once in a lifetime, not where relief under §89 "
                         "is taken on the same sum, and only under a scheme that meets Rule 2BA.")
         return 0
     return _limit({"received": b.received_paise, "the limit": VRS_LIMIT_PAISE}, "Voluntary retirement (§10(10C))", out)
@@ -176,8 +197,11 @@ def _retrenchment(b: Benefit, out: Worked) -> int:
             out.gaps.append(f"Retrenchment: the e-filing utility's own rule 184 does not take more than {rupee_whole_text(RETRENCHMENT_LIMIT_PAISE)} here, though the "
                             "section sets no limit for an approved scheme.")
         return b.received_paise
+    if not b.paid_by and not (b.section_25f_paise and b.received_paise <= min(b.section_25f_paise, RETRENCHMENT_LIMIT_PAISE)):
+        out.questions.append("Retrenchment: was it under a scheme the Central Government approved? The limits do not apply to one that was.")
     if not b.section_25f_paise:
-        out.gaps.append("Retrenchment: the sum section 25F(b) of the Industrial Disputes Act gives is not entered, and it is one of the limits, so nothing is exempted.")
+        out.questions.append("Retrenchment: what sum does section 25F(b) of the Industrial Disputes Act give? It is one of the limits.")
+    if out.questions:
         return 0
     return _limit({"received": b.received_paise, "section 25F(b)": b.section_25f_paise, "the notified limit": RETRENCHMENT_LIMIT_PAISE},
                   "Retrenchment (§10(10B))", out)

@@ -55,7 +55,16 @@ def test_the_averaging_rule_is_the_rules_own():
 # ── the settlement ─────────────────────────────────────────
 
 def _lines(*payments, on=date(2026, 9, 30), fy="2026-27", kinds=None):
-    return in_lieu.components(list(payments), paid_on=on, fy=fy, kinds=kinds)
+    lines, workings, gaps, questions = in_lieu.components(list(payments), paid_on=on, fy=fy, kinds=kinds)
+    assert not questions, questions
+    return lines, workings, gaps
+
+
+def _asked(payment) -> list:
+    """What its exemption waits for (POST-A-998)."""
+    lines, workings, gaps, questions = in_lieu.components([payment], paid_on=date(2026, 9, 30), fy="2026-27")
+    assert lines[0].exempt_paise == 0 and not workings and not gaps
+    return questions
 
 
 def test_severance_is_a_profit_in_lieu_and_all_of_it_is_taxed():
@@ -70,16 +79,17 @@ def test_voluntary_retirement_money_is_exempt_up_to_its_limit_and_only_once_its_
     (line,), workings, gaps = _lines(in_lieu.Payment("voluntary_retirement", 8_00_000_00, vrs_conditions_met=True))
     assert (line.exempt_paise, line.taxable_paise, line.exempt_section) == (5_00_000_00, 3_00_000_00, "10(10C)")
     assert workings and not gaps
-    for answer in (None, False):
-        (line,), _, gaps = _lines(in_lieu.Payment("voluntary_retirement", 8_00_000_00, vrs_conditions_met=answer))
-        assert line.exempt_paise == 0 and line.exempt_section == "" and len(gaps) == 1
+    (line,), _, gaps = _lines(in_lieu.Payment("voluntary_retirement", 8_00_000_00, vrs_conditions_met=False))
+    assert line.exempt_paise == 0 and line.exempt_section == "" and len(gaps) == 1
+    (asked,) = _asked(in_lieu.Payment("voluntary_retirement", 8_00_000_00))
+    assert "Rule 2BA" in asked
 
 
 def test_retrenchment_money_is_exempt_up_to_the_least_of_the_three():
-    (line,), _, _ = _lines(in_lieu.Payment("retrenchment", 9_00_000_00, section_25f_paise=3_20_000_00))
+    (line,), _, _ = _lines(in_lieu.Payment("retrenchment", 9_00_000_00, section_25f_paise=3_20_000_00, approved_scheme=False))
     assert (line.exempt_paise, line.exempt_section) == (3_20_000_00, "10(10B)")
-    (line,), _, gaps = _lines(in_lieu.Payment("retrenchment", 9_00_000_00))
-    assert line.exempt_paise == 0 and "25F(b)" in gaps[0]
+    assert ["scheme" in q for q in _asked(in_lieu.Payment("retrenchment", 9_00_000_00, section_25f_paise=3_20_000_00))] == [True]
+    assert ["25F(b)" in q for q in _asked(in_lieu.Payment("retrenchment", 9_00_000_00, approved_scheme=False))] == [True]
     (line,), _, _ = _lines(in_lieu.Payment("retrenchment", 9_00_000_00, approved_scheme=True))
     assert line.exempt_paise == 9_00_000_00
 
@@ -133,7 +143,7 @@ def world(monkeypatch):
 
 
 def _settle(**over) -> dict:
-    fields = {"client_id": CLIENT, "leaving_date": "2026-09-30", "on_retirement": False, "salary_to_last_day_paise": 6_00_000_00, **over}
+    fields = {"client_id": CLIENT, "leaving_date": "2026-09-30", "on_retirement": False, "on_death_or_disablement": over.get("new_status") == "deceased", "salary_to_last_day_paise": 6_00_000_00, **over}
     return P.record_settlement(ASHA, payroll_requests.SettlementRecordIn(**fields), USER)["data"]
 
 

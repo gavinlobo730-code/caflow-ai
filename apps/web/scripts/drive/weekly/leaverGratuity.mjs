@@ -3,12 +3,14 @@
  * shows the server's sentences (which wage, on whose word, the figure on basic and DA) and, for a fixed-term employee only, the tick that
  * pays on one year of service. The tick goes when "the fixed term has expired" is chosen, because the two cannot both be true, and is not
  * sent with it. The Statutory Deductions screen names the wage a month beside a gratuity that is not on that month's basic and DA.
+ * A FACT THE TAX TURNS ON IS ASKED AND NEVER SENT AS NIL (POST-A-998): a box left blank goes as null, the server's question is shown, and the
+ * salary worksheet offers no income to use while a retirement benefit waits for one.
  */
 import assert from "node:assert/strict";
-import { ok } from "../stub.mjs";
+import { ok, refuse } from "../stub.mjs";
 import { CLIENT_ID } from "../fixtures.mjs";
 import { until } from "../kit.mjs";
-import { openEmployeeDrawer, typeAndLeave } from "../scenarios/dates.mjs";
+import { openEmployeeDrawer, openSalaryWorksheet, typeAndLeave } from "../scenarios/dates.mjs";
 
 export const group = "leaver-gratuity";
 
@@ -61,6 +63,60 @@ export const scenarios = [
       await until(async () => sent.length === 3, "the third computation");
       assert.equal(sent[2].fixed_term_contract_expired, true);
       assert.equal(sent[2].fixed_term_one_year_though_left_early, false);
+    },
+  },
+  {
+    id: "leaver-settlement-asks-and-sends-no-nil-for-a-blank",
+    title: "Payroll > an employee > Full & final: a blank box is sent as not said, the server's question is shown, and an answer is sent as typed",
+    async run(env) {
+      const { page, stub } = env;
+      const SETTLE = /employees\/emp-1\/settlement$/;
+      const sent = () => stub.writesTo(SETTLE, "POST").map((w) => JSON.parse(w.body));
+      await fixedTermEmployee(env, []);
+      const QUESTION = "Say this first, because the settlement depends on it. Is the leave paid out on retirement, at the age for it or otherwise?";
+      stub.route({ method: "POST", re: SETTLE, ...refuse(QUESTION) });
+      await typeAndLeave(page.locator("#drawer-last-working-day"), "31/12/2026");
+      await page.getByRole("button", { name: "Compute", exact: true }).click();
+      await page.getByText("Is the leave paid out on retirement").waitFor();
+      const asked = ["on_retirement", "average_last_ten_months_paise", "gratuity_exemption_already_used_paise", "leave_exemption_already_used_paise"];
+      assert.deepEqual(asked.map((k) => sent()[0][k]), [null, null, null, null]);
+      stub.route({ method: "POST", re: SETTLE, reply: () => settlement(0, []) });
+      await page.getByLabel("The leave is paid on retirement").selectOption("yes");
+      await page.getByLabel("Leave pay exempted before (0 if none)").fill("0");
+      await page.getByLabel("Average of the last ten months").fill("30,000");
+      await page.getByRole("button", { name: "Compute", exact: true }).click();
+      await until(async () => sent().length === 2, "the second computation");
+      assert.deepEqual(asked.map((k) => sent()[1][k]), [true, 30_000_00, null, 0]);
+    },
+  },
+  {
+    id: "salary-worksheet-has-no-income-to-use-while-a-benefit-waits",
+    title: "Income tax > Computation > salary worksheet: a retirement benefit that waits for a fact leaves no salary income to use",
+    async run(env) {
+      const { page, stub } = env;
+      const block = (net) => ({ key: "e1", name: "Asha Mills", is_previous_employer: false, tan: "", gross_salary_paise: 28_00_000_00, salary_17_1_paise: 28_00_000_00,
+        perquisites_17_2_paise: 0, esop_perquisite_paise: 0, profits_in_lieu_17_3_paise: 0, exemptions_allowed_paise: 0, professional_tax_allowed_paise: 0,
+        net_salary_paise: net, workings: [] });
+      const result = (over) => ({ fy: "2026-27", use_new_regime: true, gross_salary_paise: 28_00_000_00, exemptions_allowed_paise: 0, hra_exemption_paise: 0,
+        professional_tax_paise: 0, standard_deduction_paise: 75_000_00, gaps: [], caveats: [], not_modelled: [], verified: true, questions: [], ...over });
+      const waits = result({ employers: [block(null)], income_chargeable_paise: null, engine_inputs: {},
+        questions: ["Asha Mills: Leave encashment: how much leave pay was exempted before, in any year? Enter 0 if none was."] });
+      const done = result({ employers: [block(22_00_000_00)], income_chargeable_paise: 21_25_000_00, engine_inputs: { gross_salary_paise: 22_00_000_00,
+        hra: { basic_salary_paise: 0, hra_received_paise: 0, rent_paid_paise: 0, is_metro: false } } });
+      await openSalaryWorksheet(env);
+      let answers = waits;
+      stub.route({ method: "PUT", re: /income-tax\/worksheets\/salary$/, reply: () => ok({ payload: {}, saved: true, result: answers }) });
+      const sheet = page.locator("div").filter({ has: page.getByLabel("Retired on") }).filter({ has: page.getByRole("button", { name: "Save and work out", exact: true }) }).last();
+      const use = page.getByRole("button", { name: "Use in the computation", exact: true });
+      await sheet.getByRole("button", { name: "Save and work out", exact: true }).click();
+      await page.getByText("Answer these first. There is no salary income to use until they are answered.").waitFor();
+      await page.getByText("how much leave pay was exempted before").waitFor();
+      assert.equal(await page.getByText("Income chargeable under Salaries").count(), 0);
+      assert.equal(await use.count(), 0);
+      answers = done;
+      await sheet.getByRole("button", { name: "Save and work out", exact: true }).click();
+      await page.getByText(/Income chargeable under Salaries: ₹21,25,000/).waitFor();
+      assert.equal(await use.count(), 1);
     },
   },
   {

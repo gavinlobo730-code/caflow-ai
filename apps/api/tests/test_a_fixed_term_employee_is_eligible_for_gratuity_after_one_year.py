@@ -275,7 +275,7 @@ def test_an_end_date_sent_alone_lands_only_on_an_employee_who_is_on_a_fixed_term
 
 
 def _settle(emp: dict, leaving: str, **body_kw):
-    body = payroll_requests.SettlementIn(client_id="CLI", leaving_date=leaving, **body_kw)
+    body = payroll_requests.SettlementIn(client_id="CLI", leaving_date=leaving, **{"gratuity_exemption_already_used_paise": 0, "on_death_or_disablement": False, **body_kw})
     settlement, grat, _leaving = leaver_settlement._compose_settlement(emp, body)
     return settlement, grat
 
@@ -360,5 +360,5 @@ def test_both_places_the_gratuity_is_computed_pass_the_record():
     """The settlement and the Statutory Deductions position: a third caller of `gratuity.compute` that forgot it would answer the
     five-year rule for a fixed-term employee."""
     src = seams.joined("payroll")
-    assert src.count("gratuity_domain.compute(") == 2
+    assert src.count("gratuity_domain.compute(") == 3, "the settlement works the same facts twice: as said, and with the years waived"
     assert src.count("**_fixed_term_for_gratuity(emp,") == 2
