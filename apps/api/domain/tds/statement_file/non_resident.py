@@ -116,6 +116,12 @@ def status_of(pan: str, payee_class: Optional[str], recorded: Optional[int]) -> 
     return allowed[0] if allowed[0] != 4 or payee_class in (r195.PAYEE_AOP_BOI, r195.PAYEE_AOP_BOI_S202) else None
 
 
+def statuses_for(pan: str) -> list[dict[str, Any]]:
+    """The kinds of person this PAN can belong to, for a screen to offer."""
+    allowed = _PAN_ALLOWS.get(pan[3], tuple(STATUSES)) if is_pan(pan) else tuple(STATUSES)
+    return [{"code": c, "label": STATUSES[c]} for c in sorted(allowed)]
+
+
 def opts_out(status: Optional[int], payee_class: Optional[str], recorded: Optional[bool]) -> Optional[bool]:
     """Whether the payee opted out of the new regime. None where it reaches them and nobody has said."""
     if status is not None and status not in _THE_REGIME_REACHES:
@@ -164,10 +170,8 @@ def questions(layout: formats.Layout, financial_year: str, deductees: list[dict]
         vendor, a = str(d.get("vendor_id") or ""), _about(d)
         ask = {"status": _status(d) is None, "opts_out": _regime(d) is None and _asks_the_regime(layout, financial_year), "grossed_up": a.get("grossed_up") is None}
         if vendor and any(ask.values()) and vendor not in out:
-            pan = str(d.get("deductee_pan") or "")
-            allowed = _PAN_ALLOWS.get(pan[3], tuple(STATUSES)) if is_pan(pan) else tuple(STATUSES)
             out[vendor] = {"vendor_id": vendor, "name": str(d.get("deductee_name") or ""), "asks": [k for k, v in ask.items() if v],
-                           "statuses": [{"code": c, "label": STATUSES[c]} for c in sorted(allowed)]}
+                           "statuses": statuses_for(str(d.get("deductee_pan") or ""))}
     return list(out.values())
 
 

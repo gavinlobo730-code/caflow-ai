@@ -9,14 +9,16 @@ from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, Header, Query
 from models.answers import answers
 from models.money_answers import SalesInvoiceDetail, SalesInvoiceWithLines
+from models.tcs_answers import TcsChoices, TcsPreview
 from models.common import api_response
 from models.invoices import SalesInvoiceIn, SalesInvoiceUpdateIn
+from models.iso_date import OptionalIsoDate
 from core.permissions import rbac
 from services import idempotency
-from models.sales_invoice_requests import InclusiveRateIn, _BulkInvoicesIn, _SendInvoiceBody
+from models.sales_invoice_requests import InclusiveRateIn, TcsPreviewIn, _BulkInvoicesIn, _SendInvoiceBody
 from services.sales_invoices import (
     credit_terms, invoice_creation, invoice_edits, invoice_issue, invoice_mail, invoice_numbers, invoice_pricing, invoice_reads, ledger_repair,
-    supply_treatment,
+    supply_treatment, tcs_on_invoice,
 )
 router = APIRouter(prefix="/api/sales-invoices", tags=["sales_invoices"])
 
@@ -84,6 +86,24 @@ def inclusive_rate(
     """The unit rate before GST that a GST-inclusive figure stands for, with the line it gives, as the invoice will compute it
     (`domain/sales/inclusive_price` has the whole account, and why an exact rate does not always exist)."""
     return api_response(True, invoice_pricing.inclusive_rate(data=data, current_user=current_user))
+
+
+@router.get("/tcs-choices", responses=answers(TcsChoices))
+def tcs_choices(
+    invoice_date: Annotated[OptionalIsoDate, Query()] = None,
+    current_user: dict = Depends(rbac("accounting", "read")),
+):
+    """What an invoice of this day may collect income tax at source on, with each rate and who is left out (Income-tax Act 2025, s.394)."""
+    return api_response(True, tcs_on_invoice.tcs_choices(invoice_date=invoice_date))
+
+
+@router.post("/tcs-preview", responses=answers(TcsPreview))
+def tcs_preview(
+    data: TcsPreviewIn,
+    current_user: dict = Depends(rbac("accounting", "write")),
+):
+    """The income tax collected from the buyer on an invoice still being typed, by the rule the save uses. It writes nothing."""
+    return api_response(True, tcs_on_invoice.tcs_preview(data=data, current_user=current_user))
 
 
 @router.post("/bulk")

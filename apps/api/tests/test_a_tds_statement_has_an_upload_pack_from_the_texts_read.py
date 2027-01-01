@@ -71,7 +71,7 @@ def test_a_2025_act_quarter_is_uploaded_by_the_steps_of_the_portals_own_manual_o
 @pytest.mark.parametrize("routing_key, fy, quarter, why", [
     ("26Q", "2026-27", "Q4", None), ("26Q", "2025-26", "Q1", None), ("24Q", "2026-27", "Q3", None),
     ("24Q", "2026-27", "Q4", "salary details"), ("24Q", "2025-26", "Q3", "cess apart from the tax"),
-    ("27Q", "2026-27", "Q1", None), ("27EQ", "2026-27", "Q1", "not built here yet"),
+    ("27Q", "2026-27", "Q1", None), ("27EQ", "2026-27", "Q1", None), ("27EQ", "2025-26", "Q1", "is not built here"),
 ])
 def test_which_statements_have_a_file_and_why_the_others_do_not(routing_key, fy, quarter, why):
     said = sp.no_file_because(routing_key, fy, quarter)

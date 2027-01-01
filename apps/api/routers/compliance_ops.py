@@ -358,8 +358,9 @@ def obligation_not_required(record_id: str, body: ReopenBody,
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail="Compliance obligation not found.") from e
     if str(updated.get("obligation_type") or "") in NO_TAX_DEDUCTED_OBLIGATION_TYPES:
-        message = ("Recorded: no tax was deducted in this month, with your reason. It no longer counts as open or late anywhere, "
-                   f"and no payment was recorded. {tds_month_books.WHAT_IT_DOES_NOT_SAY} If tax was deducted after all, mark it "
+        taken = tds_month_books.what_was_taken(updated.get("obligation_type"))
+        message = (f"Recorded: no tax was {taken} in this period, with your reason. It no longer counts as open or late anywhere, "
+                   f"and no payment was recorded. {tds_month_books.what_it_does_not_say(taken)} If tax was {taken} after all, mark it "
                    "required again.")
     else:
         message = ("Recorded as not required of this client, with your reason. It no longer counts as open or late anywhere, and it "

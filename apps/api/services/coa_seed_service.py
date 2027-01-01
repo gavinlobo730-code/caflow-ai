@@ -120,6 +120,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("2014", "Provision for Gratuity",       "Liability", "Long-term Provisions"),  # payroll_gratuity_provision
     ("2015", "Goods Received Not Invoiced",  "Liability", "Payable"),            # goods_not_invoiced (POST-B-210)
     ("2016", "GST Deducted at Source Payable", "Liability", "Current Liability"),  # gst_deducted_payable (POST-B-102)
+    ("2017", "TCS Payable",                  "Liability", "Current Liability"),  # tcs_payable (POST-A-590)
     ("2010", "Compensation Cess Payable",    "Liability", "Current Liability"),  # gst_cess_output
     ("2003", "TDS Payable",                  "Liability", "Current Liability"),  # %TDS Payable%
     ("2004", "TDS Payable - Salary",         "Liability", "Current Liability"),  # %TDS Payable - Salary%

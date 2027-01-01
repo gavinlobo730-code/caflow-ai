@@ -212,14 +212,13 @@ def test_a_register_row_with_no_statement_recorded_counts_against_every_statemen
         assert _post(client, rec).status_code == 422, otype
 
 
-def test_a_quarter_not_over_waits_and_27eq_is_never_taken(world):
+def test_a_quarter_not_over_waits(world):
     client, _db = world
     today = ist_today()
     q_start_month = ((today.month - 1) // 3) * 3 + 1
     rec = _quarter("TDS26Q", year=today.year, mon=q_start_month)
     r = _post(client, rec)
     assert r.status_code == 422 and "not over yet" in r.json()["detail"]
-    assert "TDS27EQ" not in crs.NOT_REQUIRABLE_OBLIGATION_TYPES
 
 
 def test_the_reading_quotes_section_200_3_and_rule_29c_5():

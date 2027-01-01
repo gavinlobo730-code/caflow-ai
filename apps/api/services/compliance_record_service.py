@@ -41,7 +41,7 @@ VALID_TRANSITIONS: dict[str, list[str]] = {
 #: return's `filings` row is what locks the period, an ITR's acknowledgement, a TDS statement, an MCA filing), and reopening only
 #: the calendar line would leave the two disagreeing, so those are refused in words.
 REOPENABLE_OBLIGATION_TYPES = frozenset({
-    "ESI_DEPOSIT", "EPF_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "ADVANCE_TAX",
+    "ESI_DEPOSIT", "EPF_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "TCS_DEPOSIT", "ADVANCE_TAX",
     "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN", "PT_TN_CHENNAI_DEPOSIT",
     "PT_JH_DEPOSIT", "PT_MP_DEPOSIT", "PT_MP_RETURN", "PT_PB_RETURN", "PT_TR_DEPOSIT",
     "ESI_FORM_8B",
@@ -68,7 +68,8 @@ MAX_REOPEN_REASON_CHARS = 500
 #: And the quarterly TDS statements 24Q, 26Q and 27Q, for a quarter in which NO TAX WAS DEDUCTED (POST-A-673): section 200(3) of the
 #: 1961 Act asks the statement of a person "deducting any sum", after paying the tax deducted, and section 397(3)(b) of the 2025 Act
 #: likewise, with no words like Rule 29C(5)'s "irrespective of the fact that no tax has been deducted". The same door asks the books
-#: for the quarter (`services/tds_month_books`). 27EQ is not here: the product computes no TCS, so its books cannot answer.
+#: for the quarter (`services/tds_month_books`). The deposit and the statement of tax COLLECTED are the same (POST-A-590): section 397(3)(a)
+#: has the collector pay "the amount so ... collected", and the sales invoices say whether any was.
 #:
 #: And GSTR-8 and GSTR-5 (POST-A-852): section 52(4) asks the first of an operator "who collects the amount", so a month in which nothing was
 #: collected owes none; and the second is listed for the longest a non-resident's registration can last (section 27(1)), so a month after it
@@ -76,11 +77,12 @@ MAX_REOPEN_REASON_CHARS = 500
 #:
 #: And the labour annual return (POST-C-143): it is listed where the client's records show ten or more staff and more than one State, and the
 #: Central rules ask it of an establishment "having departments or branches in more than one State", which only the CA can confirm.
-NOT_REQUIRABLE_OBLIGATION_TYPES = frozenset({"ADVANCE_TAX", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT",
-                                             "TDS24Q", "TDS26Q", "TDS27Q", "GSTR5", "GSTR8", "LABOUR_ANNUAL_RETURN"})
+NOT_REQUIRABLE_OBLIGATION_TYPES = frozenset({"ADVANCE_TAX", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "TCS_DEPOSIT",
+                                             "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ", "GSTR5", "GSTR8", "LABOUR_ANNUAL_RETURN"})
 
 #: The monthly TDS deposits among them, whose door reads the books before it records.
-NO_TAX_DEDUCTED_OBLIGATION_TYPES = frozenset({"TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "TDS24Q", "TDS26Q", "TDS27Q"})
+NO_TAX_DEDUCTED_OBLIGATION_TYPES = frozenset({"TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "TCS_DEPOSIT", "TDS24Q", "TDS26Q", "TDS27Q",
+                                             "TDS27EQ"})
 
 #: Where an obligation goes when a "not required" record is taken back: the start, from which its due date says whether it is late.
 REQUIRED_AGAIN_STATUS = "Not Started"
@@ -116,11 +118,12 @@ REOPEN_AFTERMATH: dict[str, str] = {
                           "it on time does, or you can mark it filed from Compliance with the date it really went. If a challan "
                           "was recorded in error, retract it on the Challans tab first (someone who may write TDS records can): that reopens "
                           "the month it closed.",
-    "TDS_NON_SALARY_DEPOSIT": "The challans that closed it are remembered on the month, so while only those same challans cover it, "
+    **dict.fromkeys(("TDS_NON_SALARY_DEPOSIT", "TCS_DEPOSIT"),
+                              "The challans that closed it are remembered on the month, so while only those same challans cover it, "
                               "recording another challan for the quarter does not close it again; a different challan covering it "
                               "does, or you can mark it filed from Compliance with the date it really went. If a challan was "
                               "recorded in error, retract it on the Challans tab first (someone who may write TDS records can): that reopens "
-                              "exactly the months it closed.",
+                              "exactly the months it closed."),
     "ADVANCE_TAX": "The tax that closed it is still in the advance-tax register, and the next save of that register closes the "
                    "instalment again if the tax recorded there still covers it, so correct the register entry first.",
 }

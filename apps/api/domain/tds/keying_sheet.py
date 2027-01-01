@@ -47,7 +47,7 @@ NO_FVU_FILE_IS_PRODUCED = (
 THE_FILE_IS_UNDER_THE_FIGURES = (
     "This is a keying sheet, not the government's own statement file. The file itself is prepared on this screen, under the figures. Run it through the Department's File Validation Utility (FVU) before you furnish it."
 )
-_STATEMENTS_WITH_A_FILE = ("26Q", "140", "27Q", "144")
+_STATEMENTS_WITH_A_FILE = ("26Q", "140", "27Q", "144", "143")
 #: The salary statement has one for the first three quarters of a 2025-Act year (`statement_pack.no_file_because`).
 _SALARY_WITH_A_FILE = ("138", ("Q1", "Q2", "Q3"))
 
@@ -177,7 +177,8 @@ def build(data: dict) -> dict[str, Any]:
     lower_or_nil = sum(
         1 for d in deductees
         if not d.get("remark_flag") and (d.get("is_lower_deduction") or d.get("non_deduction_reason")))
-    if lower_or_nil:
+    # The statement of tax collected carries each row's own letter (`services/tcs_service`), so nothing is left to choose.
+    if lower_or_nil and data.get("form") != "143":
         gaps.append(REMARK_CODE_NOT_HELD.format(count=lower_or_nil))
 
     # TDS-31. A 2025-Act deductee row carries a numeric payment code, and the

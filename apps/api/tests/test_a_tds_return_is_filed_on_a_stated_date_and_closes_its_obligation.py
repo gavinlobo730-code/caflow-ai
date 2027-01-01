@@ -29,6 +29,8 @@ WHAT IS HELD
 """
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
 import core.supabase_client as sc
@@ -514,7 +516,7 @@ def test_a_walk_that_stops_part_way_says_where_the_obligation_really_is(monkeypa
 
 def test_the_obligation_codes_are_the_ones_the_calendar_generates():
     from services.compliance_obligation_service import _tds_obligations
-    generated = {spec["obligation_type"] for spec in _tds_obligations(FY, has_non_resident_vendors=True, collects_tax=True)}
+    generated = {spec["obligation_type"] for spec in _tds_obligations(FY, has_non_resident_vendors=True, collects_tax_from=date(2025, 4, 1))}
     assert set(closes.OBLIGATION_FOR_STATEMENT.values()) <= generated, (
         "a code renamed in the generator would leave the closer closing nothing")
     assert {spec["compliance_type"] for spec in _tds_obligations(FY, has_non_resident_vendors=True)} == {closes.COMPLIANCE_TYPE}

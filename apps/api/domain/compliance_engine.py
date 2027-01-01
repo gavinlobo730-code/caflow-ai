@@ -681,9 +681,8 @@ def tcs_deposit_due_date(period_year: int, period_month: int) -> date:
     """TCS collected in a month by a collector that is not an office of the Government.
 
     Up to FY 2025-26, rule 37CA(2): one week from the last day of the month, so the seventh of the next month, March included (7
-    April). From FY 2026-27, rule 218(2): 30 April for March and the seventh otherwise, the same as tax deducted. NO CALLER TODAY:
-    the product computes no TCS (a s.206C row is refused on a supplier and on the register, `domain/tds/residency.py`), and this is
-    the date the first TCS obligation must take, so that it does not take `tds_deposit_due_date`'s 30 April for an earlier March.
+    April). From FY 2026-27, rule 218(2): 30 April for March and the seventh otherwise, the same as tax deducted. The
+    calendar's TCS deposit reads it (POST-A-590), so that it does not take `tds_deposit_due_date`'s 30 April for an earlier March.
     """
     fy_start = period_year if period_month >= 4 else period_year - 1
     if period_month == 3 and fy_start >= TCS_MARCH_ON_30_APRIL_FROM_FY:

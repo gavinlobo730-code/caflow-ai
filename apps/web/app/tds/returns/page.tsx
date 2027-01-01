@@ -41,6 +41,7 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { TypedDeductionsOnStatementNote } from "@/components/tds/TypedDeductionsOnStatementNote";
 import { NothingDeducted, NothingDeductedNote } from "@/components/tds/NothingDeducted";
 import { StatementFilePanel } from "@/components/tds/StatementFilePanel";
+import { statementWords } from "@/lib/tds/statementWords";
 import { OldBooksNote } from "@/components/ui/old-books-note";
 function r(paise: number) {
   return "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 });
@@ -101,7 +102,8 @@ export default function TDSReturnsPage() {
   // Computing a statement saves it, which asks `tds` `compute`, a Reviewer's access does not hold (POST-A-455).
   const mayCompute = canDo("tds", "compute");
   const { clients, clientId, setClientId } = useClientPicker();
-  const [returnType, setReturnType] = useState<Exclude<TDSReturnType, "27EQ">>("26Q");
+  const [returnType, setReturnType] = useState<TDSReturnType>("26Q");
+  const words = statementWords(returnType);
   const [financialYear, setFinancialYear] = useState(currentFinancialYear());
   const [quarter, setQuarter] = useState<TDSQuarter>(currentQuarter());
 
@@ -305,12 +307,13 @@ export default function TDSReturnsPage() {
                 those payments BY NAME, so a firm whose only screen offered
                 24Q and 26Q had no way to reach the statement they belong on
                 and rebuilt it by hand from the deduction list.
-                27EQ (TCS) is deliberately absent: nothing builds it. */}
-            <Select aria-label="Return Type" value={returnType} onChange={e => setReturnType(e.target.value as Exclude<TDSReturnType, "27EQ">)}
+                27EQ is built from the sales invoices that carry TCS, from FY 2026-27 (POST-A-590). */}
+            <Select aria-label="Return Type" value={returnType} onChange={e => setReturnType(e.target.value as TDSReturnType)}
               className="border-ps-border-strong">
               <option value="26Q">26Q (Form 140 from FY 2026-27) — Non-salary, resident (194 series)</option>
               <option value="24Q">24Q (Form 138 from FY 2026-27) — Salary (192)</option>
               <option value="27Q">27Q (Form 144 from FY 2026-27) — Non-resident (195 and the like)</option>
+              <option value="27EQ">27EQ (Form 143 from FY 2026-27) — Tax collected from buyers (TCS)</option>
             </Select>
           </div>
           <div>
@@ -404,15 +407,15 @@ export default function TDSReturnsPage() {
                       </p>
                     </div>
                     <div className="bg-brand-surface rounded-xl p-4 text-center">
-                      <p className="text-xs text-brand mb-1">TDS Deducted</p>
+                      <p className="text-xs text-brand mb-1">{words.taken}</p>
                       <p className="text-lg font-bold text-brand">{r(result.total_tds_deducted_paise)}</p>
                     </div>
                     <div className="bg-state-ready-surface rounded-xl p-4 text-center">
-                      <p className="text-xs text-state-ready mb-1">TDS Deposited</p>
+                      <p className="text-xs text-state-ready mb-1">{words.deposited}</p>
                       <p className="text-lg font-bold text-state-ready">{r(result.total_tds_deposited_paise)}</p>
                     </div>
                     <div className="bg-ps-bg rounded-xl p-4 text-center">
-                      <p className="text-xs text-ps-label mb-1">Deductees</p>
+                      <p className="text-xs text-ps-label mb-1">{words.people}</p>
                       <p className="text-lg font-bold text-ps-ink">{result.deductee_count}</p>
                     </div>
                   </div>
@@ -429,12 +432,12 @@ export default function TDSReturnsPage() {
                   {result.total_tds_deducted_paise > result.total_tds_deposited_paise && (
                     <div className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-3">
                       <p className="text-sm font-semibold text-state-problem">
-                        {r(result.total_tds_deducted_paise - result.total_tds_deposited_paise)} deducted
+                        {r(result.total_tds_deducted_paise - result.total_tds_deposited_paise)} {words.verb}
                         and not yet matched to a challan
                       </p>
                       <p className="text-xs text-state-problem mt-1">
-                        IT Act §201(1A) (section 398(3) of the Income-tax Act 2025 from FY 2026-27)
-                        charges interest at 1.5% for every month or part of a month from the date of deduction until the tax is paid. Deposit it, or
+                        {returnType === "27EQ" ? "Section 398(3) of the Income-tax Act 2025" : "IT Act §201(1A) (section 398(3) of the Income-tax Act 2025 from FY 2026-27)"}
+                        {" "}charges interest at 1.5% for every month or part of a month from the date it was {words.verb} until the tax is paid. Deposit it, or
                         record the challan, before filing the quarter.
                       </p>
                     </div>
@@ -522,7 +525,7 @@ export default function TDSReturnsPage() {
                         )}
                         <th className="text-right px-3 py-2 text-ps-label">Payment</th>
                         <th className="text-right px-3 py-2 text-ps-label">Rate</th>
-                        <th className="text-right px-3 py-2 text-ps-label">TDS Deducted</th>
+                        <th className="text-right px-3 py-2 text-ps-label">{words.taken}</th>
                         <th className="text-right px-3 py-2 text-ps-label">TDS Deposited</th>
                       </tr>
                     </thead>

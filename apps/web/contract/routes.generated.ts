@@ -777,7 +777,7 @@ export type BuildReturnRequest = {
   deductor_name?: string | null;
   deductor_pan?: string | null;
   deductor_address?: string | null;
-  return_type: "24Q" | "26Q" | "27Q";
+  return_type: "24Q" | "26Q" | "27Q" | "27EQ";
 };
 export type BulkFileRequest = {
   client_id: string;
@@ -1679,6 +1679,12 @@ export type CreditsHeld = {
 export type CrossMatchReviewIn = {
   is_confirmed: boolean;
   notes?: string | null;
+};
+export type CustomerAnswersIn = {
+  client_id: string;
+  customer_id: string;
+  status?: number | null;
+  opts_out?: boolean | null;
 };
 export type CustomerBulkIn = {
   customers: object[];
@@ -3650,6 +3656,9 @@ export type KeepIn = {
   name: string;
   url?: string | null;
   document_id?: string | null;
+};
+export type KeptCustomer = {
+  customer_id: string;
 };
 export type KeptPaper = {
   name: string;
@@ -6395,6 +6404,13 @@ export type SalesInvoiceDetail = {
   updated_at: string;
   status: "draft" | "issued" | "partially_paid" | "paid" | "cancelled";
   attachments: KeptPaper[];
+  tcs_kind: string | null;
+  tcs_part_paise: number | null;
+  tcs_base_paise: number;
+  tcs_rate_bps: number;
+  tcs_paise: number;
+  tcs_reason: string | null;
+  tcs_certificate_no: string | null;
   lines: SalesInvoiceLineRow[];
   customers: CustomerOnInvoice | null;
   eway_assessment: EwayAssessment;
@@ -6436,6 +6452,7 @@ export type SalesInvoiceIn = {
   port_code?: string | null;
   ecommerce_supply?: "operator_collects_tcs" | "operator_pays_tax" | "client_is_operator" | null;
   ecommerce_gstin?: string | null;
+  tcs?: TcsIn | null;
   delivery_address?: string | null;
   destination_country?: string | null;
   registration_gstin?: string | null;
@@ -6508,6 +6525,7 @@ export type SalesInvoiceUpdateIn = {
   registration_gstin?: string | null;
   ecommerce_supply?: "operator_collects_tcs" | "operator_pays_tax" | "client_is_operator" | null;
   ecommerce_gstin?: string | null;
+  tcs?: TcsIn | null;
   delivery_address?: string | null;
   destination_country?: string | null;
   line_units?: Record<string, string> | null;
@@ -6594,6 +6612,13 @@ export type SalesInvoiceWithLines = {
   updated_at: string;
   status: "draft" | "issued" | "partially_paid" | "paid" | "cancelled";
   attachments: KeptPaper[];
+  tcs_kind: string | null;
+  tcs_part_paise: number | null;
+  tcs_base_paise: number;
+  tcs_rate_bps: number;
+  tcs_paise: number;
+  tcs_reason: string | null;
+  tcs_certificate_no: string | null;
   lines: SalesInvoiceLineRow[];
 };
 export type SalesNoteLineIn = {
@@ -6975,7 +7000,7 @@ export type StatementFileRequest = {
   client_id: string;
   financial_year: string;
   quarter: "Q1" | "Q2" | "Q3" | "Q4";
-  return_type?: "24Q" | "26Q" | "27Q";
+  return_type?: "24Q" | "26Q" | "27Q" | "27EQ";
   filed_before?: boolean | null;
   previous_token?: string;
   deductor_moved?: boolean | null;
@@ -7261,6 +7286,147 @@ export type TaxedValuePaise = {
   sgst_paise: number;
   cess_paise: number;
   taxable_value_paise: number;
+};
+export type TcsChallan = {
+  attachments: unknown;
+  bank_name: string | null;
+  bsr_code: string;
+  challan_no: string;
+  client_id: string;
+  created_at: string;
+  deduction_month: string | null;
+  financial_year: string;
+  firm_id: string;
+  id: string;
+  interest_paise: number;
+  journal_entry_id: string | null;
+  minor_head: string;
+  notes: string | null;
+  payment_date: string;
+  penalty_paise: number;
+  quarter: string;
+  section: string | null;
+  status: string;
+  surcharge_paise: number;
+  tds_paise: number;
+  total_paise: number;
+  updated_at: string;
+};
+export type TcsChoices = {
+  kinds: TcsKind[];
+  reasons: TcsReason[];
+  not_offered_because: string | null;
+};
+export type TcsIn = {
+  kind: string;
+  part_paise?: number | null;
+  reason?: "A" | "B" | "Z" | null;
+  rate_bps?: number | null;
+  certificate_no?: string | null;
+};
+export type TcsKind = {
+  kind: string;
+  label: string;
+  rate_bps: number;
+  who_is_left_out: string;
+  reasons: string[];
+};
+export type TcsPeriod = {
+  financial_year: string;
+  quarter: string;
+  start: string;
+  end: string;
+  due_date: string;
+};
+export type TcsPreview = {
+  tax_paise: number;
+  base_paise: number;
+  rate_bps: number;
+  reason: string | null;
+  reason_label: string | null;
+  notes: string[];
+  who_is_left_out: string;
+  round_off_paise: number;
+  total_paise: number;
+};
+export type TcsPreviewIn = {
+  client_id: string;
+  customer_id?: string;
+  invoice_date: string;
+  taxable_paise: number;
+  payable_paise: number;
+  currency?: string | null;
+  supply_state_code?: string | null;
+  supply_type?: string | null;
+  invoice_type?: string | null;
+  destination_country?: string | null;
+  round_off_enabled?: boolean;
+  tcs: TcsIn;
+};
+export type TcsReason = {
+  reason: string;
+  label: string;
+};
+export type TcsRow = {
+  deductee_name: string;
+  deductee_pan: string;
+  section: string;
+  section_1961: string;
+  payment_code: string;
+  payment_code_gap: string | null;
+  payment_code_assumption: string | null;
+  nature_of_payment: string;
+  payment_date: string;
+  payment_amount_paise: number;
+  tds_rate_pct: number;
+  tds_deducted_paise: number;
+  tds_deposited_paise: number;
+  challan_no: string;
+  bsr_code: string;
+  challan_date: string;
+  is_lower_deduction: boolean;
+  lower_deduction_cert: string | null;
+  remark_flag: string | null;
+  reason_code: string | null;
+  nothing_deducted_because: string | null;
+  declaration_number: string | null;
+  recorded_by: string;
+  invoice_id: string;
+  customer_id: string | null;
+  deposited_by: unknown[][];
+};
+export type TcsStatement = {
+  period: TcsPeriod;
+  form: string;
+  act: string;
+  statutory_gaps: string[];
+  source: string;
+  tan: string;
+  deductor_name: string;
+  deductor_pan: string;
+  deductor_address: string;
+  financial_year: string;
+  quarter: string;
+  quarter_end_date: string;
+  total_payment_paise: number;
+  total_tds_deducted_paise: number;
+  total_tds_deposited_paise: number;
+  deductee_count: number;
+  deductees: TcsRow[];
+  challans: TcsChallan[];
+  challan_gaps: (Record<string, unknown>)[];
+  validation_errors: string[];
+  warnings: string[];
+  reconciliation: TcsTieOut;
+  ca_review_required: boolean;
+  keying_sheet: Record<string, unknown>;
+};
+export type TcsTieOut = {
+  books_paise: number;
+  ledger_paise: number;
+  difference_paise: number;
+  matched: boolean;
+  account_found: boolean;
 };
 export type TdsReferencesIn = {
   text: string;
@@ -8639,6 +8805,7 @@ export interface RouteBodies {
   "POST /api/sales-invoices/": SalesInvoiceIn;
   "POST /api/sales-invoices/bulk": _BulkInvoicesIn;
   "POST /api/sales-invoices/inclusive-rate": InclusiveRateIn;
+  "POST /api/sales-invoices/tcs-preview": TcsPreviewIn;
   "POST /api/sales-invoices/{invoice_id}/resend": _SendInvoiceBody;
   "POST /api/sales-invoices/{invoice_id}/send": _SendInvoiceBody;
   "POST /api/scheduled-reports/runs/{run_id}/send": routers__scheduled_reports__SendIn;
@@ -8677,6 +8844,7 @@ export interface RouteBodies {
   "POST /api/tds-workspace/returns/build": BuildReturnRequest;
   "POST /api/tds/24q/from-books": models__tds_from_books__FromBooksRequest;
   "POST /api/tds/26q/from-books": models__tds_from_books__FromBooksRequest;
+  "POST /api/tds/27eq/from-books": models__tds_from_books__FromBooksRequest;
   "POST /api/tds/27q/from-books": models__tds_from_books__FromBooksRequest;
   "POST /api/tds/challan-statements/{client_id}": ChallanStatementIn;
   "POST /api/tds/challan-statements/{client_id}/{statement_id}/filed": ChallanStatementFiledIn;
@@ -8824,6 +8992,7 @@ export interface RouteBodies {
   "PUT /api/tds-workspace/declarations/{declaration_id}": NoDeductionDeclarationIn;
   "PUT /api/tds-workspace/earlier-in-the-year": EarlierIn;
   "PUT /api/tds/challan-statements/{client_id}/{statement_id}": ChallanStatementIn;
+  "PUT /api/tds/statement-file/customer": CustomerAnswersIn;
   "PUT /api/tds/statement-file/person": routers__tds_statement_file__PersonIn;
   "PUT /api/tds/statement-file/supplier": SupplierAnswersIn;
   "PUT /api/tds/treaty-rates": TreatyRateIn;
@@ -8858,6 +9027,7 @@ export interface RouteAnswers {
   "GET /api/purchase-payments": PurchasePaymentRow[];
   "GET /api/receipts/": ReceiptRow[];
   "GET /api/sales-invoices/": SalesInvoiceWithLines[];
+  "GET /api/sales-invoices/tcs-choices": TcsChoices;
   "GET /api/sales-invoices/{invoice_id}": SalesInvoiceDetail;
   "POST /api/consolidation/adjustments": GroupAdjustment;
   "POST /api/consolidation/members": GroupMember;
@@ -8872,8 +9042,11 @@ export interface RouteAnswers {
   "POST /api/gst/gstr3b/from-books": Gstr3bFromBooks;
   "POST /api/gstr5/filed": Gstr5Recorded;
   "POST /api/gstr5/filed/take-back": Gstr5TakenBack;
+  "POST /api/sales-invoices/tcs-preview": TcsPreview;
+  "POST /api/tds/27eq/from-books": TcsStatement;
   "PUT /api/banking/transactions/{txn_id}/cost-centre": BankLineCostCentre;
   "PUT /api/consolidation/adjustments/{adjustment_id}": GroupAdjustment;
   "PUT /api/consolidation/members/{member_id}": GroupMember;
   "PUT /api/consolidation/members/{member_id}/year": MemberYear;
+  "PUT /api/tds/statement-file/customer": KeptCustomer;
 }

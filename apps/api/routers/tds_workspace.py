@@ -22,6 +22,7 @@ from models.common import api_response
 from core.permission_words import refused_sentence
 from core.permissions import can_user, rbac
 from core.authz import assert_client_access, can_access_client, effective_client_ids
+from domain.tcs import challans as tcs_challans
 from domain.tds.tds_validator import TDSValidator
 from services.audit_service import log_event
 from services.internal_client_service import assert_partner_for_internal_id
@@ -340,7 +341,8 @@ class CreateChallanRequest(BaseModel):
         text = (v or "").strip()
         if not text:
             raise ValueError(f"{info.field_name} is required.")
-        return text
+        # A challan of tax collected is stored under one section, whichever Act's number was typed: everything that keeps it apart from the TDS ones reads that.
+        return tcs_challans.SECTION if info.field_name == "section" and tcs_challans.is_collection(text) else text
 
     @field_validator("challan_date")
     @classmethod
@@ -525,7 +527,7 @@ class UpdateReturnStatusRequest(BaseModel):
         return text or None
 
 
-#: What the CHECK on tds_certificates.certificate_type accepts (migration 037),
+#: What the CHECK on tds_certificates.certificate_type accepts (migrations 037 and 1018),
 #: keyed by every label a caller has ever sent. The screen sent "Form 16A" and
 #: the constraint wanted "16A", so EVERY certificate insert was rejected by the
 #: database — and the handler's `except Exception` turned that into an HTTP 200
@@ -541,6 +543,7 @@ _CERTIFICATE_TYPES = {
     "16a": "16A", "form 16a": "16A", "131": "16A", "form 131": "16A",
     "16b": "16B", "form 16b": "16B",
     "16c": "16C", "form 16c": "16C",
+    "27d": "27D", "form 27d": "27D", "133": "27D", "form 133": "27D",
 }
 
 #: The certificate KIND each stored key is, for domain/tds/vocabulary.py — the
@@ -548,7 +551,10 @@ _CERTIFICATE_TYPES = {
 #: and s. 194-IB property deductions) belong to a payer's own statement
 #: (`domain/tds/challan_statement`) and have no kind there; a row naming one is
 #: displayed under the name it was stored with.
-_CERTIFICATE_KIND = {"16": "salary_certificate", "16A": "non_salary_certificate"}
+_CERTIFICATE_KIND = {"16": "salary_certificate", "16A": "non_salary_certificate", "27D": "collection_certificate"}
+
+#: The certificates issued for each quarter's statement: Rule 31(3), Table Sl. 2 and Rule 37D(3) of the 1962 Rules; Rule 215(1), Table Sl. 2 and 4 of the 2026 Rules.
+_QUARTERLY_CERTIFICATES = ("16A", "27D")
 
 
 class CreateCertificateRequest(BaseModel):
@@ -557,12 +563,12 @@ class CreateCertificateRequest(BaseModel):
     deductee_name: str
     financial_year: FYLabel
     certificate_type: str = Field(
-        ..., description="16, 16A, 16B or 16C — 'Form 16A' and the 2025 Act's "
-                         "130/131 are accepted and normalised")
+        ..., description="16, 16A, 16B, 16C or 27D (tax collected) — 'Form 16A' and the 2025 Act's "
+                         "130/131/133 are accepted and normalised")
     tds_amount_paise: int = Field(default=0, description="Integer paise only")
     section: str
     quarter: Optional[Literal["Q1", "Q2", "Q3", "Q4"]] = Field(
-        None, description="The quarter's statement a non-salary certificate is for (required for 16A / 131); none for any other")
+        None, description="The quarter's statement the certificate is for (required for 16A / 131 and 27D / 133); none for any other")
 
     @field_validator("certificate_type")
     @classmethod
@@ -571,7 +577,7 @@ class CreateCertificateRequest(BaseModel):
         if key is None:
             raise ValueError(
                 f"{v!r} is not a certificate this register holds. It holds 16 (salary), "
-                "16A (non-salary), 16B and 16C. 'Form 16A' and the 2025 Act's 130/131 are "
+                "16A (non-salary), 16B, 16C and 27D (tax collected from a buyer). 'Form 16A' and the 2025 Act's 130/131/133 are "
                 "accepted too and stored under the 1961-Act key.")
         return key
 
@@ -582,13 +588,17 @@ class CreateCertificateRequest(BaseModel):
         # the 2026 Rules, Sl. 2), both read from docs/compliance/sources/income-tax on 8-12-2026. A row with no quarter could not
         # say which of the year's four it is (POST-A-691). Form 16 / 130 is annual (Sl. 1 of both), and 16B / 16C follow a
         # transaction's own statement, so a quarter on any of them would be a fact the form does not have.
-        if self.certificate_type == "16A" and not self.quarter:
-            raise ValueError("Form 16A (Form 131 from FY 2026-27) is issued for each quarter's statement: say which quarter "
-                             "this certificate is for.")
-        if self.certificate_type != "16A" and self.quarter:
-            raise ValueError("Only a non-salary certificate (Form 16A, or Form 131) is issued quarterly; Form 16 (Form 130) "
+        # The certificate of tax collected (Form 27D, Form 133 from FY 2026-27) is for a quarter's statement too (Rule 37D(3); Rule 215(1), Sl. 4).
+        if self.certificate_type in _QUARTERLY_CERTIFICATES and not self.quarter:
+            form = "Form 27D (Form 133 from FY 2026-27)" if self.certificate_type == "27D" else "Form 16A (Form 131 from FY 2026-27)"
+            raise ValueError(f"{form} is issued for each quarter's statement: say which quarter this certificate is for.")
+        if self.certificate_type not in _QUARTERLY_CERTIFICATES and self.quarter:
+            raise ValueError("Only a non-salary certificate (Form 16A, or Form 131) and one of tax collected (Form 27D, or Form 133) "
+                             "is issued quarterly; Form 16 (Form 130) "
                              "is issued once for the year, and Form 16B and 16C follow their own statement. Leave the quarter "
                              "empty.")
+        if self.certificate_type == "27D":
+            self.section = tcs_challans.SECTION        # one section, whichever Act's number it was typed by
         return self
 
 
@@ -1444,7 +1454,10 @@ def deposit_due(
         entity = worksheet.entity_type_for(get_supabase(), firm_id, client_id, quarter_rows)
         sheet, _mapping, _rows = worksheet.build_sheet(year, mon, window, quarter_rows, challans, entity_type=entity)
         note = worksheet.old_books_note(get_supabase(), firm_id, client_id, window)
-        return api_response(True, {"client_id": client_id, **sheet.as_dict(), "old_books_note": note})
+        # Tax collected from buyers is a deposit of its own (POST-A-590), beside this one and in none of its totals.
+        from services import tcs_service
+        collected = tcs_service.deposit_of_month(get_supabase(), firm_id, client_id, window, year, mon)
+        return api_response(True, {"client_id": client_id, **sheet.as_dict(), "old_books_note": note, "collected": collected})
     except HTTPException:
         raise
     except Exception as e:
@@ -2073,8 +2086,8 @@ def create_return(
 class BuildReturnRequest(FromBooksRequest):
     """The quarter to build and, only where the CA types one, who the statement is filed under (`FromBooksRequest`: read from the client's
     own record otherwise, and refused by name where it is not recorded)."""
-    #: The three the books can answer. A statement of tax COLLECTED (27EQ) is not built from them.
-    return_type: Literal["24Q", "26Q", "27Q"]
+    #: 27EQ is the statement of tax COLLECTED, built from the sales invoices that carry it (POST-A-590).
+    return_type: Literal["24Q", "26Q", "27Q", "27EQ"]
 
 
 @router.post("/returns/build")

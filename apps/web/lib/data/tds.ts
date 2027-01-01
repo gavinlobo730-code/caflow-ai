@@ -288,7 +288,7 @@ export async function buildTDSReturn(
   // BUILT AND KEPT BY THE SERVER IN ONE REQUEST (POST-B-328), as the GST returns have been since POST-A-619. This used to ask for the statement and then
   // send the answer back to be saved, so the figures a CA approved were the ones a browser had sent.
   const json = await authedFetch<TDSReturnPayload & { saved?: { id?: string } }>("/api/tds-workspace/returns/build", {
-    method: "POST", body: JSON.stringify({ ...params, return_type: returnType as Exclude<TDSReturnType, "27EQ"> } satisfies Body<"POST /api/tds-workspace/returns/build">),
+    method: "POST", body: JSON.stringify({ ...params, return_type: returnType } satisfies Body<"POST /api/tds-workspace/returns/build">),
   });
   if (!json.success || !json.data?.saved?.id) {
     // A 422 from FastAPI is `{detail: "…"}`, not the `{success, data, error}`
@@ -679,6 +679,8 @@ export interface DepositDueWorksheet {
   }[];
   challan_note?: string | null;
   not_placed_on_a_challan?: { payable_paise: number; payees: string[]; message: string } | null;
+  /** The month's income tax collected from buyers (POST-A-590), beside the deductions and in none of their totals. Null where none was collected. */
+  collected?: DepositDueWorksheet | null;
 }
 
 export async function fetchDepositDue(

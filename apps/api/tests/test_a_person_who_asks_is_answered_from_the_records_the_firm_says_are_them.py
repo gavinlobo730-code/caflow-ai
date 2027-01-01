@@ -135,6 +135,23 @@ def test_a_supplier_gst_was_deducted_from_is_told_of_it_and_of_the_return_it_is_
     assert after["evidence"] == "1 GSTR-7 of this client is recorded as filed." and after["ticked"]
 
 
+def test_a_buyer_tax_was_collected_from_is_told_of_the_statement_it_is_in(db):
+    """POST-A-590: the seller's quarterly statement names the buyer, its PAN and the tax, so the Department has them once one is filed: not before, and not for
+    a buyer nothing was collected from."""
+    for buyer, kind in (("c1", "scrap"), ("c2", None)):
+        db.seed("customers", {"id": buyer, "firm_id": FIRM, "client_id": CO, "name": "Asha Rao", "pan": "ABCPR1234K"})
+        db.seed("client_sales_invoices", {"id": f"i-{buyer}", "firm_id": FIRM, "client_id": CO, "customer_id": buyer, "status": "issued", "tcs_kind": kind})
+
+    def line(buyer: str) -> dict:
+        return next(x for x in _build(("customer", buyer))["shared"] if x["who"] == "Income Tax Department")
+    assert line("c1")["evidence"] is None and not line("c1")["ticked"], "nothing is said to be shared before a statement is filed"
+    db.seed("tds_returns", {"id": "t9", "firm_id": FIRM, "client_id": CO, "return_type": "26Q", "status": "filed"})
+    assert line("c1")["evidence"] is None, "a statement of tax deducted names no buyer"
+    db.seed("tds_returns", {"id": "t8", "firm_id": FIRM, "client_id": CO, "return_type": "27EQ", "status": "filed"})
+    assert line("c1")["evidence"] == "1 quarterly statement of this client is recorded as filed." and line("c1")["ticked"]
+    assert line("c2")["evidence"] is None and "income tax collected from you" in line("c1")["what"]
+
+
 def test_the_same_organisation_reached_from_two_records_is_one_line(db):
     db.seed("itr_filings", {"id": "i1", "firm_id": FIRM, "client_id": ASHA_CLIENT, "acknowledgement_number": "123"})
     tax = [s for s in _build(("employee", "e1"), ("client", ASHA_CLIENT))["shared"] if s["who"] == "Income Tax Department"]

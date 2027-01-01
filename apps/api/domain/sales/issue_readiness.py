@@ -153,7 +153,8 @@ def required_accounts(invoice: dict) -> tuple[RequiredAccount, ...]:
 
     Receivables and sales always; a GST head only when the invoice carries that head's tax (IGST Act §§7-8: an intra-state supply
     posts CGST and SGST, an inter-state one IGST); the compensation cess ledger only when the invoice carries cess (its own
-    liability ledger, GST (Compensation to States) Act s.11(2) proviso); Round Off only when the total was rounded."""
+    liability ledger, GST (Compensation to States) Act s.11(2) proviso); TCS Payable only when income tax was collected from the buyer; Round Off only when the
+    total was rounded."""
     out = [
         RequiredAccount("Trade Receivables", "%Trade Receivable%", "ar"),
         RequiredAccount("Sales", "%Sales%", "revenue"),
@@ -166,6 +167,8 @@ def required_accounts(invoice: dict) -> tuple[RequiredAccount, ...]:
         out.append(RequiredAccount("GST Output (IGST)", "%GST Output%", "gst_igst"))
     if int(invoice.get("cess_paise") or 0) > 0:
         out.append(RequiredAccount("Compensation Cess Payable", "%Compensation Cess Payable%", "gst_cess_output"))
+    if int(invoice.get("tcs_paise") or 0) > 0:
+        out.append(RequiredAccount("TCS Payable", "%TCS Payable%", "tcs_payable"))
     if int(invoice.get("round_off_paise") or 0) != 0:
         out.append(RequiredAccount("Round Off", "%Round Off%", "round_off"))
     return tuple(out)

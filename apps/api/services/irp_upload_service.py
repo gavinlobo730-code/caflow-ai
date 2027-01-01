@@ -126,7 +126,8 @@ def _sale(kind: str, row: dict, lines: list[dict], customer: Optional[dict], cli
     return rule.Document(
         kind=kind, number=row.get(number), date=str(row.get(day) or "")[:10], supply_type=rule.SUPPLY_TYPE[export_or_not], client=ours,
         party=_party(customer), place_of_supply=where, items=[_item(ln, foreign=is_foreign(row)) for ln in in_rupees(row, lines)],
-        total_paise=int(row.get("total_paise") or 0), round_off_paise=int(row.get("round_off_paise") or 0),
+        # What the buyer owes less the income tax collected from them, which is no part of the value of the supply (GSTN's e-invoice questions and answers, No. 49).
+        total_paise=int(row.get("total_paise") or 0) - int(row.get("tcs_paise") or 0), round_off_paise=int(row.get("round_off_paise") or 0),
         reverse_charge=bool(supply.get("is_reverse_charge")), client_is_sez=sez,
         shipping_bill_no=supply.get("shipping_bill_no"), shipping_bill_date=str(supply.get("shipping_bill_date") or "")[:10] or None,
         port_code=supply.get("port_code"), destination_country=supply.get("destination_country"), currency=supply.get("txn_currency"),
@@ -139,7 +140,7 @@ def _invoice_rows(db, firm_id: str, client_id: str, ids: Iterable[str]) -> list[
         lambda: db.table("client_sales_invoices").select(
             "id, client_id, customer_id, invoice_no, invoice_date, status, is_opening, registration_gstin, supply_type, invoice_type, supply_state_code, "
             "is_reverse_charge, txn_currency, txn_taxable, taxable_amount_paise, igst_paise, cgst_paise, sgst_paise, cess_paise, round_off_paise, "
-            "total_paise, shipping_bill_no, shipping_bill_date, port_code, destination_country, ecommerce_supply, ecommerce_gstin, deleted_at").eq("firm_id", firm_id).eq("client_id", client_id),
+            "total_paise, tcs_paise, shipping_bill_no, shipping_bill_date, port_code, destination_country, ecommerce_supply, ecommerce_gstin, deleted_at").eq("firm_id", firm_id).eq("client_id", client_id),
         "id", ids, key="id", label="irp_upload.invoices")
 
 

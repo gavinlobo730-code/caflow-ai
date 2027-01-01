@@ -65,6 +65,7 @@ from domain.accounting import control_accounts
 from domain.accounting.voucher_numbers import cited_as
 from domain.payroll import ledger_accounts as payroll_ledgers
 from domain.payroll import remittance_match
+from domain.tcs import challans as tcs_challans
 from domain.tds import deposit_due
 from services import control_ledger_service
 from services import statutory_remittance_service as remittances
@@ -76,6 +77,8 @@ _logger = logging.getLogger("caflow.tds.challan_ledger")
 #: which never takes "TDS Payable - Salary" for it.
 SALARY_ACCOUNT = payroll_ledgers.TDS_PAYABLE_SALARY.name
 OTHER_ACCOUNT = "TDS Payable"
+#: What a challan of tax COLLECTED clears (POST-A-590): the ledger a sales invoice credits it to.
+COLLECTED_ACCOUNT = control_accounts.TCS_PAYABLE.name
 
 
 #: The state of the entry a tied challan points at, and what the screen says about it. The words are the server's.
@@ -174,7 +177,9 @@ def _flag_entries_that_stopped_debiting(db, *, firm_id: str, client_id: str, row
 
 
 def account_name_for(section: Optional[str]) -> str:
-    """Which TDS Payable account a challan of this section is paid out of."""
+    """Which account a challan of this section is paid out of: TDS Payable, its salary twin, or TCS Payable."""
+    if tcs_challans.is_collection(section):
+        return COLLECTED_ACCOUNT
     return SALARY_ACCOUNT if deposit_due.is_salary(str(section or "")) else OTHER_ACCOUNT
 
 
@@ -187,7 +192,8 @@ def liability_account_id(db, *, firm_id: str, client_id: str, section: Optional[
     if deposit_due.is_salary(str(section or "")):
         from services.payroll_ledger_accounts import resolve_id
         return resolve_id(db, firm_id=firm_id, client_id=client_id, ledger=payroll_ledgers.TDS_PAYABLE_SALARY, required=False)
-    return control_ledger_service.resolve_id(db, firm_id=firm_id, client_id=client_id, ledger=control_accounts.TDS_PAYABLE)
+    ledger = control_accounts.TCS_PAYABLE if tcs_challans.is_collection(section) else control_accounts.TDS_PAYABLE
+    return control_ledger_service.resolve_id(db, firm_id=firm_id, client_id=client_id, ledger=ledger)
 
 
 def payment_candidates(db, *, firm_id: str, client_id: str, challan: dict,

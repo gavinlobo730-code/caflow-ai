@@ -43,15 +43,16 @@ from core.db_provider import privileged_for
 from core.ist_clock import ist_today
 from domain.money_sentence import rupee_text
 from domain.practice.compliance_overdue import is_settled
+from services import tcs_service
 
 SALARY = "TDS_SALARY_DEPOSIT"
 NON_SALARY = "TDS_NON_SALARY_DEPOSIT"
-TYPES = frozenset({SALARY, NON_SALARY})
+COLLECTED = "TCS_DEPOSIT"
+TYPES = frozenset({SALARY, NON_SALARY, COLLECTED})
 
 #: The quarterly statements a CA may record as not required for a quarter in which no tax was deducted (POST-A-673), each with the
-#: register's routing key. 27EQ is not here: the product computes no TCS (a s.206C row is refused on a supplier and on the register),
-#: so its books can never say whether any was collected.
-STATEMENT_KEYS = {"TDS24Q": "24Q", "TDS26Q": "26Q", "TDS27Q": "27Q"}
+#: register's routing key. 27EQ reads the sales invoices that collect tax (POST-A-590), which are its books.
+STATEMENT_KEYS = {"TDS24Q": "24Q", "TDS26Q": "26Q", "TDS27Q": "27Q", "TDS27EQ": "27EQ"}
 STATEMENT_TYPES = frozenset(STATEMENT_KEYS)
 
 #: Why a quarter with nothing deducted owes no statement, said beside every such record (POST-A-673; read 18-12-2026, IST, from the
@@ -65,6 +66,11 @@ STATEMENT_NOT_DUE_READING = (
     "while Rule 29C(5) asks the Form 15G and 15H statement \"irrespective of the fact that no tax has been deducted\" and the "
     "TDS statements carry no such words. How TRACES takes a declaration that no statement is due is portal behaviour not read here.")
 
+#: The same for tax collected from buyers. Section 397(3)(b) of the 2025 Act asks the statement of the person responsible "after paying the tax".
+COLLECTED_NOT_DUE_READING = (
+    "A quarter in which no tax was collected owes no statement on the text read: section 397(3)(b) of the 2025 Act asks it \"after paying the tax\". How TRACES "
+    "takes a declaration that no statement is due is portal behaviour not read here.")
+
 NO_TAX, TAX, WAIT = "no_tax", "tax", "wait"
 
 #: The run statuses whose slips are final: the salary closer's own (`tds_salary_deposit_closes_obligation.FINAL_RUN_STATUSES`).
@@ -72,6 +78,16 @@ FINAL_RUN_STATUSES = ("finalized", "paid")
 
 #: Said beside every "no tax deducted" record, on the screen and in the server's answer.
 WHAT_IT_DOES_NOT_SAY = "This records that nothing was deducted. It does not say whether anything should have been."
+
+
+def what_was_taken(obligation_type: Any) -> str:
+    """Tax is collected from a buyer and deducted from everybody else."""
+    return "collected" if str(obligation_type) in (COLLECTED, "TDS27EQ") else "deducted"
+
+
+def what_it_does_not_say(taken: str) -> str:
+    return WHAT_IT_DOES_NOT_SAY.replace("deducted", taken)
+
 
 _MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
            "December")
@@ -130,8 +146,18 @@ def _non_salary(name: str, rows: list[dict]) -> MonthBooks:
     return MonthBooks(NO_TAX, f"The TDS register holds no deduction dated in {name}: whether any was made is yours to state.", 0)
 
 
-def _not_over(name: str) -> MonthBooks:
-    return MonthBooks(WAIT, f"{name} is not over yet: tax may still be deducted in it.")
+def _not_over(name: str, collected: bool = False) -> MonthBooks:
+    return MonthBooks(WAIT, f"{name} is not over yet: tax may still be {'collected' if collected else 'deducted'} in it.")
+
+
+def _collected(name: str, rows: list[dict], *, quarter: bool = False) -> MonthBooks:
+    """`rows` are the sales invoices of the period that tax is collected on (`tcs_service.collections`)."""
+    tax = sum(int(r["tds_paise"]) for r in rows)
+    if tax > 0:
+        return MonthBooks(TAX, f"{_plural(len(rows), 'sales invoice', 'sales invoices')} of {name} collected {rupee_text(tax)} of tax from buyers. "
+                               + ("So the statement is owed." if quarter else "That is owed by its due date: record the challan, which closes the month."), tax)
+    return MonthBooks(NO_TAX, f"No sales invoice of {name} collected any tax from a buyer: whether any was collected outside these books is yours to state."
+                              + (f" {COLLECTED_NOT_DUE_READING}" if quarter else ""), 0)
 
 
 def _runs(db, firm_id: str, client_id: str, months: list[str]) -> list[dict]:
@@ -163,8 +189,10 @@ def _statement(db, *, firm_id: str, record: dict, today: date) -> MonthBooks:
     (y0, m0), (y2, m2) = months[0], months[-1]
     label = f"the quarter {_name(y0, m0)} to {_name(y2, m2)}"
     if today <= _month_end(y2, m2):
-        return MonthBooks(WAIT, f"{label[0].upper()}{label[1:]} is not over yet: tax may still be deducted in it.")
+        return _not_over(f"{label[0].upper()}{label[1:]}", otype == "TDS27EQ")
     client_id = str(record["client_id"])
+    if otype == "TDS27EQ":
+        return _collected(label, tcs_service.collections(db, firm_id, client_id, date(y0, m0, 1).isoformat(), _month_end(y2, m2).isoformat()), quarter=True)
     if otype == "TDS24Q":
         wage_months = [f"{y:04d}-{m:02d}" for y, m in months]
         runs = _runs(db, firm_id, client_id, wage_months)
@@ -206,8 +234,10 @@ def read(db, *, firm_id: str, record: dict, today: Optional[date] = None) -> Mon
     year, mon = _month(record["period_start"])
     name = _name(year, mon)
     if (today or ist_today()) <= _month_end(year, mon):
-        return _not_over(name)
+        return _not_over(name, otype == COLLECTED)
     client_id = str(record["client_id"])
+    if otype == COLLECTED:
+        return _collected(name, tcs_service.collections(db, firm_id, client_id, date(year, mon, 1).isoformat(), _month_end(year, mon).isoformat()))
     if otype == SALARY:
         wage_month = f"{year:04d}-{mon:02d}"
         runs = _runs(db, firm_id, client_id, [wage_month])
@@ -231,6 +261,7 @@ def hints(db, *, firm_id: str, client_id: str, records: Iterable[dict], today: O
         return {}
     salary = [r for r in wanted if r["obligation_type"] == SALARY]
     others = [r for r in wanted if r["obligation_type"] == NON_SALARY]
+    collected = [r for r in wanted if r["obligation_type"] == COLLECTED]
     out: dict[str, dict] = {}
     if salary:
         months = sorted({"%04d-%02d" % _month(r["period_start"]) for r in salary})
@@ -251,4 +282,10 @@ def hints(db, *, firm_id: str, client_id: str, records: Iterable[dict], today: O
             lo, hi = date(year, mon, 1).isoformat(), _month_end(year, mon).isoformat()
             mine = [x for x in rows if lo <= str(x.get("transaction_date") or "")[:10] <= hi]
             out[str(r["id"])] = _non_salary(_name(year, mon), mine).as_dict()
+    if collected:
+        spans = [_month(r["period_start"]) for r in collected]
+        rows = tcs_service.collections(db, firm_id, client_id, min(date(y, m, 1) for y, m in spans).isoformat(), max(_month_end(y, m) for y, m in spans).isoformat())
+        for r in collected:
+            year, mon = _month(r["period_start"])
+            out[str(r["id"])] = _collected(_name(year, mon), [x for x in rows if x["on_date"][:7] == f"{year:04d}-{mon:02d}"]).as_dict()
     return out

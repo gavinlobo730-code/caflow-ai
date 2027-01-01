@@ -289,7 +289,7 @@ def _llp_form(facts: Facts, row: dict) -> LateCost:
 _ENGINES: dict[str, Callable[[Facts, dict], LateCost]] = {
     "GSTR1": _gstr1, "GSTR3B": _gstr3b, "GSTR9": _annual_gst, "GSTR9C": _annual_gst,
     "TDS24Q": _tds_statement, "TDS26Q": _tds_statement, "TDS27Q": _tds_statement, "TDS27EQ": _tds_statement,
-    "TDS_SALARY_DEPOSIT": _tds_deposit, "TDS_NON_SALARY_DEPOSIT": _tds_deposit, "TDS_CHALLAN_STATEMENT": _own_statement,
+    "TDS_SALARY_DEPOSIT": _tds_deposit, "TDS_NON_SALARY_DEPOSIT": _tds_deposit, "TCS_DEPOSIT": _tds_deposit, "TDS_CHALLAN_STATEMENT": _own_statement,
     "ITR": _itr, "TAX_AUDIT": _audit, "MCA_AOC4": _company_form, "MCA_MGT7": _company_form, "LLP_FORM_8": _llp_form, "LLP_FORM_11": _llp_form,
 }
 

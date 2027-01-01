@@ -306,6 +306,9 @@ def _clause_34(db, firm_id: str, client_id: str,
     # deductions: a row under it is left out and counted, not shown as undeposited.
     salary_rows = [r for r in rows if deposit_due.is_salary(str(r.get("section") or ""))]
     rows = [r for r in rows if not deposit_due.is_salary(str(r.get("section") or ""))]
+    # Clause 34(a) asks of tax deducted AND collected, so what the client collected from its buyers is a row of its own, met by the challans that paid that over.
+    from services import tcs_service
+    rows += [{**c, "transaction_date": c["on_date"], "payment_amount_paise": c["base_paise"]} for c in tcs_service.collections(db, firm_id, client_id, start, end)]
     challans = [c for c in challans if not deposit_due.is_salary(str(c.get("section") or ""))]
     # NOT DEPOSITED IS MEASURED AT THE DATE OF THE AUDIT (POST-A-726 (5)): the ICAI Guidance Note on Tax Audit under Section 44AB
     # (Revised 2023), para 68.12, tells the auditor to verify tax deducted but not paid "till the date of the audit", so a challan
@@ -370,7 +373,8 @@ def _clause_34(db, firm_id: str, client_id: str,
         + ". Whether a deposit was made on time is clause 34(c)'s, and is not judged here (the worksheet judges the date and "
         "§201(1A)/§206C(7) interest is in domain/tds/interest.py). Where a row carries surcharge or cess (section 195) the register covers tax, surcharge "
         "and cess together and the tax column is the tax alone, so the split for that section is approximate. Salary tax "
-        "(section 192) is deposited from payroll and matched in the 24Q, and is not in this summary. "
+        "(section 192) is deposited from payroll and matched in the 24Q, and is not in this summary. Tax COLLECTED from buyers (section 206C; section 394 from "
+        "FY 2026-27) is the row 206C, read from the sales invoices that carry it. "
         "`register_warnings` lists a challan that paid more than its quarter and section deducted (which is also what a "
         "challan recorded under the wrong quarter looks like) and a challan recorded more than once. The form's own finer "
         "columns — amount on "

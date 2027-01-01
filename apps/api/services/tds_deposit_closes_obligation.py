@@ -68,9 +68,11 @@ from typing import Any, Optional
 from core.ist_clock import ist_today
 from core.observability import capture_soft_failure
 from domain.money_sentence import rupee_text
+from domain.tcs import challans as tcs_challans
 from domain.tds import challan_mapping, deposit_due
 from domain.tds.section_rates import quarter_dates
 from repositories.compliance_records_repository import compliance_records_repo
+from services import tcs_service
 from services import tds_deposit_worksheet_service as worksheet
 from services.obligation_closure import (
     FROM_COMPLIANCE, NOT_ALLOWED, NOT_CLOSED, NOT_ON_THE_CALENDAR, answer, mark_filed_and_answer,
@@ -79,6 +81,13 @@ from services.obligation_closure import (
 #: What the obligations are filed under on the calendar (`compliance_obligation_service._spec("TDS_NON_SALARY_DEPOSIT", "TDS", ...)`).
 COMPLIANCE_TYPE = "TDS"
 OBLIGATION_TYPE = "TDS_NON_SALARY_DEPOSIT"
+#: The deposit of tax COLLECTED from buyers (POST-A-590): an obligation of its own, closed by this same rule over the collections and their own challans.
+COLLECTED_OBLIGATION_TYPE = "TCS_DEPOSIT"
+
+
+def obligation_type_of(section: Optional[str]) -> str:
+    """Which monthly obligation a challan of this section pays. Salary's is `tds_salary_deposit_closes_obligation`'s."""
+    return COLLECTED_OBLIGATION_TYPE if tcs_challans.is_collection(section) else OBLIGATION_TYPE
 
 _MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
                 "November", "December")
@@ -92,8 +101,8 @@ def months_of(financial_year: str, quarter: str) -> list[tuple[int, int]]:
                                 for i in range(3)) if date(y, m, 1) <= last]
 
 
-def _what(year: int, mon: int) -> str:
-    return f"TDS deposit (non-salary) {_MONTH_NAMES[mon - 1]} {year} obligation"
+def _what(year: int, mon: int, collected: bool = False) -> str:
+    return f"{'TCS deposit' if collected else 'TDS deposit (non-salary)'} {_MONTH_NAMES[mon - 1]} {year} obligation"
 
 
 @dataclass(frozen=True)
@@ -108,7 +117,7 @@ class Decision:
 def decide_month(*, today: date, due: date, month_end: date, what: str, month_name: str, tax_paise: int,
                  outstanding_paise: int, salary_rows: bool, before_deduction: bool = False, paid_dates: list[date],
                  challans: list[dict], touched: bool, covering_ids: frozenset = frozenset(),
-                 closed_on_before: Optional[frozenset] = None, old_books: bool = False) -> Decision:
+                 closed_on_before: Optional[frozenset] = None, old_books: bool = False, collected: bool = False) -> Decision:
     """The rule, as a pure function of what the worksheet says about one month. Checked in this order, and a month is closed
     only if it passes every one:
 
@@ -130,26 +139,27 @@ def decide_month(*, today: date, due: date, month_end: date, what: str, month_na
     stays open is not its business. What the rule CANNOT settle, and says so in the design record: two challans that are both
     on time can be swapped between two months (July's paid late on 20 August and August's paid on 5 August are matched the
     other way round, both by order and both before September's due date), so a closed month's date and serial are the
-    register's order's and the answer says them for the person to check."""
+    register's order's and the answer says them for the person to check. `collected` is tax collected from buyers, whose sentences say so."""
+    taken, kind = ("collected", "TCS") if collected else ("deducted", "non-salary")
     def leave(reason: str, remedy: str) -> Decision:
         return Decision(sentence=f"The {what} was left open: {reason} {remedy}" if touched else None)
 
     if tax_paise <= 0:
         return Decision()
     if today <= month_end:
-        return leave("the month is not over, so more tax may still be deducted in it.",
+        return leave(f"the month is not over, so more tax may still be {taken} in it.",
                      "It is looked at again when the next challan for the quarter is recorded.")
     if outstanding_paise > 0:
-        return leave(f"{rupee_text(outstanding_paise)} of the tax deducted in {month_name} is not yet covered by a "
-                     "recorded non-salary challan"
+        return leave(f"{rupee_text(outstanding_paise)} of the tax {taken} in {month_name} is not yet covered by a "
+                     f"recorded {kind} challan"
                      + (" (a section 192 row in this register is never covered here: payroll deposits salary tax)"
                         if salary_rows else "")
-                     + (" (a challan dated before the tax was deducted does not count as paying it: check its date)"
+                     + (f" (a challan dated before the tax was {taken} does not count as paying it: check its date)"
                         if before_deduction else "") + ".",
                      "Record the challan that paid it; it is looked at again when one is recorded.")
     if any(str((c or {}).get("minor_head") or "").strip() == "400" for c in challans):
         return leave("a challan against a demand (minor head 400) paid part of it, and a payment against a demand is not a "
-                     "deposit of the tax deducted.", FROM_COMPLIANCE)
+                     f"deposit of the tax {taken}.", FROM_COMPLIANCE)
     if not paid_dates:
         return Decision()
     last = max(paid_dates)
@@ -159,7 +169,7 @@ def decide_month(*, today: date, due: date, month_end: date, what: str, month_na
     if last > due:
         return leave(f"it is covered, but the latest payment is dated {day_text(last)}, after the due date "
                      f"{day_text(due)}, and a late challan may be the deposit for a later month: the register matches "
-                     "challans to deductions by order within the quarter and not by month.",
+                     f"challans to what was {taken} by order within the quarter and not by month.",
                      "Mark it filed from Compliance with the date it really went.")
     if closed_on_before and covering_ids and covering_ids <= closed_on_before:
         return leave("it was closed on these same challans and a person reopened it, and they still cover it.",
@@ -227,34 +237,37 @@ def _close(
         return [answer(NOT_CLOSED, f"The challan's period ({quarter!r}, FY {financial_year!r}) is not one this can match to "
                                    f"the calendar, so the monthly deposit obligations were left open. {FROM_COMPLIANCE}")]
 
+    collected = tcs_challans.is_collection(section)
+    name = "TCS" if collected else "TDS"
     obligations = {str(r.get("period_start") or "")[:10]: r
                    for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id,
                                                              compliance_type=COMPLIANCE_TYPE)
-                   if r.get("obligation_type") == OBLIGATION_TYPE}
+                   if r.get("obligation_type") == obligation_type_of(section)}
     if not obligations:
-        return [answer(NOT_ON_THE_CALENDAR, "The client has no monthly TDS deposit obligations on the compliance calendar, "
+        return [answer(NOT_ON_THE_CALENDAR, f"The client has no monthly {name} deposit obligations on the compliance calendar, "
                                             "so none was closed.")]
     if not may_write_compliance:
-        return [answer(NOT_ALLOWED, "Your access does not include Compliance, so the monthly TDS deposit obligations were "
+        return [answer(NOT_ALLOWED, f"Your access does not include Compliance, so the monthly {name} deposit obligations were "
                                     "left open. Someone with Compliance access can mark them filed there.")]
 
     last_year, last_mon = months[-1]
-    window_of_quarter = worksheet.month_window(last_year, last_mon)
-    quarter_rows, challans = worksheet.read_register(db, firm_id, client_id, window_of_quarter)
+    register = tcs_service if collected else worksheet
+    window_of = lambda y, m: tcs_service.month_window(worksheet.month_window(y, m), y, m) if collected else worksheet.month_window(y, m)  # noqa: E731
+    quarter_rows, challans = register.read_register(db, firm_id, client_id, window_of(last_year, last_mon))
     today = ist_today()
     out: list[dict[str, Any]] = []
     for year, mon in months:
         record = obligations.get(date(year, mon, 1).isoformat())
         if record is None or is_settled(record.get("status")):
             continue
-        window = worksheet.month_window(year, mon)
-        sheet, mapping, rows = worksheet.build_sheet(year, mon, window, quarter_rows, challans)
+        window = window_of(year, mon)
+        sheet, mapping, rows = register.build_sheet(year, mon, window, quarter_rows, challans)
         if not rows:
             continue
         parts = [(challan, paise) for r in rows for challan, paise in mapping.for_deduction(r.get("id")).parts]
         covering = frozenset(str(c["id"]) for c, _ in parts if (c or {}).get("id"))
         decision = decide_month(
-            today=today, due=window["due"], month_end=window["month_end"], what=_what(year, mon),
+            today=today, due=window["due"], month_end=window["month_end"], what=_what(year, mon, collected), collected=collected,
             month_name=_MONTH_NAMES[mon - 1], tax_paise=int(sheet.totals["tax_paise"]),
             outstanding_paise=int(sheet.totals["outstanding_paise"]),
             salary_rows=any(g.get("kind") == deposit_due.GAP_SALARY_ROW_IN_THIS_REGISTER for g in sheet.statutory_gaps),
@@ -266,14 +279,14 @@ def _close(
             # challans, recorded before the calendar was asked, are caught up the next time one is recorded.
             touched=any(str((c or {}).get("id")) == str(challan_id) for c, _ in parts),
             covering_ids=covering, closed_on_before=closed_on(record),
-            old_books=worksheet.old_books_note(db, firm_id, client_id, window) is not None)
+            old_books=not collected and worksheet.old_books_note(db, firm_id, client_id, window) is not None)
         month = f"{year:04d}-{mon:02d}"
         if decision.filed_on is None:
             if decision.sentence:
                 out.append({**answer(NOT_CLOSED, decision.sentence, record.get("id")), "month": month})
             continue
         result = mark_filed_and_answer(
-            record, what=_what(year, mon), operation="tds_deposit_closes_obligation.mark_filed", firm_id=firm_id,
+            record, what=_what(year, mon, collected), operation="tds_deposit_closes_obligation.mark_filed", firm_id=firm_id,
             client_id=client_id, compliance_type=COMPLIANCE_TYPE, filed_date=decision.filed_on.isoformat(),
             arn=decision.reference, actor=actor)
         if result.get("closed"):

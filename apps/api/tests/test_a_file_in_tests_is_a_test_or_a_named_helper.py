@@ -150,6 +150,8 @@ HELPERS = {
     "_isd_books.py",
     # POST-B-102, the second half: a client that deducts GST, its suppliers and its bills in the double, for the three tests of the GSTR-7.
     "_gst_tds_books.py",
+    # A client that collects tax at source, its buyers and its invoices, for the three files about that tax (POST-A-590).
+    "_tcs_books.py",
     # POST-A-966: a client registered as a non-resident taxable person, with its sales and imports in the double, for the two tests of the GSTR-5.
     "_gstr5_books.py",
     # which columns the code reads and nothing writes, for `test_a_column_the_code_reads_is_written_by_something_pg.py` (POST-A-023)

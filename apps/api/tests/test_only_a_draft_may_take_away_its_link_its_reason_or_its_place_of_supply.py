@@ -206,8 +206,12 @@ DRAFT_MODELS = [
         # Whether the sale went through an e-commerce operator, and the number beside it: a draft marked by mistake is un-marked (POST-B-094).
         "ecommerce_supply", "ecommerce_gstin",
         # Where the goods go: an address or a country put on a draft by mistake comes off it (POST-A-920).
-        "delivery_address", "destination_country"}),
+        "delivery_address", "destination_country",
+        # The income tax collected on it: what was said of it comes off a draft whole (POST-A-590).
+        "tcs"}),
 ]
+#: A name that is not a column but what several are worked from. What a null does to them is held by the test named.
+NOT_A_COLUMN = {"tcs": "test_an_invoice_collects_income_tax_from_its_buyer.py::test_a_change_to_the_lines_the_buyer_or_the_ask_works_the_tax_out_again_and_saying_nothing_keeps_it"}
 
 
 def _columns(table):
@@ -226,6 +230,8 @@ def test_every_draft_only_name_is_an_optional_field_a_nullable_column_and_not_al
     cols = _columns(table)
     for name in sorted(draft_only):
         assert name in model.model_fields and not model.model_fields[name].is_required(), f"{name} is not an optional field of {model.__name__}"
+        if name in NOT_A_COLUMN:
+            continue
         assert name in cols, f"{table} has no column {name} in the production schema"
         assert str(cols[name].get("nullable", cols[name].get("is_nullable"))).upper() in ("YES", "TRUE"), f"{table}.{name} is NOT NULL: a clear would be a 500"
 

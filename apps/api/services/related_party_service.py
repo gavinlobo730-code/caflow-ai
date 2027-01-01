@@ -244,7 +244,7 @@ class RelatedPartyService:
         if cust_pan:
             rows = fetch_all(
                 lambda: self.db.table("client_sales_invoices")
-                .select("id, customer_id, invoice_date, total_paise, status")
+                .select("id, customer_id, invoice_date, total_paise, tcs_paise, status")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
                 .gte("invoice_date", year[0].isoformat()).lte("invoice_date", year[1].isoformat())
                 .in_("customer_id", sorted(cust_pan)),
@@ -274,8 +274,9 @@ class RelatedPartyService:
                     self._non_resident_bills.setdefault(vend_pan.get(r.get("vendor_id"), ""), []).append(r)
 
         def in_the_year(rows: list[dict], dated: str, pan: str) -> int:
-            """A bill's `total_paise` is what was billed; its `net_payable_paise` is that less the tax deducted, which is no part of the volume."""
-            return sum(int(r.get("total_paise") or 0) for r in rows if any(a.isoformat() <= str(r.get(dated))[:10] <= b.isoformat() for a, b in days[pan]))
+            """A bill's `total_paise` is what was billed; its `net_payable_paise` is that less the tax deducted, which is no part of the volume; nor is
+            income tax an invoice collected from its buyer."""
+            return sum(int(r.get("total_paise") or 0) - int(r.get("tcs_paise") or 0) for r in rows if any(a.isoformat() <= str(r.get(dated))[:10] <= b.isoformat() for a, b in days[pan]))
 
         owed: dict[str, list[int]] = {}                                      # pan -> what each of its accounts owes the client, below nil the other way
         for customer_id, pan in cust_pan.items():

@@ -296,6 +296,14 @@ export interface InvoiceDetail {
   /** Whose tax it is when sold through an e-commerce operator (migration 920; POST-B-094), and the other side's GSTIN. Null: sold directly. */
   ecommerce_supply?: string | null;
   ecommerce_gstin?: string | null;
+  /** The income tax collected from the buyer (TCS; migration 1018; POST-A-590). A null kind: none is. `tcs_paise` is in `total_paise` and in no GST figure. */
+  tcs_kind?: string | null;
+  tcs_part_paise?: number | null;
+  tcs_base_paise?: number;
+  tcs_rate_bps?: number;
+  tcs_paise?: number;
+  tcs_reason?: string | null;
+  tcs_certificate_no?: string | null;
   /** Where the goods go, and the country of an export (migration 930; POST-A-920). Null: not recorded. */
   delivery_address?: string | null;
   destination_country?: string | null;

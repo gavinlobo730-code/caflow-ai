@@ -245,6 +245,16 @@ ChargeKind = Literal["freight", "packing", "insurance", "other"]
 EcommerceSupply = Literal["operator_collects_tcs", "operator_pays_tax", "client_is_operator"]
 
 
+class TcsIn(BaseModel):
+    """The income tax collected from the buyer on an invoice (Income-tax Act 2025, s.394; POST-A-590). What may be asked, and what comes of it, is `domain/tcs/collection`'s to
+    say, in words: this is its shape only."""
+    kind: str                                   # domain/tcs/heads.BY_KEY
+    part_paise: Optional[int] = Field(default=None, gt=0)   # None: the whole invoice is of this kind
+    reason: Optional[Literal["A", "B", "Z"]] = None         # a certificate, the buyer's declaration, a notification
+    rate_bps: Optional[int] = Field(default=None, ge=0, le=2000)
+    certificate_no: Optional[str] = Field(default=None, max_length=40)
+
+
 def _blank_is_none(v):
     """An emptied box is no answer."""
     return v.strip() or None if isinstance(v, str) else v
@@ -469,6 +479,8 @@ class SalesInvoiceIn(_ASalesInvoicesLinesAndDocuments):
     # this client is the operator. None is a sale through nobody. `domain/gst/ecommerce_operator` says what each may carry.
     ecommerce_supply: Optional[EcommerceSupply] = None
     ecommerce_gstin: Optional[str] = None
+    # INCOME TAX COLLECTED FROM THE BUYER (POST-A-590, migration 1018). None is an invoice no tax is collected on. Draft only, like everything that moves the total.
+    tcs: Optional[TcsIn] = None
     # WHERE THE GOODS GO (POST-A-920, migration 930): Rule 46(e), (f) and (o), and for an export its proviso, which wants the country too. Printed, never judged.
     delivery_address: Optional[str] = Field(default=None, max_length=500)
     destination_country: Optional[str] = None
@@ -584,8 +596,8 @@ class SalesInvoiceUpdateIn(_ASalesInvoicesLinesAndDocuments):
     #: What a DRAFT may take away and an issued invoice may not (POST-A-399, the sixth slice): its place of supply. A draft may be without
     #: one (the server refuses to ISSUE without one and resolves one from the customer when none is stored); once issued it is Rule 46(n)
     #: content, frozen, and a null still reads "not sent". And whether it was sold through an e-commerce operator, which a draft may take back.
-    #: And where the goods go.
-    CLEARABLE_ON_A_DRAFT: ClassVar[FrozenSet[str]] = frozenset({"supply_state_code", "ecommerce_supply", "ecommerce_gstin", "delivery_address", "destination_country"})
+    #: And where the goods go, and the income tax collected on it.
+    CLEARABLE_ON_A_DRAFT: ClassVar[FrozenSet[str]] = frozenset({"supply_state_code", "ecommerce_supply", "ecommerce_gstin", "delivery_address", "destination_country", "tcs"})
     customer_id: Optional[str] = None
     # Editable only while the invoice is a draft (enforced by the router,
     # which already blocks any update once issued) — same manual, CA-owned
@@ -632,6 +644,8 @@ class SalesInvoiceUpdateIn(_ASalesInvoicesLinesAndDocuments):
     # See SalesInvoiceIn. Draft only: which return row the sale is in is not a thing to change on an issued invoice.
     ecommerce_supply: Optional[EcommerceSupply] = None
     ecommerce_gstin: Optional[str] = None
+    # See SalesInvoiceIn. Draft only; sent as null it takes the tax off.
+    tcs: Optional[TcsIn] = None
     # See SalesInvoiceIn. Draft only: both are Rule 46 particulars of the invoice.
     delivery_address: Optional[str] = Field(default=None, max_length=500)
     destination_country: Optional[str] = None

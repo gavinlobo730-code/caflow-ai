@@ -25,6 +25,8 @@ WHAT THIS HOLDS
 """
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -157,7 +159,7 @@ def test_an_obligation_that_is_not_filed_has_nothing_to_reopen(world, status):
 def _emitted_types() -> set:
     """Every obligation type the generators emit, read off their own output for a client that has everything."""
     out = {s["obligation_type"] for s in obligations._payroll_obligations("2026-27")}
-    out |= {s["obligation_type"] for s in obligations._tds_obligations("2026-27", True)}
+    out |= {s["obligation_type"] for s in obligations._tds_obligations("2026-27", True, date(2026, 4, 1))}
     out |= {s["obligation_type"] for s in obligations._advance_tax_obligations("2026-27")}
     out |= {s["obligation_type"] for s in obligations._gst_obligations("2026-27", "monthly")} if _gst_takes_two() else set()
     out |= {s["obligation_type"] for s in obligations._roc_obligations("2026-27")}
@@ -290,7 +292,7 @@ def test_the_server_serves_the_reopenable_types_and_the_reason_limit(world):
 def test_every_reopenable_type_is_a_type_the_generator_really_emits():
     """A typo in the set would make a deposit quietly unreopenable. The types are read off the generator's own output."""
     emitted = {s["obligation_type"] for s in obligations._payroll_obligations("2026-27")}
-    emitted |= {s["obligation_type"] for s in obligations._tds_obligations("2026-27", True)}
+    emitted |= {s["obligation_type"] for s in obligations._tds_obligations("2026-27", True, date(2026, 4, 1))}
     emitted |= {s["obligation_type"] for s in obligations._advance_tax_obligations("2026-27")}
     emitted |= _professional_tax_types() | _form_8b_types() | _labour_return_types() | _welfare_fund_types()
     assert crs.REOPENABLE_OBLIGATION_TYPES <= emitted, crs.REOPENABLE_OBLIGATION_TYPES - emitted

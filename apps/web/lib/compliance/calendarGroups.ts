@@ -28,12 +28,13 @@ export type CalendarCategory = "GST" | "IncomeTax" | "TDS" | "MCA" | "Payroll" |
 /** What a PAYROLL engagement owes: EPF, ESI with its Form 8B, the yearly labour return, the salary TDS, and professional
  *  tax with its return, each keyed by its state (`PT_KA_DEPOSIT`, `PT_KA_RETURN`). A
  *  deposit of non-salary TDS ends the same way and is not one of them: it is owed by a
- *  TDS engagement for the §194 series (`TDS_NON_SALARY_DEPOSIT`, TDS-12), and calling it
+ *  TDS engagement for the §194 series (`TDS_NON_SALARY_DEPOSIT`, TDS-12), as income tax
+ *  collected from buyers is (`TCS_DEPOSIT`, POST-A-590), and calling it
  *  payroll put it under "Payroll deposits" on the calendar and in the Deadlines
  *  screen's Payroll filter. The one place that says which deposits are payroll. */
 export function isPayrollDeposit(complianceType: string): boolean {
   const t = (complianceType ?? "").toUpperCase();
-  return t.startsWith("PT_") || t === "ESI_FORM_8B" || t === "LABOUR_ANNUAL_RETURN" || (t.endsWith("_DEPOSIT") && t !== "TDS_NON_SALARY_DEPOSIT");
+  return t.startsWith("PT_") || t === "ESI_FORM_8B" || t === "LABOUR_ANNUAL_RETURN" || (t.endsWith("_DEPOSIT") && t !== "TDS_NON_SALARY_DEPOSIT" && t !== "TCS_DEPOSIT");
 }
 
 /** Which type a calendar chip names, read off the stored obligation type. */
@@ -42,7 +43,7 @@ export function categoryOf(complianceType: string): CalendarCategory {
   if (t.startsWith("MCA") || t.startsWith("LLP_")) return "MCA";      // an LLP files with the same Registrar under its own Act (POST-A-614)
   // Asked before TDS because TDS_SALARY_DEPOSIT is the one that would otherwise match it.
   if (isPayrollDeposit(t)) return "Payroll";
-  if (t.startsWith("TDS") || t === "TCS_RETURN") return "TDS";
+  if (t.startsWith("TDS") || t.startsWith("TCS_")) return "TDS";
   if (t.startsWith("GSTR") || t.startsWith("GST") || t === "PMT06" || t === "CMP08") return "GST";
   if (t.startsWith("ITR") || t === "ADVANCE_TAX" || t === "TAX_AUDIT") return "IncomeTax";
   return "Other";

@@ -31,12 +31,12 @@ from typing import Optional
 from core.brand import PRODUCT_NAME
 from domain.money_sentence import rupee_text
 from domain.pan import is_pan
-from domain.tds.statement_file import formats, non_resident, shape
+from domain.tds.statement_file import collected, formats, non_resident, shape
 from domain.tds.statement_file.shape import NO_PAN
 
 _LINE, _LINES = 25, 5
-#: What the file header calls the statement: one of payments other than salary, or the salary one.
-_FILE_TYPE = {"26Q": "NS1", "140": "NS1", "27Q": "NS1", "144": "NS1", "138": "SL1"}
+#: What the file header calls the statement: one of payments other than salary, the salary one, or the one of tax collected.
+_FILE_TYPE = {"26Q": "NS1", "140": "NS1", "27Q": "NS1", "144": "NS1", "138": "SL1", "143": "TC1"}
 _SALARY = "138"
 #: Form 138's Annexure 6, of code C: "TDS deducted amount in deductee details should not be less than 20% of Amount paid/ credited in this case".
 _SALARY_WITHOUT_A_PAN = 20.0
@@ -255,12 +255,14 @@ def _is_company(d: dict) -> bool:
 
 
 def _flag(d: dict) -> str:
-    """Annexure 6. A certificate is A, a rate raised because there is no PAN is C, and a nil row's own reason is the caller's (`remark_flag`)."""
+    """Annexure 6. A certificate is A, a rate raised because there is no PAN is C, and a nil row's own reason is the caller's (`remark_flag`), as is a collected
+    row's (`reason_code`), which is C only while there is still no PAN."""
     if d.get("is_lower_deduction"):
         return "A"
     if not is_pan(str(d.get("deductee_pan") or "")) and int(d.get("tds_deducted_paise") or 0) > 0:
         return "C"
-    return str(d.get("remark_flag") or "")
+    letter = str(d.get("remark_flag") or d.get("reason_code") or "")
+    return "" if letter == "C" else letter
 
 
 #: The number of a payee's own declaration, where the row's letter is B: 26 characters for a Form No. 121 (field 31), and ten in the earlier format (field 34),
@@ -381,6 +383,7 @@ def build(statement: dict, *, deductor: Party, person: Party, filing: Filing, en
         return out
     deductees = list(statement.get("deductees") or [])
     fy, salary, foreign = str(statement["financial_year"]), statement["form"] == _SALARY, non_resident.is_one(statement["form"])
+    of_collection = collected.is_one(statement["form"])
     deductees, left_out = non_resident.in_the_file(deductees) if foreign else (deductees, [])
     category = filing.category or formats.CATEGORY_OF_ENTITY.get(str(entity_type or ""))
     if category not in formats.CATEGORIES:
@@ -397,10 +400,14 @@ def build(statement: dict, *, deductor: Party, person: Party, filing: Filing, en
     if foreign:
         out.asks = non_resident.questions(layout, fy, deductees)
         out.stops += non_resident.stops(layout, fy, deductees)
+    if of_collection:
+        out.asks = collected.questions(deductees)
+        out.stops += collected.stops(deductees)
     rows = [r for d in deductees for r in _rows_of(d)]
     used, unused = _in_challan_order(statement, rows)
     out.stops += _challan_stops([c for c, _ in used if c is not None])
     if out.stops:
+        out.stops = [collected.in_its_own_words(s) for s in out.stops] if of_collection else out.stops
         return out
 
     lines = [shape.record("FH", layout, {1: "1", 3: _FILE_TYPE[str(statement["form"])], 4: "R", 5: shape.day(today), 6: "1", 7: "D", 8: str(statement["tan"]).upper(), 9: "1", 10: PRODUCT_NAME})]
@@ -413,11 +420,13 @@ def build(statement: dict, *, deductor: Party, person: Party, filing: Filing, en
             unknown += not is_pan(str(r.source.get("deductee_pan") or ""))
             lines.append(_payee(layout, r, line=len(lines) + 1, challan_no=number, row_no=row_no, reference=unknown,
                                 salary=salary, deposited_on=shape.day(challan["payment_date"]) if challan else "",
-                                only_here=non_resident.fields(layout, fy, r.source) if foreign else None))
+                                only_here=non_resident.fields(layout, fy, r.source) if foreign else collected.fields(r.source) if of_collection else None))
     out.text = "".join("^".join(line) + "\r\n" for line in lines)
     out.filename = f"{statement['form']}{statement['quarter']}.txt"
     out.challans, out.rows = len(used), len(rows)
-    out.notes = _notes(layout, deductees, unused, salary=salary, foreign=foreign) + (non_resident.notes(layout, deductees, left_out, entity_type) if foreign else [])
+    out.notes = _notes(layout, deductees, unused, salary=salary, foreign=foreign or of_collection) + (non_resident.notes(layout, deductees, left_out, entity_type) if foreign else [])
+    if of_collection:
+        out.notes = [collected.in_its_own_words(n) for n in out.notes] + collected.notes(deductees)
     return out
 
 

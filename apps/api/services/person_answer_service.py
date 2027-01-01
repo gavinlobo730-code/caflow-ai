@@ -23,7 +23,7 @@ from domain.day_text import day_text
 from domain.dpdp import person_record as record
 from domain.dpdp import rights_notice
 from domain.money_sentence import rupee_text
-from services import data_rights_service, personal_data_access
+from services import data_rights_service, personal_data_access, tcs_service
 
 #: How many records of one kind a search shows. More than this is a name to narrow, and the answer says so.
 SHOWN = 25
@@ -250,11 +250,13 @@ def _seen(db: Any, firm_id: str, kind: record.Kind, row: dict, counts: dict[str,
     if seen == "pf_return" and row.get("uan"):
         return _filed(_count(db_provider.privileged_for(db).table("epfo_ecr_filings").select("id", count="exact").eq("firm_id", firm_id).eq("client_id", client).is_("deleted_at", "null").limit(1)),
                       "monthly provident fund return of this employer is recorded as sent.", "monthly provident fund returns of this employer are recorded as sent.")
-    if seen in ("salary_statement", "deduction_statement", "any_statement"):
+    if seen in ("salary_statement", "deduction_statement", "collection_statement", "any_statement"):
         if seen == "deduction_statement" and not counts.get("tds_deductions"):
             return None
+        if seen == "collection_statement" and not tcs_service.was_collected_from(db, firm_id, client, str(row["id"])):
+            return None
         q = db.table("tds_returns").select("id", count="exact").eq("firm_id", firm_id).eq("client_id", client).in_("status", ["filed", "revised"])
-        forms = {"salary_statement": ["24Q"], "deduction_statement": ["26Q", "27Q"]}.get(seen)
+        forms = {"salary_statement": ["24Q"], "deduction_statement": ["26Q", "27Q"], "collection_statement": [tcs_service.RETURN_TYPE]}.get(seen)
         return _filed(_count((q.in_("return_type", forms) if forms else q).limit(1)), "quarterly statement of this client is recorded as filed.",
                       "quarterly statements of this client are recorded as filed.")
     if seen == "gst_deduction_return" and counts.get("gst_tds_deductions"):

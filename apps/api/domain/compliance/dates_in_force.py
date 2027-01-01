@@ -155,6 +155,11 @@ def tds_deposit(period_year: int, period_month: int, obligation_type: str = "TDS
                     state_code, clock=clock)
 
 
+def tcs_deposit(period_year: int, period_month: int, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> date:
+    """Tax a client collected from its buyers in the month (POST-A-590): a deposit and a challan of its own, so an extension of its own."""
+    return in_force("TCS_DEPOSIT", date(period_year, period_month, 1), ce.tcs_deposit_due_date(period_year, period_month), state_code, clock=clock)
+
+
 def salary_tds_deposit(wage_year: int, wage_month: int, paid_on: Optional[date] = None, state_code: Optional[str] = None, *,
                        clock: str = CLOCK_DEADLINE) -> date:
     """The salary TDS deposit of a wage month, dated from the day its salary was paid (`ce.salary_tds_deposit_due_date`,

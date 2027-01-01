@@ -960,6 +960,8 @@ EXEMPT: dict[str, str] = {
     # ── /api/accounting: the loans screen's EMI calculator (POST-A-266) ──────
     "/api/accounting/fixed-deposits/maturity":
         "arithmetic on the terms typed on the form (POST-A-266): it takes no client, reads no row and stores nothing",
+    "/api/sales-invoices/tcs-choices":
+        "the Act's own list of what income tax is collected at source on, with its rates, for a day (POST-A-590): it takes no client and reads no row",
     "/api/sales-invoices/classification-notice":
         "takes the boxes typed on the invoice form (POST-A-854): it takes no client, reads no row and stores nothing",
     "/api/accounting/emi":

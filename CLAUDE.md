@@ -572,7 +572,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A RETURN OF AN EARLIER YEAR IS PLACED ON THAT YEAR'S OWN FORM
 - TOTAL INCOME, AND THE ONE SUM LEFT TO PAY OR REFUND, ARE TO THE NEAREST TEN RUPEES, AND NOTHING BETWEEN THEM IS
 
-### `docs/design-record/tax-tds.md` (42 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
+### `docs/design-record/tax-tds.md` (43 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
 
 - From 01-04-2026 the whole TDS vocabulary changed, and `domain/tds/vocabulary.py` is the single place that knows it
 - A CONFIRMED SUBSET OF THE S. 393 PAYMENT-CODE TABLE IS NOW HELD
@@ -616,6 +616,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A TREATY ARTICLE WITH TWO RATES HOLDS BOTH, AND THE SUPPLIER SAYS WHICH IT MEETS
 - A SUPPLIER NOBODY MARKED FOR TDS WHO NEARS A LIMIT WITH NOTHING WITHHELD IS A FINDING
 - A SUM PAID TO A SUPPLIER BEFORE ITS BILL BEARS ITS TAX ONCE, IN ANY CURRENCY AND ACROSS 1 APRIL
+- A CLIENT COLLECTS INCOME TAX FROM ITS BUYER ON THE INVOICE, AND ITS STATEMENT IS READ OFF THE INVOICES
 
 ### `docs/design-record/tenancy-and-security.md` (143 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
 
@@ -1352,9 +1353,10 @@ a guess to a verified figure.**
 | `domain/income_tax/presumptive.py` | §44AD, §44ADA, §44AE turnover limits and deemed rates | Finance Act |
 | `domain/income_tax/minimum_tax.py` | MAT §115JB, AMT §115JC rates and thresholds | Finance Act |
 | `domain/tds/section_rates.py` | TDS rates AND per-section thresholds (`LATEST_VERIFIED_TDS_FY`) | Finance Act, and mid-year CBDT notifications |
-| `domain/tds/section_195_rates.py` | §195 rates on payments to non-residents, by NATURE of income, plus the Part II surcharge ladders and cess | Finance Act. FY 2020-21 to FY 2026-27 are read and verified (POST-A-722, POST-A-959) |
+| `domain/tds/section_195_rates.py` | §195 rates on payments to non-residents, by NATURE of income, plus the Part II surcharge ladders and cess | Finance Act. FY 2020-21 to FY 2026-27 are read and verified |
+| `domain/tcs/heads.py` | TCS rates, s.394 (2025 Act) | Finance Act |
 | `domain/income_tax/capital_gains_engine.py` | `CII_BY_FY` + `LATEST_CII_FY` | one CBDT notification, usually around June |
-| `domain/income_tax/tax_audit.py` | §44AB(a)/(b) thresholds, the proviso's ₹10 crore limb, the presumptive declarer's exclusion (FY 2019-20 to 2026-27 read 17-12-2026) | Finance Act |
+| `domain/income_tax/tax_audit.py` | §44AB(a)/(b) thresholds, the proviso's ₹10 crore limb, the presumptive declarer's exclusion (FY 2019-20 to 2026-27 read) | Finance Act |
 
 CII is the odd one out: it is notified *partway through* the year it applies to,
 so at 1 April the entry legitimately does not exist yet. Check again mid-year.

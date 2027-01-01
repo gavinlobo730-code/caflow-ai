@@ -54,14 +54,16 @@ def _statement_label(financial_year: str, routing_key: str) -> str:
 def no_file_because(routing_key: str, financial_year: str, quarter: str) -> str | None:
     """Why this product does not build this statement's file, or None where it does (`domain/tds/statement_file`, POST-B-132)."""
     new_act = _fy_start(financial_year) >= _ACT_2025_FROM_FY_START
-    if routing_key in ("26Q", "27Q"):
+    if routing_key in ("26Q", "27Q") or (routing_key == "27EQ" and new_act):
         return None
+    if routing_key == "27EQ":
+        return "The file of the old Form 27EQ is not built here: tax collected before 1 April 2026 is not worked out here."
     if routing_key == "24Q" and not new_act:
         return "The file of the old Form 24Q is not built here: it asks each employee's cess apart from the tax, which a payslip does not keep."
     if routing_key == "24Q":
         return ("The fourth quarter's file is not built here: it carries each employee's salary details, and the format held here covers the first "
                 "three quarters only.") if quarter == "Q4" else None
-    return "The file for this statement is not built here yet."
+    raise ValueError(f"{routing_key!r} is not a statement kind.")
 
 
 def statement_pack(*, financial_year: str, quarter: str, routing_key: str) -> dict:

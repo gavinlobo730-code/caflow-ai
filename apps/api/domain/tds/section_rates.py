@@ -744,12 +744,10 @@ _SECTIONS_2025_26: dict[str, TDSSectionRule] = {
     # tests/test_a_section_with_two_limbs_says_which_one_it_priced.py holds it
     # to exactly that. Two different facts, two different fields.
     #
-    # R3.1: NOT wired to any computation anywhere in this codebase — confirmed
-    # zero readers (tds_computer.py has no 27EQ/TCS path at all, only 24Q/26Q
-    # TDS). This entry is reference data only; do not assume TCS is an
-    # implemented feature because a rate exists here. Building real TCS
-    # support (a 27EQ return, collection tracking) is a distinct, unscoped
-    # feature build, not a data-registry gap — see roadmap.
+    # No computation reads this entry; it is reference data only. What a client
+    # collects from its buyers under the 2025 Act's s.394 is `domain/tcs`, with
+    # a table of rates of its own (POST-A-590); the 1961 Act's other §206C
+    # rates are not held.
     "206C":  TDSSectionRule(0, 10, 10),
 }
 

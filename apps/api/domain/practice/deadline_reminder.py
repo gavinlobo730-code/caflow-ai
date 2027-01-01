@@ -27,7 +27,7 @@ MOST_REMINDERS = 3
 #: What a firm chooses from, in the order a CA thinks of them. A kind the calendar can hold is in one group or in `NOT_OFFERED` (a test holds that).
 KIND_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("GST", ("GSTR1", "GSTR3B", "PMT06", "CMP08", "GSTR4", "GSTR5", "GSTR6", "GSTR7", "GSTR8", "GSTR9", "GSTR9C")),
-    ("TDS and TCS", ("TDS_NON_SALARY_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ", "TDS_CHALLAN_STATEMENT")),
+    ("TDS and TCS", ("TDS_NON_SALARY_DEPOSIT", "TCS_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ", "TDS_CHALLAN_STATEMENT")),
     ("Income tax", ("ADVANCE_TAX", "TAX_AUDIT", "ITR", "ITR_E_VERIFICATION")),
     ("Payroll", ("EPF_DEPOSIT", "ESI_DEPOSIT", "ESI_FORM_8B", "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN",
                  "PT_TN_CHENNAI_DEPOSIT", "PT_JH_DEPOSIT", "PT_MP_DEPOSIT", "PT_MP_RETURN", "PT_PB_RETURN", "PT_TR_DEPOSIT", "LWF_MH_DEPOSIT", "LWF_KA_DEPOSIT", "LABOUR_ANNUAL_RETURN")),

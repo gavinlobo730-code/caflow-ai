@@ -90,6 +90,7 @@ from domain.tds.tds_computer import (
 )
 from domain.tds.section_rates import quarter_dates
 from domain.tds.residency import FORM_26Q, is_non_resident
+from domain.tcs import challans as tcs_challans
 from domain.tds.purchase_return import credit_moved_after_deduction, deposit_position
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
@@ -524,9 +525,10 @@ def _vendors_by_id(db, firm_id: str, vendor_ids: set[str]) -> dict[str, dict]:
 
 
 def _deposited_challans(db, firm_id: str, client_id: str, fy: str, quarter: str) -> list[dict]:
-    return fetch_all(lambda: db.table("tds_challans").select("*")
+    """The quarter's challans of tax DEDUCTED; the ones that pay over tax collected are the statement of tax collected's (`services/tcs_service`)."""
+    return tcs_challans.of_deductions(fetch_all(lambda: db.table("tds_challans").select("*")
             .eq("firm_id", firm_id).eq("client_id", client_id)
-            .eq("financial_year", fy).eq("quarter", quarter))
+            .eq("financial_year", fy).eq("quarter", quarter)))
 
 
 def _section_labels(fy: str, sections) -> tuple[dict[str, str], list[str]]:
@@ -1391,5 +1393,8 @@ def tds_24q_from_books(
 
 def statement_from_books(db, firm_id: str, client_id: str, return_type: str, fy: str, quarter: str, who) -> dict:
     """One quarter's statement of one kind from the posted books, filed under `who` (a `domain.tds.deductor.Deductor`)."""
+    if return_type == "27EQ":
+        from services import tcs_service
+        return tcs_service.statement(db, firm_id, client_id, fy, quarter, who)
     build = {"24Q": tds_24q_from_books, "26Q": tds_26q_from_books, "27Q": tds_27q_from_books}[return_type]
     return build(db, firm_id, client_id, fy, quarter, who.tan, who.name, who.pan, who.address)

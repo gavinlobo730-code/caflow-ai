@@ -35,6 +35,7 @@ OBLIGATION_NAMES: dict[str, str] = {
     "TDS27EQ": "TCS statement",
     "TDS_SALARY_DEPOSIT": "TDS deposit — salaries",
     "TDS_NON_SALARY_DEPOSIT": "TDS deposit — other payments",
+    "TCS_DEPOSIT": "TCS deposit — collected from buyers",
     "TDS_CHALLAN_STATEMENT": "TDS on property, rent and large payments (Form 141)",
     "EPF_DEPOSIT": "EPF contribution",
     "ESI_DEPOSIT": "ESI contribution",

@@ -168,7 +168,7 @@ def test_a_certificate_the_register_does_not_hold_is_not_called_no_certificate()
         CreateCertificateRequest(client_id="c", deductee_pan="AAKPK1234F", deductee_name="n", financial_year="2025-26",
                                  certificate_type="16D", section="194M")
     said = str(refused.value)
-    assert "'16D' is not a certificate this register holds. It holds 16 (salary), 16A (non-salary), 16B and 16C." in said
+    assert "'16D' is not a certificate this register holds. It holds 16 (salary), 16A (non-salary), 16B, 16C and 27D (tax collected from a buyer)." in said
     assert "not a TDS certificate" not in said and "migration" not in said
 
 

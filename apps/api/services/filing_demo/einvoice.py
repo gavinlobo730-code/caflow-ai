@@ -122,7 +122,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
                 {"label": "CGST", "paise": int(inv.get("cgst_paise") or 0)},
                 {"label": "SGST", "paise": int(inv.get("sgst_paise") or 0)},
                 {"label": "Cess", "paise": int(inv.get("cess_paise") or 0)},
-                {"label": "Invoice value", "paise": int(inv.get("total_paise") or 0)},
+                {"label": "Invoice value", "paise": int(inv.get("total_paise") or 0) - int(inv.get("tcs_paise") or 0)},
             ],
             cta="Proceed",
         ),

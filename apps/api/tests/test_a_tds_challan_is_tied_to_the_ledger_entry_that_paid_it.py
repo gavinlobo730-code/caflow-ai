@@ -95,8 +95,9 @@ def test_a_salary_challan_reads_the_salary_account_and_not_the_other_one(world):
     assert out["account_name"] == "TDS Payable - Salary"
     assert [c["journal_entry_id"] for c in out["candidates"]] == [JE_SAL]
     assert svc.account_name_for("192") == "TDS Payable - Salary"
-    for section in ("194C", "194J", "194I", "206C", None, ""):
+    for section in ("194C", "194J", "194I", None, ""):
         assert svc.account_name_for(section) == "TDS Payable", section
+    assert svc.account_name_for("206C") == "TCS Payable"                   # what was collected from a buyer is owed on a ledger of its own (POST-A-590)
 
 
 def test_a_client_with_no_such_account_gets_a_sentence_and_no_list(world):

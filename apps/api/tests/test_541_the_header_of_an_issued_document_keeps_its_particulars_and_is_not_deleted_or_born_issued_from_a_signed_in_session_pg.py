@@ -107,6 +107,8 @@ CLASSIFIED = {
             'attachments',   # migration 876 (POST-B-202): the documents kept with the invoice stay the ones it was issued with
             # migration 920 (POST-B-094): who pays the tax of a sale through an e-commerce operator, and the other party's GSTIN
             'ecommerce_supply', 'ecommerce_gstin',
+            # migration 1018 (POST-A-590): income tax collected from the buyer, a particular of the invoice and part of its total
+            'tcs_kind', 'tcs_part_paise', 'tcs_base_paise', 'tcs_rate_bps', 'tcs_paise', 'tcs_reason', 'tcs_certificate_no',
             'delivery_address', 'destination_country',   # migration 930 (POST-A-920): Rule 46 particulars, a draft's to record
             # migration 946 (POST-B-175): which Tally voucher the document came from, the bills it names, and that the tax is the printed figure
             'source_key', 'source_bills', 'tax_as_printed',

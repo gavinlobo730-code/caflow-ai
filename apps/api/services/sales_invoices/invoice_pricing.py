@@ -46,6 +46,14 @@ def _round_off_paise(amount_paise: int) -> int:
     return 100 - remainder
 
 
+def with_tax_collected(before_rounding_paise: int, tcs_paise: int, *, rounded: bool) -> tuple[int, int]:
+    """What a buyer in rupees owes once the income tax collected from them is added, and its round-off: the payable total is what is rounded, and the tax is part of it
+    (Income-tax Act 2025, s.394(1))."""
+    owed = before_rounding_paise + tcs_paise
+    round_off = _round_off_paise(owed) if rounded else 0
+    return owed + round_off, round_off
+
+
 def _get_state_code_from_gstin(gstin: Optional[str]) -> Optional[str]:
     if gstin and len(gstin) >= 2:
         return gstin[:2]

@@ -62,7 +62,7 @@ def document_of(db: Any, kind: NoteKind, document_id: str, *, firm_id: str, clie
                  .eq("id", document_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data)
     else:
         found = (db.table("client_sales_invoices")
-                 .select("id, invoice_no, invoice_date, customer_id, status, is_opening, is_reverse_charge, total_paise, round_off_paise, paid_paise, credited_paise, "
+                 .select("id, invoice_no, invoice_date, customer_id, status, is_opening, is_reverse_charge, total_paise, round_off_paise, tcs_paise, paid_paise, credited_paise, "
                          "debit_note_paise, outstanding_paise, txn_currency, exchange_rate, rate_source, rate_type, rate_date, txn_total, paid_txn, credited_txn, debit_note_txn, "
                          "txn_outstanding")
                  .eq("id", document_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data)

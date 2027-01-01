@@ -189,12 +189,11 @@ def test_an_unknown_section_is_refused_rather_than_passed_through():
 
 
 def test_the_payment_code_position_says_where_a_code_comes_from_and_what_is_not_held():
-    """The one place that describes the table to a reader (the assistant's brief). The TCS block is separate and unread (POST-A-079)."""
+    """The one place that describes the table to a reader (the assistant's brief). Tax collected has codes of its own, by what was sold (POST-A-590)."""
     said = v.payment_code_position()
     assert said.field == "tds_payment_code" and "1001-1067" in said.note
     assert "from what the payment is recorded as" in said.note
-    assert "TCS" in said.note and "separate block" in said.note and "has not read" in said.note
-    assert "1092" not in said.note, "the TCS range is unconfirmed (POST-C-113) and is not written into the note"
+    assert "Tax collected at source has codes of its own" in said.note and "has not read" not in said.note
 
 
 # ── The bundle ───────────────────────────────────────────────────────────────

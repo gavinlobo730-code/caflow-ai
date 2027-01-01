@@ -14,7 +14,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { triggerDownload } from "@/lib/data/gst";
 import {
-  buildTdsStatementFile, fetchTdsStatementFileDetails, saveTdsSignatory, saveTdsSupplierAnswers,
+  askedOf, buildTdsStatementFile, fetchTdsStatementFileDetails, saveTdsSignatory, saveTdsSupplierAnswers,
   type TdsFilingAnswers, type TdsSignatory, type TdsStatementAsk, type TdsStatementFile, type TdsStatementFileDetails, type TdsSupplierAnswers, type TdsSupplierAsk,
 } from "@/lib/data/tdsStatementFile";
 
@@ -69,7 +69,7 @@ function PersonForm({ details, clientId, onSaved, onCancel }: {
   return (
     <div className="space-y-3">
       <p className="text-xs text-ps-body">
-        The statement names the person responsible for deducting tax. It is asked once for each client, and every box is one the Department makes compulsory.
+        The statement names the person responsible for {details.form === "143" ? "collecting" : "deducting"} tax. It is asked once for each client, and every box is one the Department makes compulsory.
       </p>
       <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
         {box("name", "Name", undefined, { maxLength: 75 })}
@@ -114,7 +114,7 @@ function SupplierQuestions({ ask, clientId, onSaved }: { ask: TdsSupplierAsk; cl
     setSaving(true);
     setError(null);
     try {
-      await saveTdsSupplierAnswers(clientId, ask.vendor_id, answers);
+      await saveTdsSupplierAnswers(clientId, ask, answers);
       onSaved();
     } catch (e) {
       setError(said(e, "The answers were not saved."));
@@ -142,7 +142,7 @@ function SupplierQuestions({ ask, clientId, onSaved }: { ask: TdsSupplierAsk; cl
           onChange={(v) => setAnswers((a) => ({ ...a, grossed_up: v }))} />
       )}
       {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}
-      <Button size="sm" variant="outline" onClick={save} disabled={saving || !answered}>{saving ? "Saving…" : "Save for this supplier"}</Button>
+      <Button size="sm" variant="outline" onClick={save} disabled={saving || !answered}>{saving ? "Saving…" : `Save for this ${ask.customer_id ? "customer" : "supplier"}`}</Button>
     </div>
   );
 }
@@ -160,7 +160,7 @@ function Outcome({ file }: { file: TdsStatementFile }) {
   return (
     <div role="status" className="space-y-2 text-xs text-ps-body">
       <p>
-        {file.rows} payee {file.rows === 1 ? "row" : "rows"} under {file.challans} {file.challans === 1 ? "challan" : "challans"}.{" "}
+        {file.rows} {file.form === "143" ? "invoice" : "payee"} {file.rows === 1 ? "row" : "rows"} under {file.challans} {file.challans === 1 ? "challan" : "challans"}.{" "}
         {file.checked_as_far_as}
       </p>
       {file.notes.length > 0 && <ul className="list-disc pl-5 space-y-1">{file.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
@@ -204,9 +204,9 @@ export function StatementFilePanel({ clientId, financialYear, quarter, returnTyp
     }
   }
 
-  // The others keep what has been chosen for them; the file is prepared again once the last supplier is answered.
-  function settled(vendorId: string) {
-    const left = (file?.asks ?? []).filter((a) => a.vendor_id !== vendorId);
+  // The others keep what has been chosen for them; the file is prepared again once the last one is answered.
+  function settled(who: string) {
+    const left = (file?.asks ?? []).filter((a) => askedOf(a) !== who);
     if (left.length === 0) void prepare();
     else setFile((f) => (f ? { ...f, asks: left } : f));
   }
@@ -258,7 +258,7 @@ export function StatementFilePanel({ clientId, financialYear, quarter, returnTyp
           {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}
           <Button size="sm" onClick={prepare} disabled={preparing}>{preparing ? "Preparing…" : "Prepare the file"}</Button>
           {file && <Outcome file={file} />}
-          {(file?.asks ?? []).map((a) => <SupplierQuestions key={a.vendor_id} ask={a} clientId={clientId} onSaved={() => settled(a.vendor_id)} />)}
+          {(file?.asks ?? []).map((a) => <SupplierQuestions key={askedOf(a)} ask={a} clientId={clientId} onSaved={() => settled(askedOf(a))} />)}
         </>
       )}
     </section>

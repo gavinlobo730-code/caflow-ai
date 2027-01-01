@@ -96,7 +96,7 @@ def test_the_ai_is_told_thirty_per_cent():
     ("apps/web/components/tds/TdsWorkspace.tsx", "From FY 2026-27 the three are Forms 140, 144 and 138 (rule 219(1))", "what Form 26Q reports"),
     ("apps/web/app/tds/page.tsx", "works out the interest; it does not work out the fee", "works both out for you"),
     ("apps/web/app/tds/page.tsx", "IT Act Chapter XVII-B (Chapter XIX-B of the 2025 Act)", "IT Act Section 194 —"),
-    ("apps/web/app/tds/page.tsx", "Forms 138, 140 and 144 from FY 2026-27", "(IT Act §200)"),
+    ("apps/web/app/tds/page.tsx", "Forms 138, 140, 144 and 143 from FY 2026-27", "(IT Act §200)"),
     ("apps/web/app/tds/returns/page.tsx", "27Q (Form 144 from FY 2026-27)", "post-filing only (Form 16/16A"),
     ("apps/web/app/settings/treaty-rates/page.tsx", "puts it or a change to it into effect (§90(1))", "over ninety countries, MFN clauses"),
     ("apps/web/app/payroll/reports/page.tsx", "Form 24Q; Form 138 from FY 2026-27", "Form 24Q annual return"),

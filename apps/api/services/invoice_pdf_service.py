@@ -82,6 +82,7 @@ from domain.branding.invoice_layout import DEFAULT_LAYOUT, InvoiceLayout, layout
 from domain.currency.document_currency import document_currency_from_row
 from domain.currency.lines_in_rupees import in_rupees, is_foreign
 from domain.money_text import minor_units_text
+from domain.tcs import collection as tcs_collection
 from services import client_invoice_look_service
 from services.client_gst_turnover_service import highest_turnover_within_rule_48_4
 
@@ -643,6 +644,11 @@ def summary_lines(invoice: dict, lines: list, amount_paise: int, gst_paise: int,
     cess_paise = int(invoice.get("cess_paise", 0) or 0)
     if cess_paise:
         out.append(("Compensation Cess", _paise_to_rupee_str(cess_paise)))
+
+    # Income tax collected from the buyer (Income-tax Act 2025, s.394): on the document because it is in the total, and named as income tax so nobody reads it as GST.
+    tcs_paise = int(invoice.get("tcs_paise") or 0)
+    if tcs_paise:
+        out.append((tcs_collection.printed_label(invoice), _paise_to_rupee_str(tcs_paise)))
 
     # Invoice-level round-off line (nearest ₹1) — shown only when non-zero so the
     # taxable + GST rows still reconcile to the printed Total. CGST Act §15.
@@ -1377,6 +1383,7 @@ def get_sales_invoice_pdf(invoice_id: str, firm_id: str, *, rest_db=None) -> tup
         "discount_paise": data.get("discount_paise", 0),
         "discount_percent_bps": data.get("discount_percent_bps"),
         "round_off_paise": data.get("round_off_paise", 0),
+        "tcs_rate_bps": data.get("tcs_rate_bps", 0), "tcs_paise": data.get("tcs_paise", 0),
         "total_paise":  data.get("total_paise", 0),
         # Rule 46(n) and 46(p) — all three are facts stored on the invoice
         # (migrations 050 and 268), none of them a constant.

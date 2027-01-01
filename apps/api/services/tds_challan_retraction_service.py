@@ -45,6 +45,7 @@ from datetime import date
 from typing import Any, Optional
 
 from core.db_provider import privileged_for
+from domain.tcs import challans as tcs_challans
 from domain.tds import deposit_due
 from repositories.compliance_records_repository import compliance_records_repo
 from services import tds_deposit_closes_obligation as deposit_closer
@@ -141,7 +142,7 @@ def calendar_effect(*, firm_id: str, client_id: str, challan: dict, reason: Opti
         else:
             quarter_starts = {date(y, m, 1).isoformat() for y, m in deposit_closer.months_of(
                 str(challan.get("financial_year") or ""), str(challan.get("quarter") or ""))}
-            compliance_type, obligation_type = deposit_closer.COMPLIANCE_TYPE, deposit_closer.OBLIGATION_TYPE
+            compliance_type, obligation_type = deposit_closer.COMPLIANCE_TYPE, deposit_closer.obligation_type_of(challan.get("section"))
         filed = [rec for rec in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id,
                                                                  compliance_type=compliance_type)
                  if rec.get("obligation_type") == obligation_type and is_filed(rec.get("status"))]
@@ -168,7 +169,7 @@ def calendar_effect(*, firm_id: str, client_id: str, challan: dict, reason: Opti
             out["reopened_ids"].append(rec["id"])
         else:
             out["failed"].append(f"{label} ({problem})")
-    out["note"] = _calendar_sentence(out, salary=salary)
+    out["note"] = _calendar_sentence(out, salary=salary, collected=tcs_challans.is_collection(challan.get("section")))
     return out
 
 
@@ -194,8 +195,8 @@ def _reopen(rec: dict, *, challan: dict, reason: str, actor: dict, firm_id: str,
 _WHO = "someone who may approve Compliance can reopen it, with a reason, from Deadlines or the client's Compliance tab"
 
 
-def _calendar_sentence(effect: dict[str, Any], *, salary: bool = False) -> Optional[str]:
-    kind = "monthly TDS deposit (salary)" if salary else "monthly TDS deposit (non-salary)"
+def _calendar_sentence(effect: dict[str, Any], *, salary: bool = False, collected: bool = False) -> Optional[str]:
+    kind = "monthly TCS deposit" if collected else "monthly TDS deposit (salary)" if salary else "monthly TDS deposit (non-salary)"
     again = ("The register looks at it again the next time a salary challan naming that month is recorded and closes it if the "
              "challans then naming it paid what payroll deducted, on time"
              if salary else
@@ -225,15 +226,23 @@ def calendar_note(*, firm_id: str, client_id: str, challan: dict) -> Optional[st
     return calendar_effect(firm_id=firm_id, client_id=client_id, challan=challan)["note"]
 
 
-#: The salary statement. Every other form reports a non-salary deposit (resident, non-resident or tax collected at source).
-SALARY_STATEMENT = "24Q"
+#: The salary statement and the one of tax collected. Every other form reports a non-salary deposit (resident or non-resident).
+SALARY_STATEMENT, COLLECTED_STATEMENT = "24Q", "27EQ"
+
+
+def _reported_on(challan: dict, return_type: Optional[str]) -> bool:
+    """Whether a statement of this kind is the one that reports this challan."""
+    if tcs_challans.is_collection(challan.get("section")):
+        return return_type == COLLECTED_STATEMENT
+    if deposit_due.is_salary(str(challan.get("section") or "")):
+        return return_type == SALARY_STATEMENT
+    return return_type not in (SALARY_STATEMENT, COLLECTED_STATEMENT)
 
 
 def statement_note(db, *, firm_id: str, client_id: str, challan: dict) -> Optional[str]:
     """The sentence to add when a TDS statement for the challan's quarter, of the kind this deposit is reported on, is recorded as
     filed or revised, or None. NEVER FAILS THE RETRACTION, for the reason `calendar_note` gives."""
     try:
-        salary = deposit_due.is_salary(str(challan.get("section") or ""))
         rows = (privileged_for(db).table("tds_returns").select("return_type, status")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
                 .eq("financial_year", challan.get("financial_year")).eq("quarter", challan.get("quarter"))
@@ -242,7 +251,7 @@ def statement_note(db, *, firm_id: str, client_id: str, challan: dict) -> Option
         from core.observability import capture_soft_failure
         capture_soft_failure(exc, operation="tds.challan_retraction.statement_note", firm_id=firm_id, client_id=client_id)
         return None
-    if not any((r.get("return_type") == SALARY_STATEMENT) == salary for r in rows):
+    if not any(_reported_on(challan, r.get("return_type")) for r in rows):
         return None
     return ("The TDS statement for this quarter is recorded as filed. Retracting a challan changes the register and does not change a "
             "statement already filed, so if this challan was reported in it, the register and the filed statement now disagree.")
