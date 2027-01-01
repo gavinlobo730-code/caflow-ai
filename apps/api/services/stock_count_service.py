@@ -20,6 +20,7 @@ from core.db_provider import privileged_for
 from core.exceptions import failure_sentence
 from core.ist_clock import ist_today
 from domain.inventory import count_session as cs
+from domain.inventory.write_off_credit import ASK_WHERE_BOUGHT
 
 _logger = logging.getLogger("caflow.stock_count")
 
@@ -157,7 +158,7 @@ def read_plan(db, *, firm_id: str, session_id: str) -> tuple[dict, cs.CountPlan]
             current_qty_units=current.get(item_id, Decimal(0)),
             counted_qty_units=None if counted is None else _qty(counted),
             reverse_itc=(None if r.get("reverse_itc") is None else bool(r["reverse_itc"])),
-            itc_reversal_is_interstate=bool(r.get("itc_reversal_is_interstate")),
+            itc_reversal_is_interstate=(None if r.get("itc_reversal_is_interstate") is None else bool(r["itc_reversal_is_interstate"])),
             notes=r.get("notes") or "",
             line_id=str(r.get("id") or ""),
         ))
@@ -207,9 +208,8 @@ def save_counts(db, *, firm_id: str, session_id: str, entries: list[dict]) -> in
                          else str(_qty(e["counted_qty_units"]))))
         reverse = (prior.get("reverse_itc") if "reverse_itc" not in e
                    else (None if e["reverse_itc"] is None else bool(e["reverse_itc"])))
-        interstate = (bool(prior.get("itc_reversal_is_interstate"))
-                      if "itc_reversal_is_interstate" not in e
-                      else bool(e["itc_reversal_is_interstate"]))
+        interstate = (prior.get("itc_reversal_is_interstate") if "itc_reversal_is_interstate" not in e
+                      else (None if e["itc_reversal_is_interstate"] is None else bool(e["itc_reversal_is_interstate"])))
         notes = prior.get("notes") if "notes" not in e else e["notes"]
         res = (privileged_for(db).table("stock_count_lines").update({
                    "counted_qty_units": counted,
@@ -285,6 +285,9 @@ def post_session(db, *, firm_id: str, session_id: str, actor_id: Optional[str]) 
     period_validation_service.validate_posting_date(firm_id or "", session["count_date"])
     reversing = [p for p in plan.postable if p.direction == cs.DECREASE and p.line.reverse_itc]
     credits = credits_of(db, firm_id=firm_id, session=session, plan=plan)
+    unsaid = [p.line.item_name for p in reversing if credits[p.line.service_catalogue_id]["credit"].unsaid_paise]
+    if unsaid:
+        raise HTTPException(status_code=422, detail=f"{', '.join(unsaid)}: {ASK_WHERE_BOUGHT}")
     if any(adjustment_effect.reaches_a_return(direction=cs.DECREASE, reverse_itc=p.line.reverse_itc, credit_paise=credits[p.line.service_catalogue_id]["credit"].total_paise)
            for p in reversing):
         period_lock_service.assert_open(db, firm_id, session["client_id"], session["count_date"], only_in_gstr3b=True)

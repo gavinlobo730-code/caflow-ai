@@ -30,6 +30,7 @@ from services.period_validation_service import period_validation_service
 from services import period_lock_service
 from services import write_off_credit_service
 from domain.inventory import adjustment_effect
+from domain.inventory import write_off_credit as write_off_credit_rule
 
 _logger = logging.getLogger("caflow.inventory")
 
@@ -389,6 +390,8 @@ def adjust_stock(
         # carried credit), the one the count sheet asks too (`domain/inventory/adjustment_effect`), so the two doors
         # cannot disagree about one shortage.
         gives_back = _credit_to_give_back(db, service_catalogue_id, data, firm_id=firm_id or "") if data.reverse_itc else None
+        if gives_back and gives_back["credit"].unsaid_paise:
+            raise HTTPException(status_code=422, detail=write_off_credit_rule.ASK_WHERE_BOUGHT)
         if gives_back and adjustment_effect.reaches_a_return(direction=data.direction, reverse_itc=data.reverse_itc, credit_paise=gives_back["credit"].total_paise):
             period_lock_service.assert_open(db, firm_id or "", data.client_id, data.adjustment_date, only_in_gstr3b=True)
 
@@ -755,6 +758,8 @@ def post_nrv_review(
 
 def _count_plan_response(session: dict, plan, credits: Optional[dict] = None) -> dict:
     given = credits or {}
+    # A line whose units are on no bill waits for where they were bought (POST-A-998); the posting refuses it too.
+    asks = {item for item, one in given.items() if one["credit"].unsaid_paise}
     return {
         "session": {
             "id": session["id"],
@@ -785,15 +790,16 @@ def _count_plan_response(session: dict, plan, credits: Optional[dict] = None) ->
             # What posting this line gives back, and how it was reached (POST-B-223). None on a line that gives nothing back.
             "credit_to_give_back": ({"total_paise": given[p.line.service_catalogue_id]["credit"].total_paise, "said": given[p.line.service_catalogue_id]["said"]}
                                     if p.line.service_catalogue_id in given else None),
-            "will_post": p.will_post,
-            "gaps": p.gaps,
+            "asks_where_bought": p.line.service_catalogue_id in asks or (p.line.service_catalogue_id in given and p.line.itc_reversal_is_interstate is not None),
+            "will_post": p.will_post and p.line.service_catalogue_id not in asks,
+            "gaps": p.gaps + ([write_off_credit_rule.ASK_WHERE_BOUGHT] if p.line.service_catalogue_id in asks else []),
             "caveats": p.caveats,
             "notes": p.line.notes,
         } for p in plan.lines],
         "counted_count": plan.counted_count,
         "variance_count": plan.variance_count,
-        "postable_count": len(plan.postable),
-        "blocked_count": plan.blocked_count,
+        "postable_count": len(plan.postable) - len(asks),
+        "blocked_count": plan.blocked_count + len(asks),
         "gaps": plan.gaps,
     }
 

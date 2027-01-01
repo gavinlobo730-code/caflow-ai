@@ -844,7 +844,7 @@ class DisposalIn(BaseModel):
     # each is NAMED as a gap on the answer rather than assumed.
     is_supply: Optional[bool] = None
     gst_rate_bps: Optional[int] = None
-    is_interstate: bool = False
+    is_interstate: Optional[bool] = None
     #: Whether the day of the sale is charged depreciation (Schedule II Part C Note 2, "up to the date", POST-A-113). The words do not settle it,
     #: so it is stated: unset is refused where the two readings come to different amounts.
     disposal_day_counted: Optional[bool] = None

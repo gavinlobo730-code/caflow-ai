@@ -75,7 +75,8 @@ class CountLine:
     current_qty_units: Decimal
     counted_qty_units: Optional[Decimal]
     reverse_itc: Optional[bool]
-    itc_reversal_is_interstate: bool
+    #: None: nobody has said, which matters only where some of the units are on no bill.
+    itc_reversal_is_interstate: Optional[bool]
     notes: str = ""
     line_id: str = ""
 

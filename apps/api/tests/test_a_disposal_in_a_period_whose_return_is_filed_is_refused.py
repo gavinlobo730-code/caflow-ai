@@ -42,7 +42,7 @@ def _dispose(db, asset, disposal_date):
     return fa.dispose_asset(
         asset["id"],
         DisposalIn(disposal_type="Sale", sale_proceeds_paise=5_90_000_00, disposal_date=disposal_date, disposal_day_counted=True,
-                   is_supply=True, gst_rate_bps=1800),
+                   is_supply=True, gst_rate_bps=1800, is_interstate=False),
         CALLER)
 
 

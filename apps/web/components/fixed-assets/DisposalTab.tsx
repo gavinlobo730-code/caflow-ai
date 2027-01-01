@@ -25,6 +25,7 @@ import { fmt, grossOf, standsAt } from "@/components/fixed-assets/fixedAssetsSha
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
 import type { Body } from "@/lib/api/contract";
+import { WhichGst } from "@/components/gst/WhichGst";
 
 // ── Disposal Tab ────────────────────────────────────────────────────────────
 
@@ -72,7 +73,7 @@ export function DisposalTab({ clientId }: { clientId: string }) {
   // across a state border.
   const [isSupply, setIsSupply] = useState<"" | "yes" | "no">("");
   const [gstRateBps, setGstRateBps] = useState("");
-  const [interstate, setInterstate] = useState(false);
+  const [interstate, setInterstate] = useState<boolean | null>(null);
   // What the server says this disposal would cost, BEFORE confirming — the
   // s.18(6) working included. Fetched rather than derived: the reduced-credit
   // limb is a statutory calculation and CLAUDE.md keeps those in apps/api.
@@ -124,7 +125,7 @@ export function DisposalTab({ clientId }: { clientId: string }) {
       const q = new URLSearchParams({
         proceeds_paise: String(proceedsPaise ?? 0),
         disposal_date: disposalDate,
-        is_interstate: String(interstate),
+        ...(interstate === null ? {} : { is_interstate: String(interstate) }),
       });
       if (gstRateBps) q.set("gst_rate_bps", gstRateBps);
       if (isSupply) q.set("is_supply", isSupply === "yes" ? "true" : "false");
@@ -178,7 +179,7 @@ export function DisposalTab({ clientId }: { clientId: string }) {
           // omission.
           is_supply:             isSupply === "" ? null : isSupply === "yes",
           gst_rate_bps:          gstRateBps ? Number(gstRateBps) : null,
-          is_interstate:         interstate,
+          is_interstate:         interstate ?? undefined,
           disposal_day_counted:  dayCounted,
         } satisfies Body<"PATCH /api/fixed-assets/{asset_id}/dispose">),
       });
@@ -189,7 +190,7 @@ export function DisposalTab({ clientId }: { clientId: string }) {
         toTheSale: j.data?.depreciation_to_the_sale ?? null,
       });
       setSelected(null); setProceeds(""); setGstRateBps(""); setIsSupply("");
-      setInterstate(false); setPreview(null); await load();
+      setInterstate(null); setPreview(null); await load();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Failed to dispose asset");
     }
@@ -310,12 +311,9 @@ export function DisposalTab({ clientId }: { clientId: string }) {
                 {[["300", "3%"], ["500", "5%"], ["1200", "12%"], ["1800", "18%"], ["2800", "28%"], ["4000", "40%"]].map(([bps, label]) => <option key={bps} value={bps}>{label}</option>)}
               </Select>
             </Field>
-            <Field label="Head" group>
-              <label className="flex items-center gap-2 text-xs text-ps-body h-[38px]">
-                <input type="checkbox" checked={interstate} disabled={!gstRateBps || gstRateBps === "0"}
-                       onChange={e => setInterstate(e.target.checked)} />
-                Inter-state (IGST)
-              </label>
+            <Field label="Where the buyer is">
+              <WhichGst label="Where the buyer is" value={interstate} disabled={!gstRateBps || gstRateBps === "0"} onChange={setInterstate} className="w-full"
+                ask="Not stated" yes="Another State (IGST)" no="The same State (CGST and SGST)" />
             </Field>
           </div>
           <p className="text-2xs text-ps-hint -mt-2">
@@ -377,7 +375,7 @@ export function DisposalTab({ clientId }: { clientId: string }) {
           <div className="flex gap-3">
             <button onClick={() => {
               setSelected(null); setProceeds(""); setGstRateBps("");
-              setIsSupply(""); setInterstate(false); setPreview(null);
+              setIsSupply(""); setInterstate(null); setPreview(null);
             }} className="flex-1 py-2 rounded-lg border border-ps-border text-xs text-ps-label">Cancel</button>
             <Button variant="plain" size="none" onClick={dispose} disabled={disposing} className="flex-1 py-2 rounded-lg bg-state-problem text-white text-xs font-medium hover:bg-state-problem/90 disabled:opacity-50">
               {disposing ? "Processing…" : "Confirm Disposal"}

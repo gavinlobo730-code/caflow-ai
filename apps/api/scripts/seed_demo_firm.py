@@ -1694,6 +1694,8 @@ def _bank_rules(api: Api, c, client_id: str, written: dict) -> None:
             "txn_type": "debit",
             "suggested_account_id": ledger_id,
             "suggested_gst_rate_bps": r.gst_rate_bps,
+            # The demo clients bank at home: their banks are registered in the client's own State.
+            "suggested_is_interstate": False if r.gst_rate_bps else None,
         })
         written["bank_rules"] += 1
 

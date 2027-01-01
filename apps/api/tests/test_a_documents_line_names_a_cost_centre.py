@@ -313,7 +313,7 @@ def test_a_bank_line_puts_its_centre_on_the_ledger_it_is_passed_to_and_not_on_th
 
 def test_each_part_of_a_split_bank_line_names_its_own(db):
     txn = _bank_line(db, account_id=None)
-    parts = [{"account_id": "ACC-RENT", "amount_paise": 59_000, "gst_rate_bps": 1800, "cost_centre_id": WORKS}, {"account_id": "ACC-RENT", "amount_paise": 39_000, "cost_centre_id": SHOP},
+    parts = [{"account_id": "ACC-RENT", "amount_paise": 59_000, "gst_rate_bps": 1800, "gst_is_interstate": False, "cost_centre_id": WORKS}, {"account_id": "ACC-RENT", "amount_paise": 39_000, "cost_centre_id": SHOP},
              {"account_id": db.coa["Purchases"], "amount_paise": 20_000}]
     bss.bank_split_service.replace(db, FIRM, txn["id"], [BankSplitLineIn(**p).model_dump() for p in parts], actor_id="u-int")
     _pass(db, txn)

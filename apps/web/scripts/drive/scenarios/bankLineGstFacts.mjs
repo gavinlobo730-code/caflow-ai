@@ -72,6 +72,9 @@ export const scenarios = [
       assert.ok(options.some((t) => t.startsWith("s.17(5)(b)(i): food and beverages")), options.join(" | "));
       await blocked.selectOption("b_i");
       await dialog.getByText(/takes it out in 4\(B\)\(1\)/).waitFor();
+      // Which GST it is starts on no answer: who the money went to is on no record (POST-A-998).
+      assert.equal(await dialog.getByLabel("Which GST").inputValue(), "", "which GST it is was picked for the person");
+      await dialog.getByLabel("Which GST").selectOption("no");
       const body = await passed(env, dialog);
       assert.deepEqual(body, { gst_rate_bps: 1800, is_interstate: false, gst_credit_blocked_clause: "b_i" });
     },
@@ -83,7 +86,7 @@ export const scenarios = [
       const dialog = await atTheEntry(env, { ...BASE, debit_paise: 0, credit_paise: 11800000, kind: "receipt", category: "Other" });
       await dialog.getByLabel("Output GST on this receipt").selectOption("1800");
       assert.equal(await dialog.getByLabel("Place of supply (for Table 3.2)").count(), 0, "an intra-State receipt was offered Table 3.2");
-      await dialog.getByLabel("IGST (inter-state)").check();
+      await dialog.getByLabel("Which GST").selectOption("yes");
       await dialog.getByLabel("Place of supply (for Table 3.2)").selectOption("29");
       await dialog.getByLabel("Supplied to (for Table 3.2)").selectOption("unregistered");
       assert.equal(await dialog.getByLabel("Credit blocked under section 17(5)").count(), 0, "a receipt was offered blocked credit");

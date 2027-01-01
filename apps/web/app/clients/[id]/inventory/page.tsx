@@ -970,7 +970,7 @@ function AdjustStockModal({
         direction,
         reason,
         reverse_itc: givesBack,
-        ...(givesBack ? { bills: choice.bills ?? undefined, itc_reversal_is_interstate: choice.interstate } : {}),
+        ...(givesBack ? { bills: choice.bills ?? undefined, itc_reversal_is_interstate: choice.interstate ?? undefined } : {}),
         reference_no: referenceNo.trim() || undefined,
         notes: notes.trim() || undefined,
       })) as { success: boolean; error: string | null };

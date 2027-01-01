@@ -619,7 +619,7 @@ def test_a_credit_only_rule_may_carry_a_rate():
     somewhere — but the direction is not restricted any more."""
     r = MatchingRuleIn(client_id=CLIENT, rule_name="R", description_pattern="CASH SALE",
                        txn_type="credit", suggested_account_id="acc-rev",
-                       suggested_gst_rate_bps=1800)
+                       suggested_gst_rate_bps=1800, suggested_is_interstate=False)
     assert r.suggested_gst_rate_bps == 1800
 
 
@@ -662,7 +662,7 @@ def test_patching_a_rate_onto_a_rule_that_already_has_an_account_is_allowed(rule
     """The model sees the patch alone, where 'rate, no account' looks invalid.
     Only the merged rule can answer — and here it is fine."""
     db, router = rules_db
-    router.update_rule("r1", MatchingRuleUpdateIn(suggested_gst_rate_bps=1800),
+    router.update_rule("r1", MatchingRuleUpdateIn(suggested_gst_rate_bps=1800, suggested_is_interstate=False),
                        current_user=PARTNER)
     assert db.store["bank_matching_rules"][0]["suggested_gst_rate_bps"] == 1800
 
@@ -671,7 +671,7 @@ def test_patching_a_rate_onto_a_rule_with_no_account_is_refused(rules_db):
     db, router = rules_db
     db.store["bank_matching_rules"][0]["suggested_account_id"] = None
     with pytest.raises(HTTPException) as ei:
-        router.update_rule("r1", MatchingRuleUpdateIn(suggested_gst_rate_bps=1800),
+        router.update_rule("r1", MatchingRuleUpdateIn(suggested_gst_rate_bps=1800, suggested_is_interstate=False),
                            current_user=PARTNER)
     assert ei.value.status_code == 422
 

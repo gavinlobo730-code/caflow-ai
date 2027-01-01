@@ -2353,7 +2353,9 @@ export type StockCountLine = {
   direction: "increase" | "decrease" | null;
   reason: string | null;
   reverse_itc: boolean | null;
-  itc_reversal_is_interstate: boolean;
+  /** null: nobody has said where the units on no bill were bought (POST-A-998). */
+  itc_reversal_is_interstate: boolean | null;
+  asks_where_bought: boolean;
   /** What posting this line gives back, from the bills its oldest units came on (POST-B-223). */
   credit_to_give_back: { total_paise: number; said: string[] } | null;
   will_post: boolean;

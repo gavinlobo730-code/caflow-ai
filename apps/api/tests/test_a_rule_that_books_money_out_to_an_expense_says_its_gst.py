@@ -74,7 +74,9 @@ def test_a_rule_booking_money_out_to_an_expense_is_saved_only_with_its_gst_answe
     assert refused.status_code == 422
     assert db.store["bank_matching_rules"] == []
     assert _create(suggested_account_id=RENT, suggested_gst_rate_bps=0).status_code == 200       # "carries none" is an answer
-    assert _create(suggested_account_id=RENT, suggested_gst_rate_bps=1800).status_code == 200
+    assert _create(suggested_account_id=RENT, suggested_gst_rate_bps=1800, suggested_is_interstate=False).status_code == 200
+    unsaid = _create(suggested_account_id=RENT, suggested_gst_rate_bps=1800)                    # a rate and no word of which GST it is (POST-A-998)
+    assert unsaid.status_code == 422 and "Say which GST this is" in unsaid.text
 
 
 def test_a_credit_only_rule_and_a_rule_to_another_kind_of_ledger_are_not_asked(db):

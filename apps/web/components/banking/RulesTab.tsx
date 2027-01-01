@@ -30,6 +30,7 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates/format";
+import { WhichGst } from "@/components/gst/WhichGst";
 
 interface BankRule {
   id: string;
@@ -81,7 +82,7 @@ const BLANK_RULE = {
   description_patterns: "",
   suggested_category: "", suggested_account_id: "", suggested_narration: "",
   // "" = the rule says nothing about GST. "0" = it says the charge carries none.
-  suggested_gst_rate_bps: "", suggested_is_interstate: false,
+  suggested_gst_rate_bps: "", suggested_is_interstate: null as boolean | null,
   // Off by default: every rule that exists today flags nothing, and a default
   // of true would fill the worklist on the day this shipped.
   flags_tds_decision: false,
@@ -138,7 +139,7 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
       suggested_account_id: r.suggested_account_id ?? "",
       suggested_narration: r.suggested_narration ?? "",
       suggested_gst_rate_bps: r.suggested_gst_rate_bps == null ? "" : String(r.suggested_gst_rate_bps),
-      suggested_is_interstate: !!r.suggested_is_interstate,
+      suggested_is_interstate: r.suggested_gst_rate_bps ? !!r.suggested_is_interstate : null,
       flags_tds_decision: !!r.flags_tds_decision,
     });
     setFormError(null);
@@ -170,7 +171,7 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
       suggested_narration: form.suggested_narration.trim() || null,
       // Explicit null so clearing a wrongly-stamped rate actually sticks.
       suggested_gst_rate_bps: form.suggested_gst_rate_bps === "" ? null : Number(form.suggested_gst_rate_bps),
-      suggested_is_interstate: form.suggested_is_interstate,
+      suggested_is_interstate: form.suggested_is_interstate ?? undefined,
       flags_tds_decision: form.flags_tds_decision,
     };
     if (!payload.rule_name) { setFormError("Give the rule a name."); return; }
@@ -410,14 +411,9 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
             </div>
             {form.suggested_gst_rate_bps !== "" && form.suggested_gst_rate_bps !== "0" && (
               <div>
-                <label className="block text-xs font-medium text-ps-label mb-1">Place of supply</label>
-                <label className="flex items-start gap-2 pt-1.5">
-                  <input type="checkbox" checked={form.suggested_is_interstate}
-                    onChange={(e) => setForm((f) => ({ ...f, suggested_is_interstate: e.target.checked }))}
-                    className="mt-0.5 h-3.5 w-3.5 rounded border-ps-disabled" />
-                  <span className="text-xs text-ps-label">Inter-state (IGST)</span>
-                </label>
-                <p className="text-3xs text-ps-hint mt-1">Tick when this bank is registered outside the client&apos;s state (IGST Act s.12(12)).</p>
+                <label className="block text-xs font-medium text-ps-label mb-1">Which GST</label>
+                <WhichGst value={form.suggested_is_interstate} onChange={(v) => setForm((f) => ({ ...f, suggested_is_interstate: v }))} className="w-full" />
+                <p className="text-3xs text-ps-hint mt-1">A bank&apos;s charges are IGST when the bank is registered outside the client&apos;s State (IGST Act s.12(12)).</p>
               </div>
             )}
           </div>

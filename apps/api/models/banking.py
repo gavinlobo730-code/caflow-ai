@@ -242,10 +242,15 @@ class BankSplitLineIn(NamesACostCentre):
     # The GST inside THIS part, whose amount includes it (POST-B-230, migration 875). The rules are a whole line's: None = nobody said,
     # 0 = it carries none; the clause and the Table 3.2 facts are refused in words where they do not fit (`bank_charge_gst.facts_refusal`).
     gst_rate_bps: Optional[int] = None
-    gst_is_interstate: bool = False
+    gst_is_interstate: Optional[bool] = None
     gst_credit_blocked_clause: Optional[str] = Field(default=None, max_length=8)
     gst_place_of_supply: Optional[str] = Field(default=None, max_length=4)
     gst_recipient_class: Optional[str] = Field(default=None, max_length=20)
+
+    @model_validator(mode="after")
+    def says_which_gst(self):
+        self.gst_is_interstate = _which_gst(self.gst_rate_bps, self.gst_is_interstate)
+        return self
 
     @field_validator("gst_rate_bps")
     @classmethod
@@ -488,7 +493,7 @@ class MatchingRuleIn(BaseModel):
     # Migration 254 — the GST treatment of a charge from this bank. Constant per
     # bank, not derivable from the statement, so it is stated once here.
     suggested_gst_rate_bps: Optional[int] = None
-    suggested_is_interstate: bool = False
+    suggested_is_interstate: Optional[bool] = None
     # BANK-11 step 3, migration 404 — WHO the money went to. A LABEL on the
     # transaction and never a journal leg, which is what makes it safe for a
     # TRUSTED rule to apply unattended. A TDS treatment and a general split leg
@@ -518,6 +523,11 @@ class MatchingRuleIn(BaseModel):
     @classmethod
     def known_category(cls, v: Optional[str]) -> Optional[str]:
         return _validate_category(v)
+
+    @model_validator(mode="after")
+    def says_which_gst(self):
+        self.suggested_is_interstate = _which_gst(self.suggested_gst_rate_bps, self.suggested_is_interstate)
+        return self
 
     @field_validator("suggested_gst_rate_bps")
     @classmethod
@@ -610,6 +620,12 @@ class MatchingRuleUpdateIn(BaseModel):
     def known_category(cls, v: Optional[str]) -> Optional[str]:
         return _validate_category(v)
 
+    @model_validator(mode="after")
+    def a_new_rate_says_which_gst(self):
+        """A rate this edit sets comes with its heads: the ones stored were said of the rate before it, or were never said at all."""
+        _which_gst(self.suggested_gst_rate_bps, self.suggested_is_interstate)
+        return self
+
     @field_validator("suggested_gst_rate_bps")
     @classmethod
     def known_gst_rate(cls, v: Optional[int]) -> Optional[int]:
@@ -676,6 +692,17 @@ def _validate_txn_type(v: str) -> str:
     if value not in _RULE_TXN_TYPES:
         raise ValueError("txn_type must be one of: debit, credit, any.")
     return value
+
+
+#: Nothing on a bank statement says which State the other party is in (IGST Act sections 7 and 8), so a rate is taken only with its heads (POST-A-998).
+WHICH_GST = "Say which GST this is: IGST where the other party is in another State, CGST and SGST where it is in the same one."
+
+
+def _which_gst(rate_bps: Optional[int], is_interstate: Optional[bool]) -> bool:
+    """The heads a stated rate goes to. A line with no tax has none, and nothing is asked of it."""
+    if rate_bps and is_interstate is None:
+        raise ValueError(WHICH_GST)
+    return bool(is_interstate)
 
 
 def _validate_gst_rate_bps(v: Optional[int]) -> Optional[int]:
@@ -806,7 +833,12 @@ class EntriesPassReadyIn(BaseModel):
     # from the list, or 0 for "carries none". Absent, those lines are not posted and come back in `gst_unanswered`. Ignored
     # by a trusted-rule sweep, whose lines carry the rule's own treatment.
     gst_rate_bps: Optional[int] = None
-    is_interstate: bool = False
+    is_interstate: Optional[bool] = None
+
+    @model_validator(mode="after")
+    def says_which_gst(self):
+        self.is_interstate = _which_gst(self.gst_rate_bps, self.is_interstate)
+        return self
 
     @field_validator("gst_rate_bps")
     @classmethod
@@ -820,12 +852,17 @@ class PassEntryIn(BaseModel):
     the DRAFT on the row. A coding the CA chooses themselves is saved on the
     row first, which redrafts it."""
     gst_rate_bps: Optional[int] = None
-    is_interstate: bool = False
+    is_interstate: Optional[bool] = None
     # The s.17(5) clause and the Table 3.2 place and recipient, as the draft holds them (POST-A-615): the line's GST treatment, which is
     # what this door takes from the person passing one line.
     gst_credit_blocked_clause: Optional[str] = Field(default=None, max_length=8)
     gst_place_of_supply: Optional[str] = Field(default=None, max_length=4)
     gst_recipient_class: Optional[str] = Field(default=None, max_length=20)
+
+    @model_validator(mode="after")
+    def says_which_gst(self):
+        self.is_interstate = _which_gst(self.gst_rate_bps, self.is_interstate)
+        return self
 
     @field_validator("gst_rate_bps")
     @classmethod

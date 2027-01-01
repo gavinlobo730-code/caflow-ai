@@ -121,7 +121,7 @@ def test_a_single_pass_carries_the_blocked_clause_and_the_table_3_2_facts(db, po
     through the one-line pass, the route the bank screen uses; a blank box is no fact."""
     _line(db, "t1", "NEFT CHARGES", account_id=CHARGES, category="Expense")
     r = client.post("/api/banking/transactions/t1/pass", headers=_h("executive"),
-                    json={"gst_rate_bps": 1800, "gst_credit_blocked_clause": "b_i",
+                    json={"gst_rate_bps": 1800, "is_interstate": False, "gst_credit_blocked_clause": "b_i",
                           "gst_place_of_supply": " ", "gst_recipient_class": ""})
     assert r.status_code == 200, r.text
     assert poster.calls[0]["gst_facts"] == {"blocked_clause": "b_i", "place_of_supply": None,
@@ -162,7 +162,7 @@ def test_creating_or_editing_a_rule_marks_open_lines_stale_but_trusting_does_not
     r = client.post("/api/banking/rules", headers=_h("executive"),
                     json={"client_id": CLIENT, "rule_name": "Charges",
                           "description_pattern": "CHARGES", "suggested_account_id": CHARGES,
-                          "suggested_gst_rate_bps": 1800})                      # it books money out to an expense: it says its GST
+                          "suggested_gst_rate_bps": 1800, "suggested_is_interstate": False})                      # it books money out to an expense: it says its GST
     assert r.status_code == 200, r.text
     assert _row(db, "t1")["drafted_at"] is None
 

@@ -51,7 +51,7 @@ class WriteOffCreditIn(BaseModel):
     client_id: str
     quantity: float
     bills: Optional[list[UnitsOnBill]] = Field(default=None, max_length=100)
-    itc_reversal_is_interstate: bool = False
+    itc_reversal_is_interstate: Optional[bool] = None
 
     @field_validator("quantity")
     @classmethod
@@ -89,10 +89,10 @@ class StockAdjustmentIn(BaseModel):
     # theirs, head by head. Left out, the oldest units on hand are taken.
     bills: Optional[list[UnitsOnBill]] = Field(default=None, max_length=100)
     # For the units that came on NO bill recorded here, whose amount is worked
-    # at the item's own rate: were they bought from another State? Defaults to
-    # intra-state, the ordinary case for stock a client holds. The register row
-    # records which way it went.
-    itc_reversal_is_interstate: bool = False
+    # at the item's own rate: were they bought from another State? None is
+    # "not said", and where there are such units the write-off is refused until
+    # it is (POST-A-998). The register row records which way it went.
+    itc_reversal_is_interstate: Optional[bool] = None
     reference_no: Optional[str] = None
     notes: Optional[str] = None
 

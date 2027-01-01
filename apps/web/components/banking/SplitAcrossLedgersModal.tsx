@@ -48,6 +48,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { LineCostCentre, type CentresRead } from "@/components/journal/LineCostCentre";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { WhichGst } from "@/components/gst/WhichGst";
 
 interface SplitsResponse {
   splits?: BankSplitPart[];
@@ -270,15 +271,11 @@ export function SplitAcrossLedgersModal({
                       {GST_RATE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </Select>
                     {carriesGst(l) && (
-                      <label className="flex items-center gap-1.5 text-2xs text-ps-label">
-                        <input type="checkbox" checked={l.gst?.interstate ?? false} disabled={!editable || saving}
-                          onChange={(e) => update(l.key, { gst: { ...(l.gst ?? NO_PART_GST), interstate: e.target.checked } })}
-                          className="h-3.5 w-3.5 rounded border-ps-disabled" />
-                        IGST (inter-state)
-                      </label>
+                      <WhichGst label={`Which GST is inside line ${i + 1}`} value={l.gst?.interstate ?? null} disabled={!editable || saving} className="pl-1.5 py-1 text-2xs w-auto"
+                        onChange={(interstate) => update(l.key, { gst: { ...(l.gst ?? NO_PART_GST), interstate } })} />
                     )}
                     {carriesGst(l) && l.gst && (
-                      <BankLineGstFacts isReceipt={isCredit} interstate={l.gst.interstate} disabled={!editable || saving} value={l.gst}
+                      <BankLineGstFacts isReceipt={isCredit} interstate={l.gst.interstate === true} disabled={!editable || saving} value={l.gst}
                         onChange={(facts) => update(l.key, { gst: { ...(l.gst ?? NO_PART_GST), ...facts } })} />
                     )}
                   </div>

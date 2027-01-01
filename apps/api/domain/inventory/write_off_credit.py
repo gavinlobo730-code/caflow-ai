@@ -56,6 +56,8 @@ class WriteOffCredit:
     rate_value_paise: int = 0
     rate_bps: int = 0
     rate_heads: dict[str, int] = field(default_factory=lambda: dict.fromkeys(HEADS, 0))
+    #: Tax worked at the rate whose heads nobody has said: whether the units on no bill were bought from another State (POST-A-998). It is in no head and not in the total.
+    unsaid_paise: int = 0
 
     @property
     def heads(self) -> dict[str, int]:
@@ -151,8 +153,9 @@ def problem_with(named: Mapping[str, Decimal], bills: Mapping[str, ItemOnBill], 
     return None
 
 
-def worked(named: Mapping[str, Decimal], bills: Mapping[str, ItemOnBill], *, quantity: Decimal, value_paise: int, rate_bps: int, is_interstate: bool) -> WriteOffCredit:
-    """The credit to give back: each bill's own for its units, and the item's rate on the value of the rest."""
+def worked(named: Mapping[str, Decimal], bills: Mapping[str, ItemOnBill], *, quantity: Decimal, value_paise: int, rate_bps: int, is_interstate: Optional[bool]) -> WriteOffCredit:
+    """The credit to give back: each bill's own for its units, and the item's rate on the value of the rest. Which heads the rest is in turns on where it was bought; None is
+    nobody has said, and it is then in none."""
     out = WriteOffCredit(rate_bps=rate_bps)
     for bill_id, units in named.items():
         out.portions.append((bills[bill_id], units, bills[bill_id].share(units)))
@@ -160,18 +163,27 @@ def worked(named: Mapping[str, Decimal], bills: Mapping[str, ItemOnBill], *, qua
     if out.rate_quantity > 0 and quantity > 0:
         out.rate_value_paise = _round(Decimal(value_paise) * out.rate_quantity / quantity)
         tax = _round(Decimal(out.rate_value_paise) * rate_bps / 10_000)
+        if is_interstate is None:
+            out.unsaid_paise = tax
+            return out
         half = tax // 2
         # An odd paisa goes to central tax, so the two heads add back to the entry.
         out.rate_heads.update({"igst_paise": tax} if is_interstate else {"cgst_paise": tax - half, "sgst_paise": half})
     return out
 
 
-def said(credit: WriteOffCredit, *, is_interstate: bool) -> list[str]:
+#: What a write-off is asked where some of its units are on no bill recorded here.
+ASK_WHERE_BOUGHT = ("Say whether the units on no bill were bought from another State: the credit on them goes back as IGST if they were, and as CGST and SGST if they were not.")
+
+
+def said(credit: WriteOffCredit, *, is_interstate: Optional[bool]) -> list[str]:
     """How the figure was reached: the register row's note, and what the screen shows."""
     out = []
     if credit.portions:
         out.append("The credit taken on " + ", ".join(f"bill {b.bill_no} ({units_text(q)} units)" for b, q, _h in credit.portions) + ", as those bills charged it.")
-    if credit.rate_quantity > 0:
+    if credit.unsaid_paise:
+        out.append(f"{units_text(credit.rate_quantity)} units {NO_BILL_WORDS}. {ASK_WHERE_BOUGHT}")
+    elif credit.rate_quantity > 0:
         out.append(f"{units_text(credit.rate_quantity)} units {NO_BILL_WORDS}. Their amount is APPROXIMATED at the item's own rate of {percent_text(credit.rate_bps)}, not from the purchase invoices; split as "
                    f"{'IGST' if is_interstate else 'CGST + SGST'}. Verify both against the original purchases for a high-value write-off.")
     return out

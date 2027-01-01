@@ -22,7 +22,7 @@ class CreditRefused(ValueError):
 
 
 def credit_to_give_back(db, *, firm_id: str, client_id: str, service_catalogue_id: str, quantity: Decimal, policy=None, named: Optional[Mapping[str, Decimal]] = None,
-                        is_interstate: bool = False) -> dict:
+                        is_interstate: Optional[bool] = None) -> dict:
     """{credit, said, bills, on_hand, named}: the credit on `quantity` units of this item, from the bills named, or from the oldest units on hand where nobody has named any."""
     found = (privileged_for(db).table("service_catalogue").select("id, gst_rate_bps").eq("id", service_catalogue_id).eq("firm_id", firm_id).eq("client_id", client_id)
              .limit(1).execute()).data
@@ -59,7 +59,7 @@ def for_the_screen(answer: dict) -> dict:
     return {
         "bills": [{"bill_id": b.bill_id, "bill_no": b.bill_no, "bill_date": b.bill_date, "on_hand": _text(answer["on_hand"].get(b.bill_id)), "quantity": _text(answer["named"].get(b.bill_id)),
                    "credit_paise": shares.get(b.bill_id, 0)} for b in [*here, *others]],
-        "at_a_rate": None if credit.rate_quantity <= 0 else {"quantity": _text(credit.rate_quantity), "credit_paise": sum(credit.rate_heads.values())},
+        "at_a_rate": None if credit.rate_quantity <= 0 else {"quantity": _text(credit.rate_quantity), "credit_paise": sum(credit.rate_heads.values()), "unsaid_paise": credit.unsaid_paise},
         **credit.heads, "total_paise": credit.total_paise, "said": answer["said"],
     }
 

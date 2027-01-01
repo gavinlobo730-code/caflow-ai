@@ -53,6 +53,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { Input, Select } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates/format";
+import { WhichGst } from "@/components/gst/WhichGst";
 
 // ── the row, as the server sends it ─────────────────────────────────────────
 
@@ -175,6 +176,9 @@ const heldLabel = (l: HeldLine) => `${l.category ?? "Other"}, money ${l.money_in
 /** The ids per request of a pass that names them: a request's address has a length. */
 const IDS_PER_REQUEST = 100;
 
+/** A kind is answered once its rate is, and where there is tax which GST it is (POST-A-998). */
+const isAnswered = (c: { rate: string; interstate: boolean | null } | undefined): boolean => !!c && c.rate !== "" && (c.rate === "0" || c.interstate !== null);
+
 export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: {
   clientId: string;
   accounts: Account[];
@@ -231,7 +235,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
   // input credit on the two that are not supplies. "No GST" (0) is an answer; no choice is preselected; a kind left unanswered
   // stays held.
   const [gstAsk, setGstAsk] = useState<HeldLine[] | null>(null);
-  const [gstChoices, setGstChoices] = useState<Record<string, { rate: string; interstate: boolean }>>({});
+  const [gstChoices, setGstChoices] = useState<Record<string, { rate: string; interstate: boolean | null }>>({});
   // One action at a time: every button that starts work waits for whichever
   // is already running. Guarding each on its own flag alone let two fire at
   // once, and the second could act on what the first was still changing.
@@ -483,7 +487,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
   /** Pass the kinds the person has answered, each with its own answer; the kinds left alone stay held and stay in the dialog. */
   async function passWithGstAnswers() {
     if (!gstAsk || busyRef.current) return;
-    const answered = [...new Set(gstAsk.map(heldKey))].filter((k) => (gstChoices[k]?.rate ?? "") !== "");
+    const answered = [...new Set(gstAsk.map(heldKey))].filter((k) => isAnswered(gstChoices[k]));
     if (!answered.length) return;
     busyRef.current = true;
     let passed = 0, failed = 0, withGst = 0;
@@ -494,7 +498,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
         for (let at = 0; at < ids.length; at += IDS_PER_REQUEST) {
           const batch = ids.slice(at, at + IDS_PER_REQUEST);
           const n = await passLoop({ transaction_ids: batch, label: "Passing with the GST you stated", total: batch.length,
-                                     gst: { rate, interstate: rate > 0 && gstChoices[k].interstate } });
+                                     gst: { rate, interstate: rate > 0 && gstChoices[k].interstate === true } });
           passed += n.passed; failed += n.failed; withGst += n.withGst;
         }
       }
@@ -1018,7 +1022,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
       {gstAsk && (() => {
         const groups = [...new Map(gstAsk.map((l) => [heldKey(l), l])).values()];
         const count = (k: string) => gstAsk.filter((l) => heldKey(l) === k).length;
-        const anyAnswered = groups.some((g) => (gstChoices[heldKey(g)]?.rate ?? "") !== "");
+        const anyAnswered = groups.some((g) => isAnswered(gstChoices[heldKey(g)]));
         return (
           <Modal title={`GST on ${gstAsk.length} line${gstAsk.length === 1 ? "" : "s"}`} maxWidthClass="max-w-lg"
                  onClose={() => { if (!busyRef.current) setGstAsk(null); }}>
@@ -1030,7 +1034,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
             <div className="space-y-3">
               {groups.map((g) => {
                 const k = heldKey(g);
-                const choice = gstChoices[k] ?? { rate: "", interstate: false };
+                const choice = gstChoices[k] ?? { rate: "", interstate: null };
                 return (
                   <div key={k} className="border border-ps-border rounded-lg px-3 py-2 space-y-1.5">
                     <p className="text-xs font-medium text-ps-ink">{heldLabel(g)} <span className="text-ps-hint font-normal">· {count(k)} line{count(k) === 1 ? "" : "s"}</span></p>
@@ -1042,12 +1046,8 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
                         {GST_RATE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                       </Select>
                       {choice.rate !== "" && choice.rate !== "0" && (
-                        <label className="flex items-center gap-1.5 text-xs text-ps-label">
-                          <input type="checkbox" checked={choice.interstate}
-                            onChange={(e) => setGstChoices((c) => ({ ...c, [k]: { ...choice, interstate: e.target.checked } }))}
-                            className="h-3.5 w-3.5 rounded border-ps-disabled" />
-                          IGST (inter-state)
-                        </label>
+                        <WhichGst label={`Which GST is inside the ${heldLabel(g)} lines`} value={choice.interstate}
+                          onChange={(interstate) => setGstChoices((c) => ({ ...c, [k]: { ...choice, interstate } }))} />
                       )}
                     </div>
                   </div>

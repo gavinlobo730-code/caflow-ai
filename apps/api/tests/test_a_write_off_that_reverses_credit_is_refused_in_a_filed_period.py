@@ -35,7 +35,7 @@ def _file_gstr3b_for_april(db):
 def _adjust(date, reverse_itc):
     return inv.adjust_stock("PROD-1", StockAdjustmentIn(
         client_id="CLI", adjustment_date=date, quantity=3, direction="decrease",
-        reason="destroyed", reverse_itc=reverse_itc), CALLER)
+        reason="destroyed", reverse_itc=reverse_itc, itc_reversal_is_interstate=False), CALLER)
 
 
 def test_a_reversing_write_off_dated_inside_a_filed_period_is_refused(monkeypatch):
