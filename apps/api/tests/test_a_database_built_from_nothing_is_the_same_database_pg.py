@@ -10,7 +10,6 @@ WHAT THIS HOLDS
     rules on stored files. The database the migrations build gives the same answer to the same query. A difference is allowed only
 
       * on a table or function a LATER migration names (`applied_through` in the fixture says how far production had got);
-      * where migration 999 itself gives production something (`shape.GIVEN_BY_999`), until the fixture is taken again after it has run there;
       * for what Supabase makes for itself (`shape.SUPABASES_OWN`).
 
 WHAT IT CANNOT SEE
@@ -49,13 +48,17 @@ def test_the_fixture_is_a_whole_answer():
     assert all(len(line.split("|")) == len(shape.FUNCTION_PARTS) for line in PRODUCTION["functions"].values())
 
 
-def test_the_list_of_what_999_gives_is_emptied_once_the_fixture_is_taken_after_it():
-    assert PRODUCTION["applied_through"] < 999 or not shape.GIVEN_BY_999, "production has run 999: empty GIVEN_BY_999 and take without_truncate out"
-
-
 def test_the_query_only_reads():
     words = set(re.findall(r"[A-Za-z_]+", re.sub(r"'[^']*'", "", shape.SHAPE_SQL).upper()))
     assert not words & {"INSERT", "UPDATE", "DELETE", "CREATE", "ALTER", "DROP", "GRANT", "REVOKE", "TRUNCATE", "CALL", "DO", "COPY", "LOCK"}
+
+
+def test_what_is_put_in_order_as_text_says_by_which_alphabet():
+    """A name column sorts by its bytes everywhere. Text sorts as the database was made to, and CI's server and production's were not made alike: one table with an index
+    named by another rule than the rest was a difference on 1-1-2027 that was none."""
+    ordered = re.findall(r"ORDER BY [^()]*?::text(?! COLLATE)", shape.SHAPE_SQL)
+    assert not ordered, f"say COLLATE \"C\": {ordered}"
+    assert 'regclass::text COLLATE "C"' in shape.SHAPE_SQL
 
 
 def test_every_part_of_a_line_is_compared_and_named():
@@ -92,12 +95,6 @@ def test_a_database_built_from_nothing_is_productions(built):
     assert not left, ("a database built from the migrations is not production's, and no later migration explains it. Either production was changed by hand "
                       "(write the migration that makes it so everywhere) or a migration did not do there what its file says:\n  "
                       + "\n  ".join(" · ".join(d) for d in left))
-
-
-@pg
-def test_what_999_gives_is_really_missing_from_production(built):
-    differ = set(shape.differences(shape.without_truncate(PRODUCTION), built))
-    assert not shape.GIVEN_BY_999 - differ, f"on the list and no different: take it off {sorted(shape.GIVEN_BY_999 - differ)}"
 
 
 def _database(name: str, *, template: str | None = None) -> str:
