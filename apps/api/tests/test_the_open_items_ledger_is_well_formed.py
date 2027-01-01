@@ -60,7 +60,7 @@ BORN_A_IN_B = {"pre-demo-B-ours.md": ("PRE-A",),
                "pre-demo-A-mine.md": ("PRE-B", "PRE-C"), "post-demo-A-mine.md": ("POST-B", "POST-C")}
 
 #: The owner's two set-aside groups (30-11-2026): money and marketing and website. They hold a line of ANY letter and phase, with its id unchanged, and are not counted as open.
-LATER_FILES = ("money-later.md", "marketing-website-later.md", "lawyer-later.md")
+LATER_FILES = ("money-later.md", "marketing-website-later.md", "lawyer-later.md", "insta-ideas.md")
 
 #: The owner's documents group (14-12-2026): every item that waits on a document or a file the owner sends. Any letter and phase, ids unchanged,
 #: and counted in the open numbers as its own column.

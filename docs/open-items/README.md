@@ -51,12 +51,13 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [post-demo-A-mine.md](post-demo-A-mine.md) | 0 | after the demo: Claude can do alone, with no one's help |
 | [post-demo-B-ours.md](post-demo-B-ours.md) | 36 | after the demo: owner decides first, or supplies something, or a live session, then Claude builds; includes Claude's own builds that wait on the owner |
 | [post-demo-C-yours.md](post-demo-C-yours.md) | 29 | after the demo: only the owner or outsiders can do |
-| [new-findings.md](new-findings.md) | 23 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
+| [new-findings.md](new-findings.md) | 28 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
 | [documents-to-receive.md](documents-to-receive.md) | 25 | documents and files the owner sends: every item that waits on a text, a form, a file format or a real file the owner fetches or supplies; counted in the open numbers as its own column |
 | [needs-a-login.md](needs-a-login.md) | 15 | official logins: every item that needs somebody signed in to a government portal (a deductor, an employer, a GST-registered business, a company or a taxpayer); nobody is asked until a login exists; counted in the open numbers as its own column |
 | [money-later.md](money-later.md) | 24 | SET ASIDE: every item that is a spend, for later, when the owner says; NOT counted in the open numbers |
 | [marketing-website-later.md](marketing-website-later.md) | 19 | SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers |
 | [lawyer-later.md](lawyer-later.md) | 20 | SET ASIDE: every item that waits on a lawyer's reading or drafting, for later, when the owner engages one; NOT counted in the open numbers |
+| [insta-ideas.md](insta-ideas.md) | 4 | SET ASIDE: ideas from Instagram for the future that have no line elsewhere, and a table answering every tip so far; NOT counted in the open numbers |
 | [post-demo-parked.md](post-demo-parked.md) | 0 | retired on 18 November 2026: every item that was parked is now an ordinary item in its own letter file |
 | [decisions-and-strategy.md](decisions-and-strategy.md) | — | the 15 owner decisions with the items each gates, what was parked until after the demo (now ordinary items), the 30 Sep strategy and staged roadmap |
 | [checked-closed.md](checked-closed.md) | — | what the sweep tested and found already done, answered or moot, with evidence, so nobody reopens it |
@@ -64,28 +65,29 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [progress.md](progress.md) | — | the day by day numbers: the backlog open and closed, the new findings found and fixed (IST days) |
 | [coming-soon.md](coming-soon.md) | — | the register of every statement a person is shown that something is planned, coming or not switched on: where, its exact words, what gates it, who acts and the ledger id |
 
-**THE BACKLOG: 74 open items** (17 before the demo, 57 after); 1 after-demo items are `high` priority; 1 are UNSURE. Nothing is parked. The owner's three groups, kept apart and shown below, are for later and are not in these active numbers.
+**THE BACKLOG: 74 open items** (17 before the demo, 57 after); 1 after-demo items are `high` priority; 1 are UNSURE. Nothing is parked. The owner's four groups, kept apart and shown below, are for later and are not in these active numbers.
 
-**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 0 of the 137 open items** (0 in the backlog, 0 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 0 can be started today and 0 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 137 need the owner**: 25 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 15 need somebody signed in to a government portal (all in [needs-a-login.md](needs-a-login.md), and nobody is asked until a login exists), 56 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 37 only the owner or someone outside this container can do.
+**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 5 of the 142 open items** (0 in the backlog, 5 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 5 can be started today and 0 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 137 need the owner**: 25 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 15 need somebody signed in to a government portal (all in [needs-a-login.md](needs-a-login.md), and nobody is asked until a login exists), 56 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 37 only the owner or someone outside this container can do.
 
 | open items | Claude alone | Claude's own, waiting on the owner | documents and files the owner sends | an official login | the owner decides first | only the owner | all |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | backlog | 0 | 39 | 0 | 0 | 4 | 31 | 74 |
-| new findings | 0 | 17 | 0 | 0 | 0 | 6 | 23 |
+| new findings | 5 | 17 | 0 | 0 | 0 | 6 | 28 |
 | documents group | 0 | 0 | 25 | 0 | 0 | 0 | 25 |
 | official logins | 0 | 0 | 0 | 15 | 0 | 0 | 15 |
-| **all** | 0 | 56 | 25 | 15 | 4 | 37 | 137 |
+| **all** | 5 | 56 | 25 | 15 | 4 | 37 | 142 |
 
 | set aside by the owner, for later, when he says | items |
 |---|---:|
 | Money | 24 |
 | Marketing and website | 19 |
 | With a lawyer | 20 |
-| **all three groups** | 63 |
+| Ideas from Instagram | 4 |
+| **all four groups** | 67 |
 
-**All together the ledger holds 200 items**: 137 active (the table above) and 63 set aside in the three groups.
+**All together the ledger holds 209 items**: 142 active (the table above) and 67 set aside in the four groups.
 
-**NEW FINDINGS: 23 open** (4 before the demo, 19 after; 1 `high` priority; 0 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
+**NEW FINDINGS: 28 open** (4 before the demo, 24 after; 1 `high` priority; 0 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
 
 **BEFORE THE DEMO (the list to start from).** 22 open items are before the demo (17 of the backlog, 4 of the new findings, 1 in the documents and login groups; the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). Of these, **0 Claude can do alone**, 16 are Claude's own builds waiting on the owner for a reading or a working session, 0 wait on a document the owner sends, 1 need an official login, 0 need the owner to decide first and 5 only the owner or someone outside this container can do. To list them: every line of the three `pre-demo-` files, and `grep -n "· before demo" docs/open-items/post-demo-*.md docs/open-items/new-findings.md docs/open-items/documents-to-receive.md docs/open-items/needs-a-login.md`.
 
@@ -106,13 +108,14 @@ Pre-demo items by suggested order. The first is the date; Render and Supabase da
 39. **PRE-A-002** (Claude) — Fix whatever the rehearsals and walks turn up
 40. **PRE-C-005** (you) — Wake the API two minutes before the demo; keep a tab open
 
-## Three groups set aside until the owner says: money, marketing and website, and a lawyer's
+## Four groups set aside until the owner says: money, marketing and website, a lawyer's, and ideas from Instagram
 
-On 30 November 2026 the owner asked for two groups to be kept apart from the platform's open numbers, each taken up only when he says, and on 8 December 2026 a third.
+On 30 November 2026 the owner asked for two groups to be kept apart from the platform's open numbers, each taken up only when he says, on 8 December 2026 a third, and on 1 January 2027 a fourth.
 
 - **Money** (`money-later.md`): every item that is a spend: a paid service or plan, a fee, a subscription, a test or a licence. His own list of money decisions, each with a recommendation and all marked 'later', is section 2 of `owner-list.md`. Money that only touches a larger feature (a store fee inside the phone app, a paid scanner inside the upload policy) stays with that feature and is named on its line.
 - **Marketing and website** (`marketing-website-later.md`): everything about the public site, its claims, pricing and positioning. The things the law requires are NOT in it: the data-principal rights process is built under the owner's rule of 30 November 2026, and the privacy notice, the terms and the consent path wait on a lawyer, in the third group (8-12-2026).
 - **With a lawyer** (`lawyer-later.md`, 8-12-2026): every item that waits on a lawyer's reading or drafting: the privacy notice and terms, the lawful basis and consent path, the processor agreement, the record of accepting the terms, the breach procedure, keeping security logs in India, payroll feeding an employee's own return, tagging records with consent and retention, removing a deleted document for good, the consent records among the extra features, the two standing questions to counsel, and engaging the lawyer itself (a money decision). What needs no lawyer stays active: the data-principal rights process, the whole-firm export, the published retention position and the Rule 15 watch.
+- **Ideas from Instagram** (`insta-ideas.md`, 1-1-2027): what the owner sends from videos. A tip for the future with no line elsewhere is an item there, and a table answers every tip so far, so the same one is not worked out twice.
 
 Each group holds lines of any letter, with their ids unchanged. Nothing in them is worked or asked about until the owner says; they are counted on their own, in the table of the count block, and not in the active numbers. To bring an item back, move its line to the file of its letter in the same commit and run `python3 scripts/open_items_counts.py`. When an item is about both money and the website (the pricing page), it sits in marketing and website.
 
