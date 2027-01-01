@@ -717,8 +717,8 @@ already listed under area 1).
 |---|---|---|
 | The day interest starts on a rule 37 reversal made from 1 October 2022 (two figures are shown, neither is chosen) | Rule 37 as substituted states no day; the sentence quotes the old sub-rule (3) and cites a Delhi High Court judgment and a GST Council agenda that were read on 15-12-2026 and are not stored | Notification 19/2022-Central Tax (or rule 37 as it stood before), *Om Shankar Metal* (Delhi HC, 09-10-2026), the 47th meeting's agenda |
 | Interest on a rule 37A credit not reversed, counted from 1 December | The proviso to rule 37A states no day; the sentence says so and calls the Council's record persuasive | The 48th GST Council meeting's agenda and minutes |
-| The State half of the composition rate | Taken at the central rate of rule 7 | Each State's GST Rules |
-| The State half of the tax an e-commerce operator collects (two sentences) | Taken at the central rate | Each State's notification under section 52(1) |
+| The State half of the composition rate | READ 1-1-2027 (POST-A-997): the Board's FAQ, the GST Council's two decisions and GSTN's GSTR-4 tool, for every State | Nothing |
+| The State half of the tax an e-commerce operator collects (two sentences) | READ 1-1-2027 (POST-A-997): the GST Council's decision of 22 June 2024 and GSTN's GSTR-8 tool, for every State | Nothing |
 | Tax collected between two Union Territories without a legislature | Notification 13/2018-Union Territory Tax says one per cent and no 2024 change to it was found | SEEN 25-12-2026 (IST): CBIC's list shows nothing in the History column of 13/2018, so CBIC records no amendment to it. The panel's sentence is corrected with POST-A-882 |
 | GSTR-4, the summary of outward supplies by rate (rows 7 to 12) | The offline tool's macros do not say what the rows mean | FORM GSTR-4 as notified |
 | The IFF's "cumulative value" of fifty lakh rupees a month | Rule 59(2) does not define it; the invoice value is used and said to be a reading | No document found; a circular would |

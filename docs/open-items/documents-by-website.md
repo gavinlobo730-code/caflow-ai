@@ -8,7 +8,7 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (1-1-2027 IST, counted from the rows below):** 23 rows: 8 files of your own, 14 from websites, and 1 that is an enquiry or a
+**What it comes to (1-1-2027 IST, counted from the rows below):** 22 rows: 8 files of your own, 13 from websites, and 1 that is an enquiry or a
 contract rather than a download. None is urgent; most wait for a client who needs them. The rows that needed no document were moved out on 25-12-2026.
 **27-12-2026 (IST): the twelve rows that need somebody signed in to a government portal were taken out**, on the owner's instruction, and are in `needs-a-login.md`;
 the table below and the headings are counted without them.
@@ -21,7 +21,7 @@ once, with no limit of five uploads.
 | Website | Items | First |
 |---|---:|---:|
 | Your own files (not a website) | 8 |  |
-| State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 6 |  |
+| State government websites: professional tax, Labour Welfare Fund and social security rules | 5 |  |
 | EPFO: epfo.gov.in | 1 |  |
 | ESIC: esic.gov.in | 2 |  |
 | MCA: mca.gov.in | 0 |  |
@@ -51,7 +51,7 @@ From a client's books or a login you hold. Nothing here can be found on a public
 |  | The cheque layouts of the banks your clients use | POST-C-159 |
 |  | Real statement files from more banks | POST-C-164 |
 
-## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (6)
+## State government websites: professional tax, Labour Welfare Fund and social security rules (5)
 
 Each state's own commercial-tax or labour department site. Maharashtra, Karnataka, West Bengal and Greater Chennai are done; nothing here is urgent.
 
@@ -62,7 +62,6 @@ Each state's own commercial-tax or labour department site. Maharashtra, Karnatak
 |  | Each state's PT return and challan format | POST-B-151 |
 |  | The Labour Welfare Fund amounts of the States still unread (Tamil Nadu, Gujarat, Kerala, West Bengal, Delhi, Punjab, Odisha, Madhya Pradesh, Chhattisgarh) | POST-C-147 |
 |  | The same State's Social Security Rules under the Code on Social Security, 2020: the rule on registers and records, and how long they are kept | POST-C-139 |
-|  | Another State's notification fixing the State half of the GST TCS rate an e-commerce operator collects (GSTR-8), and its 2024 amendment: only when a client is registered there (Maharashtra's are held, 25-12-2026) | POST-C-042 |
 
 ## EPFO: epfo.gov.in (1)
 

@@ -136,14 +136,14 @@ def test_interest_is_the_callers_own_figure(books, monkeypatch):
 
 
 def test_what_is_read_of_the_rate_travels_onto_the_response_by_the_registrations_state(books, monkeypatch):
-    """POST-A-882: Maharashtra's half is held; another State's is not, and the statement says so."""
+    """Both halves are read for every State (POST-A-997), and the statement says whether the State's own Rules are held besides (POST-A-882)."""
     from domain.gst import composition
     _resolve_as(monkeypatch, _registration())
     out = grs.cmp08_statement(None, FIRM, CLIENT, PERIOD)
-    assert out["composition_rates_verified"] is True and "Maharashtra GST Rules 2017" in out["composition_rates_note"]
+    assert "Maharashtra GST Rules 2017" in out["composition_rates_note"] and "composition_rates_verified" not in out
     _resolve_as(monkeypatch, _registration(gstin="29AAAAA0000A1Z1", state_code="29"))
     out = grs.cmp08_statement(None, FIRM, CLIENT, PERIOD)
-    assert out["composition_rates_verified"] is False and out["composition_rates_note"] == composition.RATE_NOTE
+    assert out["composition_rates_note"] == composition.RATE_NOTE + composition.STATE_RULE_NOT_HELD
 
 
 # ── an outward supply the recipient pays tax on (POST-A-055) ────────────────

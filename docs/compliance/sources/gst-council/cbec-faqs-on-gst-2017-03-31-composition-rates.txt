@@ -1,0 +1,112 @@
+CBEC (now CBIC), Frequently Asked Questions on GST, 2nd edition, 31 March 2017, pages 23 to 25 of the PDF (Chapter 2, the composition questions).
+Source: https://cbic-gst.gov.in/aces/Documents/faq-on-gst.pdf, read 1-1-2027 (IST). Text only. SHA-256 of the PDF: 7f91b89e12e025ff51d97520e2cf24473a515c7ada785ca349b7a3f350945e9e
+
+Q 7. What is the treatment of composite supply and
+   mixed supply under GST?
+Ans. Composite supply shall be treated as supply of the
+principal supply. Mixed supply would be treated as supply
+of that particular goods or services which attracts the
+highest rate of tax.
+
+
+Q 8. Are all goods and services taxable under GST?
+Ans. Supplies of all goods and services are taxable except
+alcoholic liquor for human consumption. Supply of
+petroleum crude, high speed diesel, motor spirit (commonly
+known as petrol), natural gas and aviation turbine fuel shall
+be taxable with effect from a future date. This date would be
+notified by the Government on the recommendations of the
+GST Council.
+
+
+Q 9. What is meant by Reverse Charge?
+
+Ans. It means the liability to pay tax is on the recipient of
+supply of goods and services instead of the supplier of such
+goods or services in respect of notified categories of
+supply.
+
+Q 10. Is the reverse charge mechanism applicable
+   only to services?
+
+Ans. No, reverse charge applies to supplies of both goods
+and services, as notified by the Government on the
+recommendations of the GST Council.
+
+Q 11.   What will be the implications in case of
+
+   receipt of supply from unregistered persons?
+
+Ans. In case of receipt of supply from an unregistered
+person, the registered person who is receiving goods or
+services shall be liable to pay tax under reverse charge
+mechanism.
+
+Q 12.       Can any person other than the supplier
+   or recipient be liable to pay tax under GST?
+
+Ans. Yes, the Central/State government can specify
+categories of services the tax on which shall be paid by the
+electronic commerce operator, if such services are supplied
+through it and all the provisions of the Act shall apply to
+such electronic commerce operator as if he is the person
+liable to pay tax in relation to supply of such services.
+Q 13. What is the threshold for opting to pay tax
+   under the composition scheme?
+
+Ans. The threshold for composition scheme is Rs. 50 Lakhs
+of aggregate turnover in the preceding financial year. The
+benefit of composition scheme can be availed up to the
+turnover of Rs. 50 Lakhs in current financial year.
+
+Q 14. What a r e the rates of tax for composition
+   scheme?
+Ans. There are different rates for different sectors. In
+normal cases of supplier of goods (i.e. traders), the
+composition rate is 0.5 % of the turnover in a State or
+Union territory. If the person opting for composition
+scheme is manufacturer, then the rate is 1% of the
+turnover in a State or Union territory. In case of
+restaurant services, it is 2.5% of the turnover in a State or
+Union territory. These rates are under one Act, and same
+rate would be applicable in the other Act also. So,
+effectively, the composition rates (combined rate under
+CGST and SGST/UTGST) are 1%, 2% and 5% for normal
+
+supplier,    manufacturer     and     restaurant    service
+respectively.
+
+Q 15.          A person availing composition scheme
+   during a financial year crosses the turnover of
+   Rs.50 Lakhs during the course of the year i.e. say
+   he crosses the turnover of Rs.50 Lakhs in
+   December? Will he be allowed to pay tax under
+   composition scheme for the remainder of the year
+   i.e. till 31st March?
+
+Ans. No. The option availed shall lapse from the day on
+which his aggregate turnover during the financial year
+exceeds Rs.50 Lakhs.
+
+Q 16. Will a taxable person, having multiple
+   registrations, be eligible to opt for composition
+   scheme only for a f e w o f r eg i s t r a t i on s ?
+
+Ans. All registered persons having the same Permanent
+Account Number (PAN) have to opt for composition
+scheme. If one registered person opts for normal scheme,
+others become ineligible for composition scheme.
+
+Q 17. Can composition scheme be availed of by a
+    manufacturer and a service supplier?
+Ans. Yes, a manufacturer can opt for composition scheme
+generally. However, a manufacturer of goods, which would
+be notified on the recommendations of the GST Council,
+cannot opt for this scheme. This scheme is not available for
+services sector, except restaurants.
+
+Q 18. Who are not eligible to opt for composition
+    scheme?
+Ans. Broadly, five categories of registered person are not
+eligible to opt for the composition scheme. These are:
+(i)     supplier of services other than supplier of

@@ -1086,6 +1086,17 @@ records the text files, and the PDFs' SHA-256 are `a0cd7387...` (December 2025) 
 They describe the two notifications and are not them: the entries they touch carry an open point on the GST rate list (migration 976) until the texts are read. The Council's
 own list of Central Tax (Rate) notifications (`gstcouncil.gov.in/cgst-rate-notification`) stops at 8/2025.
 
+### Added to `gst-council/`, read by Claude on 1-1-2027 (IST): both halves of two GST rates, for every State
+
+Text only; `SHA256SUMS-2027-01-01.txt` records the files, and each file's head names the page it is from (and the PDF's SHA-256 where there is one).
+
+| File | What it says that is used |
+|---|---|
+| `cbec-faqs-on-gst-2017-03-31-composition-rates.txt` | the Board's FAQ, 2nd edition, pages 23 to 25: Q 14, a trader 0.5, a manufacturer 1 and a restaurant 2.5 per cent "under one Act, and same rate would be applicable in the other Act also" (the manufacturer's came down to 0.5 later) |
+| `minutes-23rd-meeting-2017-11-10-decision-on-composition.txt` | paragraph 66(i): "a uniform rate of tax at the rate of 1%" for manufacturers and traders, the trader on taxable goods only; no change for restaurants |
+| `pib-32nd-meeting-2019-01-10.txt` | paragraph 3: services under composition at "6% (3% CGST +3% SGST)" |
+| `pib-53rd-meeting-2024-06-22.txt` | paragraph 5: the e-commerce operator's tax from "0.5% CGST + 0.5% SGST/ UTGST" to "0.25% CGST + 0.25% SGST/UTGST"; the release itself says only the notifications have the force of law |
+
 ### The Input Service Distributor and Form GSTR-7, read by Claude on 29-12-2026 (IST)
 
 | File | What it says that is used |

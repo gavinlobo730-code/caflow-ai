@@ -4130,11 +4130,7 @@ export type GstRegistrationKinds = {
     /** False for the old single manufacturer-or-trader value: shown only on a registration already holding it. */
     offered?: boolean;
   }[];
-  /** [S]-graded — see domain/gst/composition.py. Rendered as a caveat, never
-   *  hidden: a confident-looking rate that has not been checked against
-   *  Rule 7's own table is the failure mode this field exists to prevent. */
-  composition_rates_verified: boolean;
-  /** Which half of the rate is read and which is not, in words (the no-assumption sweep). Absent from an older server. */
+  /** Where each half of the rate is read, in words (POST-A-997). Absent from an older server. */
   composition_rates_note?: string;
 };
 
@@ -4164,8 +4160,7 @@ export type Cmp08Working = {
   tax_paid: Cmp08Line;
   interest_paise: number;
   gaps: string[];
-  composition_rates_verified: boolean;
-  /** Which half of the rate is read and which is not, in words (the no-assumption sweep). Absent from an older server. */
+  /** Where each half of the rate is read, in words (POST-A-997). Absent from an older server. */
   composition_rates_note?: string;
   /** Why no late fee is shown for CMP-08 (POST-A-765). Absent from an older server. */
   late_fee_note?: string;
@@ -4284,8 +4279,7 @@ export type Gstr8Working = {
   amendment_note?: string | null;
   amendments?: Gstr8Amendment[];
   unregistered_amendments?: Gstr8UnregisteredAmendment[];
-  gstr8_rates_verified: boolean;
-  /** Which rates are read from their notifications and which is not, in words (POST-A-765). Absent from an older server. */
+  /** Where each rate is read, in words (POST-A-765, POST-A-997). Absent from an older server. */
   gstr8_rates_note?: string;
 };
 

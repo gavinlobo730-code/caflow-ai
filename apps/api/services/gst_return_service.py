@@ -1997,7 +1997,6 @@ def _cmp08_for(db, firm_id: str, client_id: str, period: str, registration, inte
         "interest_paise": stmt.interest_paise,
         "gaps": (stmt.gaps + outward["caveats"] + _cmp08_reverse_charge_gap(outward)
                  + ([] if gst_registration_scope.is_main() else [CMP08_NOT_THE_MAIN_REGISTRATION])),
-        "composition_rates_verified": cmp.rates_read(registration.gstin),
         "composition_rates_note": cmp.rate_note(registration.gstin),
         "late_fee_note": CMP08_LATE_FEE_NOTE,
     }
@@ -2104,7 +2103,6 @@ def gstr8_statement(db, firm_id: str, client_id: str, period: str,
         "amendment_note": stmt.amendment_note,
         "amendments": amendment_rows,
         "unregistered_amendments": unregistered_amendment_rows,
-        "gstr8_rates_verified": gstr8.rates_read(registration.gstin),
         "gstr8_rates_note": gstr8.rate_note(registration.gstin),
     }
 

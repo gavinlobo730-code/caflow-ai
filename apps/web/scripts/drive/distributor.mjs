@@ -35,7 +35,7 @@ const registration = (gstin, state, type, more) => ({ id: gstin === MH ? null : 
 export const HELD = [registration(MH, "27", "regular"), registration(ISD, "27", "input_service_distributor", { trade_name: "Head office ISD" }), registration(KA, "29", "regular", { trade_name: "Bengaluru" })];
 
 export function registrationsOf(stub) {
-  stub.route({ method: "GET", re: /client-gst-registrations\/kinds$/, reply: () => ok({ composition_categories: [], filing_frequencies: ["monthly", "quarterly"], composition_rates_verified: false,
+  stub.route({ method: "GET", re: /client-gst-registrations\/kinds$/, reply: () => ok({ composition_categories: [], filing_frequencies: ["monthly", "quarterly"],
     registration_types: [["regular", null], ["input_service_distributor", "GSTR-6"]].map(([value, form]) => ({ value, files_gstr1_and_3b: value === "regular", files_cmp08: false, files_gstr8: false,
       files_gstr6: value !== "regular", files_gstr4_annual: false, other_return_form: form })) }) });
   stub.route({ method: "GET", re: /client-gst-registrations\/turnover\?/, reply: () => ok({ client_id: CLIENT_ID, governing_financial_year: "2025-26", governing_turnover_paise: null, note: "Not recorded.", years: [] }) });

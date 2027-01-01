@@ -41,7 +41,7 @@ async function openCompute(env, answer) {
   stub.route({ method: "GET", re: /api\/gst-workspace\/returns\?/, reply: () => ok({ gstr1: [], gstr3b: [] }) });
   stub.route({ method: "GET", re: /client-gst-registrations\/kinds$/, reply: () => ok({
     registration_types: [{ value: "regular", files_gstr1_and_3b: true, files_cmp08: false, files_gstr8: false, files_gstr4_annual: false, other_return_form: null }],
-    composition_categories: [], filing_frequencies: ["monthly", "quarterly"], composition_rates_verified: false }) });
+    composition_categories: [], filing_frequencies: ["monthly", "quarterly"] }) });
   stub.route({ method: "GET", re: /client-gst-registrations\?/, reply: () => ok([
     { id: null, gstin: GSTIN_OF_THE_CLIENT, state_code: "27", registration_type: "regular", filing_frequency: "monthly", is_primary: true, trade_name: null,
       effective_from: null, effective_to: null, label: "Maharashtra (primary)", files_gstr1_and_3b: true, files_cmp08: false, files_gstr8: false, files_gstr4_annual: false }]) });

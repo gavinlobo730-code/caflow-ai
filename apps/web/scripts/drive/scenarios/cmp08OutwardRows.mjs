@@ -16,7 +16,7 @@ const line = (v, t) => ({ taxable_value_paise: v, igst_paise: 0, cgst_paise: t, 
 function statement(rows) {
   return { period: "102026", gstin: "29AABCU9603R1ZJ", registration_type: "composition", financial_year: "2026-27", quarter: "Q3",
     category: "manufacturer", rate_bps: 100, outward_supplies: line(870000, 4350), inward_rcm_supplies: line(0, 0), tax_paid: line(870000, 4350),
-    interest_paise: 0, gaps: [], composition_rates_verified: false, composition_rates_note: "The central half is read off Rule 7.",
+    interest_paise: 0, gaps: [], composition_rates_note: "The central half is read off Rule 7.",
     outward_rows: rows };
 }
 
@@ -25,7 +25,7 @@ async function openPanel(env, rows) {
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { gst: ["read", "write", "approve", "compute"], client: ["read", "write"] } }) });
   stub.route({ method: "GET", re: /client-gst-registrations\/kinds$/, reply: () => ok({
     registration_types: [{ value: "composition", files_gstr1_and_3b: false, files_cmp08: true, files_gstr8: false, files_gstr4_annual: true, other_return_form: "CMP-08" }],
-    composition_categories: [], filing_frequencies: ["monthly", "quarterly"], composition_rates_verified: false }) });
+    composition_categories: [], filing_frequencies: ["monthly", "quarterly"] }) });
   stub.route({ method: "GET", re: /client-gst-registrations\/turnover\?/, reply: () => ok({ client_id: CLIENT_ID, governing_financial_year: "2025-26", governing_turnover_paise: null, note: "No aggregate turnover is recorded for this year.", years: [] }) });
   stub.route({ method: "GET", re: /client-gst-registrations\?/, reply: () => ok([
     { id: "reg-2", gstin: "29AABCU9603R1ZJ", state_code: "29", registration_type: "composition", filing_frequency: "quarterly", is_primary: false,

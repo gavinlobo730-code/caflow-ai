@@ -1368,7 +1368,7 @@ export function openGstRegistrations(how) {
     stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { gst: ["read", "write", "approve"], client: ["read", "write"] } }) });
     stub.route({ method: "GET", re: /client-gst-registrations\/kinds$/, reply: () => ok({
       registration_types: [{ value: "regular", files_gstr1_and_3b: true, files_cmp08: false, files_gstr8: false, files_gstr4_annual: false, other_return_form: null }],
-      composition_categories: [], filing_frequencies: ["monthly", "quarterly"], composition_rates_verified: false }) });
+      composition_categories: [], filing_frequencies: ["monthly", "quarterly"] }) });
     stub.route({ method: "GET", re: /client-gst-registrations\/turnover\?/, reply: () => ok({ client_id: CLIENT_ID, governing_financial_year: "2025-26", governing_turnover_paise: null, note: "No aggregate turnover is recorded for this year.", years: [] }) });
     stub.route({ method: "GET", re: /client-gst-registrations\?/, reply: () => ok([
       { id: null, gstin: "27AAACA1234A1ZK", state_code: "27", registration_type: "regular", filing_frequency: "monthly", is_primary: true, trade_name: null,

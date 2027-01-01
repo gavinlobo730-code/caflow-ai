@@ -28,15 +28,21 @@ turnover by the same amount whichever way the guess falls, so
 `migration 420`'s `composition_category` is nullable with no default and this
 module REFUSES rather than assumes — the `vendors.msme_status` discipline.
 
-THE CENTRAL HALF OF EACH RATE IS READ; THE STATE HALF IS HELD FOR MAHARASHTRA ALONE (POST-A-732, code.md P1-21; POST-A-882).
-Rule 7 of the CGST Rules, as substituted by Notification 50/2020-Central Tax from 1 April 2020, read on 17-12-2026 in
-`docs/compliance/sources/gst-notifications/cgst-rules-consolidated-to-2022-12-26-part-1.txt` (and no later stored
+BOTH HALVES OF EACH RATE ARE READ, AND NEITHER IS TAKEN FROM THE OTHER (POST-A-732, POST-A-882, POST-A-997).
+The CENTRAL half is Rule 7 of the CGST Rules, as substituted by Notification 50/2020-Central Tax from 1 April 2020, read on
+17-12-2026 in `docs/compliance/sources/gst-notifications/cgst-rules-consolidated-to-2022-12-26-part-1.txt` (and no later stored
 notification amends it): half per cent of the turnover in the State for a manufacturer, two and a half per cent for a supplier
 under paragraph 6(b) of Schedule II (a restaurant), half per cent of the turnover of TAXABLE supplies for any other supplier
-under s.10(1) and (2), and three per cent of the turnover of supplies under s.10(2A). Those are the CENTRAL tax. The State tax
-is levied under each State's own GST Act and Rules. Maharashtra's rule 7 is held as on 31-07-2026 and its Table is the same four
-rates; no other State's is, and this module takes those at the central rate: `rate_note` says so on a statement of any other State,
-and `rates_read` is what a screen asks before it shows it.
+under s.10(1) and (2), and three per cent of the turnover of supplies under s.10(2A).
+
+The STATE half is levied under each State's own GST Act and Rules, and until 1 January 2027 this module took it at the central rate for
+every State but Maharashtra, whose rule 7 is held, and said so. It is now read in three Government texts that speak for every State, each
+stored: the Board's FAQ on GST of 31 March 2017 ("These rates are under one Act, and same rate would be applicable in the other Act also",
+with the combined rates), the GST Council's own minutes of 10 November 2017 (paragraph 66(i): "a uniform rate of tax at the rate of 1%" for
+manufacturers and traders, no change for restaurants) and its decision of 10 January 2019 ("6% (3% CGST +3% SGST)" for s.10(2A)), all in
+`docs/compliance/sources/gst-council/`; and GSTN's own GSTR-4 annual tool, which every State's dealer files with: it sends ONE combined rate and
+the value for each outward row (`createOutwardDataJson`) and refuses a row whose two taxes differ ("Central and State/UT tax should be
+equal.", `validateInoutsup`). `rate_note` names them on every statement, and says whether the State's own Rules are held besides.
 
 A MANUFACTURER AND ANY OTHER SUPPLIER ARE TWO CATEGORIES, ONE RATE ON TWO BASES (POST-A-742, migration 846). Rule 7 row 1
 charges "Manufacturers, other than manufacturers of such goods as may be notified" half per cent "of the turnover in the State";
@@ -83,44 +89,33 @@ CATEGORY_LABELS = {
 #: splits a composition levy evenly between the two, there being no IGST limb
 #: at all on the OUTWARD side — s.10(2)(c) bars inter-State outward supply
 #: outright, so nothing here ever produces an IGST rupee on turnover).
-#: The central half read off Rule 7, the State half taken at the same rate — see the module docstring.
+#: Each half is read: Rule 7 for the central one, the module docstring for the State one.
 COMPOSITION_RATE_BPS = {
-    MANUFACTURER: 100,          # 1%: Rule 7 row 1, half per cent central tax, and the State half at the same rate
+    MANUFACTURER: 100,          # 1%: Rule 7 row 1, half per cent central tax, and half per cent State tax
     OTHER_SUPPLIER: 100,        # 1%: Rule 7 row 3, the same, on taxable supplies only
     MANUFACTURER_TRADER: 100,   # 1%: rows 1 and 3 held as one (migration 420), charged on the whole turnover as before
-    RESTAURANT: 500,            # 5%: Rule 7 row 2, two and a half per cent central tax, and the State half
-    OTHER_SERVICES: 600,        # 6%: Rule 7 row 4 (s.10(2A)), three per cent central tax, and the State half
+    RESTAURANT: 500,            # 5%: Rule 7 row 2, two and a half per cent central tax, and the same State tax
+    OTHER_SERVICES: 600,        # 6%: Rule 7 row 4 (s.10(2A)), three per cent central tax, and three per cent State tax
 }
 
-#: The central half of each rate above is Rule 7's (read 17-12-2026). See the module docstring.
-CENTRAL_HALF_READ = True
 #: The States whose own rule 7 is held and gives the same half: docs/compliance/sources/state-gst/maharashtra-gst-rules-2017-as-on-2026-07-31.txt.
-STATE_HALF_READ = frozenset({"27"})
+STATES_OWN_RULE = {"27": "rule 7 of the Maharashtra GST Rules 2017 as on 31 July 2026"}
 
-#: Shown with every statement and on the registration screen, in place of a generic "not verified".
+#: Where the two halves are read. Shown with every statement and on the registration screen.
 RATE_NOTE = (
-    "The central half of this rate is read off Rule 7 of the CGST Rules (as substituted from 1 April 2020): half per cent "
-    "for a manufacturer or a trader, two and a half per cent for a restaurant, three per cent under section 10(2A). The State "
-    "half is set by the State's own GST Rules, which are not held here, and is taken at the same rate. Check it against them."
+    "Where this rate is read: the central half in Rule 7 of the CGST Rules (from 1 April 2020), half per cent for a manufacturer or a "
+    "trader, two and a half per cent for a restaurant, three per cent under section 10(2A). The State half is the same in every State: the "
+    "GST Council fixed one rate for the Centre and the States together (1 per cent on 10 November 2017, and 6 per cent as 3 and 3 on "
+    "10 January 2019), the Board's FAQ says the rate under one Act applies under the other, and the GST portal's GSTR-4 tool refuses a "
+    "return whose State tax is not equal to its central tax."
 )
-
-#: The same, where the State is not known yet: the form that records a registration.
-RATE_NOTE_ANY_STATE = RATE_NOTE.replace("which are not held here, and is taken at the same rate. Check it against them.",
-                                        "taken at the same rate. Maharashtra's are held and give it; for any other State check it against them.")
-
-RATE_NOTE_READ = {
-    "27": "Both halves of this rate are read: Rule 7 of the CGST Rules, and rule 7 of the Maharashtra GST Rules 2017 as on 31 July 2026.",
-}
-
-
-def rates_read(gstin: Optional[str]) -> bool:
-    """Whether both halves of the levy are read for the State this GSTIN is registered in."""
-    return (gstin or "")[:2] in STATE_HALF_READ
+STATE_RULE_NOT_HELD = " This State's own GST Rules are not held here."
 
 
 def rate_note(gstin: Optional[str]) -> str:
-    """What is read of this registration's rate, in words."""
-    return RATE_NOTE_READ.get((gstin or "")[:2], RATE_NOTE)
+    """Where this registration's rate is read, in words, and whether its State's own Rules are held besides."""
+    own = STATES_OWN_RULE.get((gstin or "")[:2])
+    return RATE_NOTE + (f" It is also in {own}." if own else STATE_RULE_NOT_HELD if gstin else "")
 
 
 #: Named on every statement for the manufacturer-or-trader category. See the module docstring.
