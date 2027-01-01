@@ -60,10 +60,11 @@ def test_an_unlisted_bond_sold_before_the_fork_pays_twenty_per_cent_of_the_gain_
 
 
 def test_whether_a_long_held_bond_is_listed_decides_the_rate_and_is_asked():
-    """Held eight years it is long-term either way, so nothing used to be asked, though 10% and 20% are not one figure."""
-    r = compute_capital_gains("bonds", date(2015, 6, 1), date(2023, 6, 2), 10 * L, 30 * L)
-    assert r.tax_liability_paise == 4 * L
-    assert len(r.gaps) == 1 and "10% where it is listed" in r.gaps[0] and "over-states" in r.gaps[0]
+    """Held eight years it is long-term either way, and 10% and 20% are not one figure. The 20% was given until POST-A-998."""
+    with pytest.raises(cg.GainNotKnown) as asked:
+        compute_capital_gains("bonds", date(2015, 6, 1), date(2023, 6, 2), 10 * L, 30 * L)
+    listing, zero_coupon = asked.value.questions
+    assert "its tax stops at 10%" in listing and "pays 20%" in listing and "notified zero coupon bond" in zero_coupon
 
 
 def test_a_zero_coupon_bond_recorded_as_another_asset_is_still_a_bond():
@@ -87,7 +88,7 @@ def test_an_asset_bought_before_2001_is_indexed_from_the_base_year():
     assert (r.cii_purchase, r.cii_sale) == (100, 348) == (CII_BY_FY["2001-02"], CII_BY_FY["2023-24"])
     assert r.indexed_cost_paise == int(3.48 * L)
     assert r.tax_liability_paise == round((50 * L - int(3.48 * L)) * 20 / 100)
-    assert r.indexation_is_estimated is False, "the base year's index is a notified one"
+    assert r.indexed_cost_is_known is True, "the base year's index is a notified one"
     assert len(r.gaps) == 1 and "fair market value on that day" in r.gaps[0] and "stamp duty value" in r.gaps[0]
 
 
@@ -102,19 +103,41 @@ def test_the_year_is_the_later_of_the_two():
     ("gold", date(1999, 1, 1), True), ("equity", date(1999, 1, 1), False)])
 def test_the_2001_value_is_asked_for_only_where_the_section_gives_it(asset_type, bought, asked):
     """A s.112A share has a rule of its own, s.55(2)(ac), with a day of its own."""
-    r = compute_capital_gains(asset_type, bought, date(2025, 6, 2), 1 * L, 50 * L)
+    r = compute_capital_gains(asset_type, bought, date(2025, 6, 2), 1 * L, 50 * L, assessee_type="other", fmv_31_01_2018_paise=30 * L)
     assert any("1 April 2001" in g for g in r.gaps) is asked
 
 
 # ── 4. an improvement ────────────────────────────────────────────────────────
 
-def test_an_improvement_added_without_its_index_is_named_only_where_an_indexed_tax_is_shown():
-    def gap(sold, improvement, asset="property"):
-        r = compute_capital_gains(asset, date(2010, 6, 1), sold, 10 * L, 60 * L, improvement)
-        return [g for g in r.gaps if "improvement cost was added without indexation" in g]
-    assert gap(date(2023, 6, 1), 2 * L) and gap(date(2025, 6, 2), 2 * L)
-    assert not gap(date(2023, 6, 1), 0)
-    assert not gap(date(2025, 6, 2), 2 * L, "gold"), "12.5% with no indexation offered"
+def _improved(sold, *improvements, asset="property", price=60 * L, **who):
+    return compute_capital_gains(asset, date(2010, 6, 1), sold, 10 * L, price, improvements=improvements, **who)
+
+
+def test_an_improvement_is_indexed_from_the_year_it_was_made():
+    """Rs 2 lakh in 2015-16 and Rs 3 lakh in 2020-21, sold in June 2023. Each went in at its bare cost until POST-A-998."""
+    r = _improved(date(2023, 6, 1), cg.Improvement(2 * L, "2015-16"), cg.Improvement(3 * L, "2020-21"))
+    acquired, first, second = (round(c * 348 / CII_BY_FY[fy]) for c, fy in ((10 * L, "2010-11"), (2 * L, "2015-16"), (3 * L, "2020-21")))
+    assert r.indexed_cost_paise == acquired + first + second and r.indexed_improvement_paise == first + second
+    assert r.tax_liability_paise == round((60 * L - r.indexed_cost_paise) * 20 / 100)
+    assert r.gain_paise == 45 * L, "the plain gain takes the bare costs"
+
+
+def test_the_year_of_an_improvement_is_asked_only_where_an_indexed_tax_is_part_of_the_answer():
+    unsaid = cg.Improvement(2 * L)
+    with pytest.raises(cg.GainNotKnown) as asked:
+        _improved(date(2023, 6, 1), unsaid)
+    assert "In which financial year was each improvement made?" in asked.value.questions[0]
+    with pytest.raises(cg.GainNotKnown):
+        _improved(date(2025, 6, 2), unsaid, price=30 * L, assessee_type="resident_individual_huf")
+    for r in (_improved(date(2023, 6, 1)), _improved(date(2025, 6, 2), unsaid, asset="gold"), _improved(date(2025, 6, 2), unsaid, assessee_type="other")):
+        assert r.tax_liability_paise > 0
+
+
+@pytest.mark.parametrize("year", ["2000-01", "2009-10", "2024-25"])
+def test_an_improvement_falls_between_the_purchase_and_the_sale_and_not_before_2001(year):
+    with pytest.raises(ValueError, match="An improvement is dated") as refused:
+        _improved(date(2023, 6, 1), cg.Improvement(2 * L, year))
+    assert not isinstance(refused.value, cg.GainNotKnown)
 
 
 # ── 5. the gain the reinvestment sections exempt ─────────────────────────────
@@ -140,8 +163,18 @@ def test_a_transfer_the_act_indexed_is_exempted_on_the_indexed_gain_and_a_later_
 
 
 def test_the_register_list_serves_the_same_gain():
-    assert gains_register._entry_gain(_entry()) == 20 * L
-    assert gains_register._entry_gain({"asset_type": "equity_shares"}) is None
+    assert gains_register._entry_gain(_entry()) == {"gain_paise": 20 * L, "questions": []}
+    assert gains_register._entry_gain({"asset_type": "equity_shares"}) == {"gain_paise": None, "questions": []}
+    waits = gains_register._entry_gain(_entry(fmv_31_01_2018_paise=None))
+    assert waits["gain_paise"] is None and "worth on 31 Jan 2018" in waits["questions"][0]
+
+
+def test_a_row_with_no_word_on_who_sold_still_has_its_gain():
+    """The second proviso to s.112(1)(a) compares two taxes, so who sold moves the tax and not the gain."""
+    land = _entry(asset_type="property", purchase_date="2005-06-01", fmv_31_01_2018_paise=None)
+    assert gains_register._entry_gain(land)["gain_paise"] == 40 * L
+    with pytest.raises(cg.GainNotKnown):
+        cg.compute_register_entry(land)
 
 
 def test_the_screen_subtracts_nothing_and_looks_up_no_index():

@@ -69,7 +69,7 @@ def test_what_each_costs_as_itself_and_as_other():
         return compute_capital_gains(asset_type, date(2023, 6, 1), date(2025, 9, 1), 10 * L, 30 * L, is_listed_security=False)
     assert tax("other").tax_liability_paise == int(2.5 * L)
     assert tax("vda").tax_liability_paise == 6 * L and tax("vda").section_ref == "Section 115BBH"
-    assert tax("debt_mf").tax_liability_paise == 6 * L and tax("debt_mf").is_long_term is False
+    assert tax("debt_mf").is_at_slab_rate is True and tax("debt_mf").is_long_term is False
 
 
 def test_a_crypto_loss_says_it_goes_nowhere_and_a_gain_does_not():
@@ -81,9 +81,13 @@ def test_a_crypto_loss_says_it_goes_nowhere_and_a_gain_does_not():
 
 
 @pytest.mark.parametrize("sold,asked", [(date(2022, 3, 31), True), (date(2022, 4, 1), False)])
-def test_a_crypto_sale_before_the_section_began_is_named(sold, asked):
-    r = compute_capital_gains("vda", date(2021, 1, 1), sold, 1 * L, 2 * L)
-    assert any("before 1 April 2022" in g for g in r.gaps) is asked
+def test_a_crypto_sale_before_the_section_began_has_no_figure(sold, asked):
+    """The section's own 30% was shown for it, until POST-A-998."""
+    if not asked:
+        assert compute_capital_gains("vda", date(2021, 1, 1), sold, 1 * L, 2 * L).tax_liability_paise == int(0.3 * L)
+        return
+    with pytest.raises(cg.GainNotKnown, match="before 1 April 2022"):
+        compute_capital_gains("vda", date(2021, 1, 1), sold, 1 * L, 2 * L)
 
 
 @pytest.mark.parametrize("asset_type,section,said", [("vda", "54F", True), ("gold", "54F", False), ("vda", "54EC", False)])

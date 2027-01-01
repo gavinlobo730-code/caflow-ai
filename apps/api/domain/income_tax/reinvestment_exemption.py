@@ -285,9 +285,9 @@ class ClaimResult:
 
 @dataclass(frozen=True)
 class ExemptionResult:
-    gain_paise: int
+    gain_paise: Optional[int]       # None where the register entry waits for a fact (POST-A-998)
     total_exemption_paise: int
-    taxable_gain_paise: int
+    taxable_gain_paise: Optional[int]
     claims: list[ClaimResult] = field(default_factory=list)
     gaps: list[str] = field(default_factory=list)
     caveats: list[str] = field(default_factory=list)

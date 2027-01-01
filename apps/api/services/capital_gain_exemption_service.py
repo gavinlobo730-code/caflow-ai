@@ -12,10 +12,10 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 from datetime import date
-from typing import Any, Optional, cast
+from typing import Any, Optional
 
 from domain.income_tax import reinvestment_exemption as rex
-from domain.income_tax.capital_gains_engine import compute_register_entry, fy_for_date, is_long_term, section_48_gain_paise
+from domain.income_tax.capital_gains_engine import GainNotKnown, fy_for_date, register_entry_gain
 from services import compliance_obligation_service as cos
 
 _logger = logging.getLogger("caflow.capital_gain_exemption")
@@ -138,16 +138,20 @@ def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
     """The s.54-family working for one register entry and its recorded claims.
 
     THE GAIN IS s.48'S, WORKED OUT BY THE ENGINE FROM THE ROW'S OWN FACTS
-    (`section_48_gain_paise`), never off the stored `indexed_cost_paise`, which
+    (`register_entry_gain`), never off the stored `indexed_cost_paise`, which
     is NULL whenever the index was a fallback (IT-29). It was the sale value
     less the two costs as typed until 25-12-2026, so a holding bought before
     01-02-2018 was exempted on its actual cost and not on the s.55(2)(ac) one.
     """
     sale_value = int(entry.get("sale_value_paise") or 0)
-    purchase_date = _d(entry.get("purchase_date"))
     transfer_date = _d(entry.get("sale_date"))
+    long_term = bool(entry.get("gain_type") == "LTCG")
     try:
-        gain = section_48_gain_paise(compute_register_entry(entry), cast(date, transfer_date))
+        gain, long_term = register_entry_gain(entry)
+    except GainNotKnown as asked:
+        return rex.ExemptionResult(
+            gain_paise=None, total_exemption_paise=0, taxable_gain_paise=None,
+            gaps=["There is no gain to exempt until this is recorded on the register entry.", *asked.questions])
     except (KeyError, TypeError, ValueError):   # no asset type or no date: the costs as typed, and the gap below names the date
         gain = (sale_value - int(entry.get("purchase_cost_paise") or 0)
                 - int(entry.get("improvement_cost_paise") or 0))
@@ -156,19 +160,6 @@ def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
             gain_paise=gain, total_exemption_paise=0, taxable_gain_paise=max(0, gain),
             gaps=["This register entry has no sale date, so no window under "
                   "s.54, s.54B, s.54EC or s.54F can be measured."])
-
-    long_term = bool(entry.get("gain_type") == "LTCG")
-    if entry.get("gain_type") is None and purchase_date is not None:
-        # IT-28. The fallback asks the classifier, so it must ask it with the
-        # same fact the classifier now takes: a LISTED bond is long-term after
-        # twelve months, and reading the row without `is_listed_security`
-        # would give this path a different answer from the one stored in
-        # `gain_type` on every entry that has one. `None` is the register's
-        # own "not recorded" and the classifier reads it as unlisted.
-        long_term = is_long_term(entry.get("asset_type") or "other",
-                                 purchase_date, transfer_date,
-                                 entry.get("is_listed_security"),
-                                 entry.get("is_zero_coupon_bond"))
 
     due_date, decided = _due_date(client_id, firm_id, transfer_date)
 

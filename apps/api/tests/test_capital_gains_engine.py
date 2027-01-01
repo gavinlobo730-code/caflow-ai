@@ -31,7 +31,7 @@ from domain.income_tax.capital_gains_engine import (
     compute_capital_gains, holding_months, is_long_term, long_term_threshold_months,
     cii_for, fy_for_date, CII_BY_FY, LATEST_CII_FY, FINANCE_NO2_ACT_2024,
     SECTION_50AA_FROM, ASSESSEE_RESIDENT_INDIVIDUAL_HUF, ASSESSEE_OTHER,
-    ASSESSEE_UNSPECIFIED,
+    ASSESSEE_UNSPECIFIED, GainNotKnown, Improvement,
 )
 
 L = 100_000 * 100
@@ -189,7 +189,7 @@ def test_equity_stcg_is_15_percent_before_23_jul_2024():
     assert r.tax_rate_percent == 15.0
     assert r.gain_paise == int(0.5 * L)
     assert r.tax_liability_paise == int(0.5 * L * 15 / 100)
-    assert r.is_slab_rate_estimate is False
+    assert r.is_at_slab_rate is False
 
 
 def test_equity_stcg_is_20_percent_from_23_jul_2024():
@@ -260,10 +260,12 @@ def test_equity_ltcg_exemption_is_one_lakh_twenty_five_for_all_of_fy_2024_25():
 
 # ── Section 50AA — debt mutual funds ─────────────────────────────────────────
 
-def test_debt_mf_acquired_from_1_apr_2023_is_the_50aa_slab_rate_estimate():
+def test_debt_mf_acquired_from_1_apr_2023_is_at_the_slab_rate_of_50aa():
+    """30% was shown as an estimate of a slab nobody had given, until POST-A-998: the gain is known and its tax is the computation's."""
     r = compute_capital_gains("debt_mf", SECTION_50AA_FROM, date(2025, 6, 1), 1 * L, 2 * L)
-    assert r.tax_rate_percent == 30.0
-    assert r.is_slab_rate_estimate is True
+    assert r.gain_paise == 1 * L
+    assert r.tax_rate_percent is r.tax_liability_paise is r.tax_without_indexation_paise is None and "computation of income" in r.note
+    assert r.is_at_slab_rate is True
     assert r.section_ref.startswith("Section 50AA")
 
 
@@ -279,7 +281,7 @@ def test_debt_mf_acquired_before_1_apr_2023_is_not_reached_by_50aa():
     assert r.section_ref == "Section 48"
     assert "50AA" not in r.section_ref
     assert r.is_long_term is False
-    assert r.is_slab_rate_estimate is True
+    assert r.is_at_slab_rate is True
     assert "Section 50AA does not reach it" in r.note
 
 
@@ -291,7 +293,7 @@ def test_old_debt_mf_held_long_enough_gets_section_112_not_slab_rate():
     assert r.is_long_term is True
     assert r.section_ref == "Section 112"
     assert r.tax_rate_percent == 20.0
-    assert r.is_slab_rate_estimate is False
+    assert r.is_at_slab_rate is False
 
 
 # ── Section 115BBH — VDA/crypto, flat regardless of holding period ───────────
@@ -301,17 +303,17 @@ def test_vda_flat_30_percent_regardless_of_short_or_long_term():
     long = compute_capital_gains("vda", date(2020, 1, 1), date(2023, 1, 1), 1 * L, 2 * L)
     assert short.tax_rate_percent == long.tax_rate_percent == 30.0
     assert short.tax_liability_paise == long.tax_liability_paise == round(1 * L * 30 / 100)
-    assert short.is_slab_rate_estimate is False
+    assert short.is_at_slab_rate is False
 
 
 # ── Section 112 — other assets (property/unlisted/gold/bonds/other) ─────────
 
-def test_other_asset_stcg_is_flagged_slab_rate_estimate():
+def test_other_asset_stcg_is_at_the_slab_rate_and_no_rate_is_made_up_for_it():
     for t in ("property", "unlisted", "gold", "bonds", "other"):
         r = compute_capital_gains(t, date(2024, 1, 1), date(2024, 6, 1), 1 * L, 2 * L)
         assert r.is_long_term is False
-        assert r.tax_rate_percent == 30.0
-        assert r.is_slab_rate_estimate is True
+        assert r.tax_rate_percent is r.tax_liability_paise is None
+        assert r.is_at_slab_rate is True
 
 
 def test_non_property_ltcg_from_23_jul_2024_is_flat_12_5_no_indexation_choice():
@@ -412,29 +414,18 @@ def test_grandfathered_indexation_option_is_refused_to_a_company_or_llp():
     company = compute_capital_gains(*args, assessee_type=ASSESSEE_OTHER)
     assert eligible.tax_liability_paise < company.tax_liability_paise
     assert company.tax_liability_paise == company.tax_without_indexation_paise
-    # Both candidate figures stay visible so a CA can see what was refused.
-    assert company.tax_with_indexation_paise == eligible.tax_liability_paise
+    assert company.tax_with_indexation_paise is None, "the screen read it out as a choice the company had"
     assert "resident individual or HUF" in company.note
 
 
-def test_unstated_assessee_type_does_not_get_the_option_but_is_told_so():
-    """No caller supplies the assessee's status today, so the default must
-    be the direction that cannot under-tax — and it must say why."""
-    r = compute_capital_gains(
-        "property", date(2001, 6, 1), date(2025, 6, 1), 10 * L, 50 * L,
-        assessee_type=ASSESSEE_UNSPECIFIED,
-    )
-    assert r.tax_liability_paise == r.tax_without_indexation_paise
-    assert "State it to claim the option" in r.note
-
-
-def test_default_assessee_type_is_the_unspecified_one():
-    explicit = compute_capital_gains(
-        "property", date(2001, 6, 1), date(2025, 6, 1), 10 * L, 50 * L,
-        assessee_type=ASSESSEE_UNSPECIFIED,
-    )
-    default = compute_capital_gains("property", date(2001, 6, 1), date(2025, 6, 1), 10 * L, 50 * L)
-    assert default.tax_liability_paise == explicit.tax_liability_paise
+@pytest.mark.parametrize("who", [{}, {"assessee_type": ASSESSEE_UNSPECIFIED}])
+def test_who_sold_is_asked_where_the_option_would_charge_less_and_nowhere_else(who):
+    """The flat 12.5% was charged to a seller nobody had described, until POST-A-998."""
+    with pytest.raises(GainNotKnown) as asked:
+        compute_capital_gains("property", date(2001, 6, 1), date(2025, 6, 1), 10 * L, 50 * L, **who)
+    assert [q.split("?")[0] for q in asked.value.questions] == ["Is the seller a resident individual or a HUF"]
+    large = compute_capital_gains("property", date(2023, 6, 1), date(2025, 8, 1), 10 * L, 50 * L, **who)
+    assert large.tax_liability_paise == round(40 * L * 125 / 1000) and "would not charge less" in large.note
 
 
 def test_property_acquired_after_the_cutoff_gets_no_indexation_option_at_all():
@@ -472,6 +463,6 @@ def test_the_fork_date_constant_is_23_july_2024():
 # ── Integer-only arithmetic ────────────────────────────────────────────────────
 
 def test_all_paise_amounts_are_integers():
-    r = compute_capital_gains("property", date(2001, 6, 1), date(2025, 6, 1), 10 * L, 50 * L, 1 * L)
+    r = compute_capital_gains("property", date(2001, 6, 1), date(2025, 6, 1), 10 * L, 50 * L, assessee_type=ASSESSEE_OTHER, improvements=[Improvement(1 * L, "2015-16")])
     for v in (r.gain_paise, r.indexed_cost_paise, r.gain_with_indexation_paise, r.tax_liability_paise):
         assert isinstance(v, int)

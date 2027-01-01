@@ -30,8 +30,8 @@
 export const LISTING_IS_ASKED: readonly string[] = ["bonds", "other", "debt_mf"];
 
 /** Asset types on which "is this a notified zero coupon bond (s.2(48))?" is
- *  asked — `capital_gains_engine._ZERO_COUPON_IS_ASKED`. */
-export const ZERO_COUPON_IS_ASKED: readonly string[] = ["bonds", "other"];
+ *  asked — `capital_gains_engine._ZERO_COUPON_IS_ASKED`. A bond is a type of its own, so "other" is not asked. */
+export const ZERO_COUPON_IS_ASKED: readonly string[] = ["bonds"];
 
 /** Whether the zero-coupon-bond control is worth showing for this asset type. */
 export function zeroCouponIsAsked(assetType: string): boolean {

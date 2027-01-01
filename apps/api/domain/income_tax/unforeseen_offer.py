@@ -17,8 +17,8 @@ FY-versioned rate registry (`statutory_rates`) and from nothing else:
   the register does not hold. It is applied only where the caller states that income, from the registry's own brackets and cap, and
   never from marginal relief (not modelled and said). The registry's brackets are the slab path's (`itr_engine` charges them to the
   four `assessee.SLAB_KINDS`), so a firm, an LLP, a company or a client whose tax basis is not known is offered NO surcharge and
-  the sentence says why. A gain taxed at the assessee's own slab (§50AA, §115BBH, a slab estimate) has a surcharge that depends on
-  the regime, which is not known, so none is offered for it.
+  the sentence says why. A crypto asset's (§115BBH) has a surcharge that depends on the regime, which is not known, so
+  none is offered for it. A gain at the assessee's own slab rate (§50AA, and any other short-term one) is offered with no tax at all.
 
 A year the registry does not hold is NOT filled with another year's figure: the figure stays the register's own (as before) and the
 sentence from `statutory_rates.fy_rate_gap` says what was not applied. A year it holds but has not verified is applied and says so.
@@ -53,15 +53,15 @@ class Transfer:
     sale_date: str                    # ISO date
     section_ref: str                  # CapitalGainsResult.section_ref
     gain_paise: int                   # may be negative: a loss nets against the section's running total
-    engine_tax_paise: int             # the register's own tax on this transfer alone, before cess
+    engine_tax_paise: Optional[int]   # the register's own tax on this transfer alone, before cess; None at the assessee's own slab rate
 
 
 @dataclass(frozen=True)
 class Offer:
     register_id: Optional[str]
-    tax_before_surcharge_paise: int
+    tax_before_surcharge_paise: Optional[int]
     surcharge_paise: int
-    tax_paise: int                    # including cess
+    tax_paise: Optional[int]          # including cess; None where the tax is at the assessee's own slab rate (POST-A-998)
     surcharge_rate_percent: Optional[int]
 
 
@@ -148,7 +148,7 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
         notes.append(gap)
     rates = held if held is not None else sr.rates_for(fy)      # cess only, for a year the registry lacks (the gap above says so)
 
-    before: dict[int, int] = {}
+    before: dict[int, Optional[int]] = {}
     if held is None:
         notes.append(
             f"The registry holds no rates for FY {fy}, so the annual §112A exemption and the surcharge are NOT applied and each "
@@ -163,7 +163,11 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
 
     out: list[Offer] = []
     for i, t in enumerate(transfers):
-        tax = max(0, before[i])
+        worked = before[i]
+        if worked is None:
+            out.append(Offer(t.register_id, None, 0, None, None))
+            continue
+        tax = max(0, worked)
         rate: Optional[int] = None
         surcharge = 0
         if held is not None and ladder_applies and total_income_paise is not None and _is_capped(t.section_ref):
@@ -190,8 +194,7 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
             notes.append(
                 "Surcharge is included at the registry's bracket for the total income given, capped for §111A"
                 + (", §112A and §112 " if held.s112_gains_are_capped else " and §112A ") + "gains; marginal relief is not modelled.")
-            if any(not _is_capped(t.section_ref) for t in transfers):
+            if any(not _is_capped(t.section_ref) and t.engine_tax_paise is not None for t in transfers):
                 notes.append(
-                    "A gain taxed at the assessee's own slab, or a crypto asset's under section 115BBH, carries no surcharge here: it "
-                    "depends on the regime, which is not known.")
+                    "A crypto asset's gain under section 115BBH carries no surcharge here: it depends on the regime, which is not known.")
     return out, notes

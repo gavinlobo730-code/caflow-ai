@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from typing import Optional
 from core.authz import assert_client_access
 from core.permissions import can_user
-from domain.income_tax.capital_gains_engine import compute_register_entry
+from domain.income_tax.capital_gains_engine import GainNotKnown, compute_register_entry
 from domain.income_tax.assessee import assessee_kind_for_entity_type
 from domain.income_tax.advance_tax_interest_engine import (
     compute_234c_interest, installment_schedule, installment_rules, InstallmentPayment, INSTALLMENT_RULES, UnforeseenIncome,
@@ -175,6 +175,9 @@ def advance_tax_unforeseen_income(*, client_id: str, fy: FYLabel, total_income_p
     for r in rows:
         try:
             res = compute_register_entry(r)
+        except GainNotKnown as asked:
+            caveats.append(f"{str(r.get('asset_description') or 'One sale')[:200]} is not offered until this is recorded on the register: {' '.join(asked.questions)}")
+            continue
         except (ValueError, KeyError, TypeError):
             # A register row the engine cannot recompute is left out and not
             # guessed at; the register screen is where it is repaired.
@@ -190,7 +193,7 @@ def advance_tax_unforeseen_income(*, client_id: str, fy: FYLabel, total_income_p
     caveats.extend(notes)
     out = []
     for (r, res), o in zip(computed, offers, strict=True):
-        if res.gain_paise <= 0 or o.tax_paise <= 0:
+        if res.gain_paise <= 0 or (o.tax_paise is not None and o.tax_paise <= 0):
             continue
         out.append({
             "source": "capital_gains_register",
@@ -201,13 +204,13 @@ def advance_tax_unforeseen_income(*, client_id: str, fy: FYLabel, total_income_p
             "gain_paise": res.gain_paise,
             "tax_paise": o.tax_paise,
             "surcharge_paise": o.surcharge_paise,
-            "is_estimate": True,
-            "rate_is_a_slab_estimate": res.is_slab_rate_estimate,
+            "is_estimate": o.tax_paise is not None,
+            "is_at_slab_rate": res.is_at_slab_rate,
         })
-    if any(c["rate_is_a_slab_estimate"] for c in out):
+    if any(c["is_at_slab_rate"] for c in out):
         caveats.append(
-            "At least one gain is taxed at the assessee's own slab rate, which "
-            "the register cannot know; it is shown at a flat stand-in.")
+            "A gain taxed at the client's own slab rate is offered without its tax: "
+            "enter the tax it adds from the computation of income.")
     return return_working._about_year({"fy": fy, "kinds": kinds, "candidates": out,
                                "caveats": caveats}, fy)
 

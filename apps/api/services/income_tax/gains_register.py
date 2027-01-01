@@ -5,10 +5,9 @@ from __future__ import annotations
 
 from datetime import date
 from fastapi import HTTPException
-from typing import Optional
 from core.authz import assert_client_access, can_access_client
 from domain.income_tax.capital_gains_engine import (
-    compute_capital_gains, compute_register_entry, fy_for_date, section_48_gain_paise, CII_BY_FY, LATEST_CII_FY,
+    ASSESSEE_UNSPECIFIED, CII_BY_FY, LATEST_CII_FY, CapitalGainsResult, GainNotKnown, Improvement, compute_capital_gains, fy_for_date, register_entry_gain,
 )
 from domain.income_tax import act_2025_places
 from domain.income_tax import reinvestment_exemption as rex
@@ -28,14 +27,18 @@ def get_cii_table(*, current_user: dict):
     return {"cii_by_fy": CII_BY_FY, "latest_verified_fy": LATEST_CII_FY}
 
 
-def _cg_response(r) -> dict:
+def _cg_response(r: CapitalGainsResult) -> dict:
+    """The working as the screen reads it. The indexed figures are left out where the index or the year of an improvement is not known, and the tax
+    where the gain is taxed at the assessee's own slab rate. `gaps` is a choice the assessee still has, `caveats` are settled reasons a section does
+    not reach this transfer, and `questions` is empty because there would be no working otherwise."""
     return {
+        "questions": [],
         "holding_months": r.holding_months,
         "is_long_term": r.is_long_term,
         "gain_type": "LTCG" if r.is_long_term else "STCG",
         "gain_paise": r.gain_paise,
-        "indexed_cost_paise": r.indexed_cost_paise,
-        "gain_with_indexation_paise": r.gain_with_indexation_paise,
+        "indexed_cost_paise": r.indexed_cost_paise if r.indexed_cost_is_known else None,
+        "gain_with_indexation_paise": r.gain_with_indexation_paise if r.indexed_cost_is_known else None,
         "tax_rate_percent": r.tax_rate_percent,
         "tax_with_indexation_percent": r.tax_with_indexation_percent,
         "tax_without_indexation_paise": r.tax_without_indexation_paise,
@@ -43,25 +46,13 @@ def _cg_response(r) -> dict:
         "tax_liability_paise": r.tax_liability_paise,
         "section_ref": r.section_ref,
         "note": r.note,
-        "is_slab_rate_estimate": r.is_slab_rate_estimate,
-        # IT-29. A DIFFERENT fact from is_slab_rate_estimate above, which is
-        # about the RATE: this says the Cost Inflation Index itself fell back
-        # to the newest year the table holds. The screen shows the figure
-        # either way — an estimate is what a CA wants in May, before June's
-        # notification — and now says which it is.
-        "indexation_is_estimated": r.indexation_is_estimated,
-        "indexation_note": r.indexation_note,
+        "is_at_slab_rate": r.is_at_slab_rate,
         "index_source_note": r.index_source_note,
         # The index each year was worked out with, so the screen does not look one up: an asset bought before 2001-02 takes that
         # year's (Explanation (iii) to §48).
         "cii_purchase": r.cii_purchase,
         "cii_sale": r.cii_sale,
-        # IT-19 / IT-28. The cost §48 was actually computed on — the actual
-        # cost, or the §55(2)(ac) deemed cost where the substitution ran — and
-        # the two lists that are NOT interchangeable: `gaps` are facts nobody
-        # recorded and a CA has to go and find, `caveats` are settled reasons
-        # a section does not reach this transfer. The screen renders them
-        # differently for that reason.
+        # The cost §48 was computed on: the actual cost, or the §55(2)(ac) deemed cost where the substitution ran (IT-19).
         "cost_of_acquisition_paise": r.cost_of_acquisition_paise,
         "grandfathered_cost_is_applied": r.grandfathered_cost_is_applied,
         "grandfathering_working": list(r.grandfathering_working),
@@ -70,18 +61,32 @@ def _cg_response(r) -> dict:
     }
 
 
+#: What the same answer holds while a fact is missing: how long it was held, what to say, and no figure.
+_NO_FIGURE = {k: None for k in (
+    "is_long_term", "gain_type", "gain_paise", "indexed_cost_paise", "gain_with_indexation_paise", "tax_rate_percent", "tax_with_indexation_percent",
+    "tax_without_indexation_paise", "tax_with_indexation_paise", "tax_liability_paise", "section_ref", "note", "is_at_slab_rate", "index_source_note",
+    "cii_purchase", "cii_sale", "cost_of_acquisition_paise", "grandfathered_cost_is_applied")}
+
+
+def _work(req: ComputeCapitalGainsRequest) -> CapitalGainsResult:
+    return compute_capital_gains(
+        req.asset_type, req.purchase_date, req.sale_date, req.purchase_cost_paise, req.sale_value_paise, req.improvement_cost_paise,
+        assessee_type=req.assessee_type, is_listed_security=req.is_listed_security, fmv_31_01_2018_paise=req.fmv_31_01_2018_paise,
+        is_zero_coupon_bond=req.is_zero_coupon_bond,
+        improvements=[Improvement(i.cost_paise, i.financial_year) for i in req.improvements] if req.improvements else None)
+
+
 def compute_capital_gains_endpoint(*, req: ComputeCapitalGainsRequest, current_user: dict):
     """Stateless capital-gains estimator — does not persist anything.
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal"""
-    result = compute_capital_gains(
-        req.asset_type, req.purchase_date, req.sale_date,
-        req.purchase_cost_paise, req.sale_value_paise, req.improvement_cost_paise,
-        assessee_type=req.assessee_type,
-        is_listed_security=req.is_listed_security,
-        fmv_31_01_2018_paise=req.fmv_31_01_2018_paise,
-        is_zero_coupon_bond=req.is_zero_coupon_bond,
-    )
-    return return_working._about_year(_cg_response(result), fy_for_date(req.sale_date))
+    try:
+        answer = _cg_response(_work(req))
+    except GainNotKnown as asked:
+        answer = {**_NO_FIGURE, "questions": list(asked.questions), "holding_months": asked.holding_months,
+                  "grandfathering_working": [], "gaps": [], "caveats": []}
+    except ValueError as wrong:
+        raise HTTPException(status_code=422, detail=str(wrong)) from wrong
+    return return_working._about_year(answer, fy_for_date(req.sale_date))
 
 
 def list_capital_gains(*, client_id: str, current_user: dict):
@@ -96,18 +101,20 @@ def list_capital_gains(*, client_id: str, current_user: dict):
     res = (db.table("capital_gains").select("*")
            .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
            .order("sale_date", desc=True).execute())
-    return [{**r, "gain_paise": _entry_gain(r)} for r in res.data or []]
+    return [{**r, **_entry_gain(r)} for r in res.data or []]
 
 
-def _entry_gain(row: dict) -> Optional[int]:
-    """The gain s.48 gives on a register row, or None where the row cannot be read. The screen subtracted the costs itself, so a
+def _entry_gain(row: dict) -> dict:
+    """The gain s.48 gives on a register row, or None and what the row still has to say. The screen subtracted the costs itself, so a
     holding bought before 01-02-2018 was listed with a larger gain than the one it is taxed on."""
     try:
-        return section_48_gain_paise(compute_register_entry(row), date.fromisoformat(str(row["sale_date"])[:10]))
+        return {"gain_paise": register_entry_gain(row)[0], "questions": []}
+    except GainNotKnown as asked:
+        return {"gain_paise": None, "questions": list(act_2025_places.say(list(asked.questions), fy_for_date(date.fromisoformat(str(row["sale_date"])[:10]))))}
     except (KeyError, TypeError, ValueError):
         # A row with no readable date or cost has no gain to state: the screen shows None as a dash, never as nil, and the row
         # itself is still listed so the CA can see it.
-        return None
+        return {"gain_paise": None, "questions": []}
 
 
 def create_capital_gains(*, req: CreateCapitalGainsRequest, current_user: dict):
@@ -120,14 +127,14 @@ def create_capital_gains(*, req: CreateCapitalGainsRequest, current_user: dict):
     # (task #230 fix) — the identical gap, missed on this sibling endpoint.
     assert_client_access(current_user, req.client_id)
     db = _db()
-    result = compute_capital_gains(
-        req.asset_type, req.purchase_date, req.sale_date,
-        req.purchase_cost_paise, req.sale_value_paise, req.improvement_cost_paise,
-        assessee_type=req.assessee_type,
-        is_listed_security=req.is_listed_security,
-        fmv_31_01_2018_paise=req.fmv_31_01_2018_paise,
-        is_zero_coupon_bond=req.is_zero_coupon_bond,
-    )
+    try:
+        result = _work(req)
+    except GainNotKnown as asked:
+        raise HTTPException(status_code=422, detail=" ".join((
+            "Say this first, because the tax on this sale depends on it.",
+            *act_2025_places.say(list(asked.questions), fy_for_date(req.sale_date))))) from asked
+    except ValueError as wrong:
+        raise HTTPException(status_code=422, detail=str(wrong)) from wrong
     payload = {
         "firm_id": current_user["firm_id"],
         "client_id": req.client_id,
@@ -138,16 +145,8 @@ def create_capital_gains(*, req: CreateCapitalGainsRequest, current_user: dict):
         "purchase_cost_paise": req.purchase_cost_paise,
         "improvement_cost_paise": req.improvement_cost_paise,
         "sale_value_paise": req.sale_value_paise,
-        # NULL RATHER THAN A PROVISIONAL INDEX (IT-29). `indexed_cost_paise` is
-        # nullable, and nothing recomputes a stored row: a figure written from
-        # an unnotified year's fallback index is wrong the moment the
-        # notification lands, and it is wrong in the direction that OVERSTATES
-        # the gain. An absence the CA can fill in is honest; a stale number
-        # that reads as computed is not. The response still carries the
-        # estimate and the sentence saying why, so nothing is hidden — only
-        # nothing is STORED that will silently go stale.
-        "indexed_cost_paise": (None if result.indexation_is_estimated
-                               else result.indexed_cost_paise),
+        # NULL where the index or the year of an improvement is not known (IT-29). The entry was taken because its tax does not turn on it.
+        "indexed_cost_paise": result.indexed_cost_paise if result.indexed_cost_is_known else None,
         "gain_type": "LTCG" if result.is_long_term else "STCG",
         "tax_rate_percent": result.tax_rate_percent,
         # IT-19. What was SOLD, in the vocabulary the s.54 family charges on.
@@ -168,6 +167,9 @@ def create_capital_gains(*, req: CreateCapitalGainsRequest, current_user: dict):
         "fmv_31_01_2018_paise": req.fmv_31_01_2018_paise,
         # POST-A-741 (migration 851): a notified zero coupon bond (s.2(48)), the third fact; NULL is NOT RECORDED.
         "is_zero_coupon_bond": req.is_zero_coupon_bond,
+        # Migration 1021: who sold, and when each improvement was made. NULL is NOT RECORDED.
+        "assessee_type": None if req.assessee_type == ASSESSEE_UNSPECIFIED else req.assessee_type,
+        "improvements": [i.model_dump() for i in req.improvements] or None,
     }
     row = db.table("capital_gains").insert(payload).execute()
     record = (row.data or [{}])[0]

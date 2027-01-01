@@ -18,7 +18,7 @@ from core.ist_clock import fy_bounds
 from domain.income_tax import house_property as hp
 from domain.income_tax import schedule_cg_rows as cg
 from domain.income_tax import schedule_hp_rows
-from domain.income_tax.capital_gains_engine import compute_register_entry
+from domain.income_tax.capital_gains_engine import GainNotKnown, compute_register_entry
 from models.income_tax_worksheets import HousePropertyPayload
 from services import capital_gain_exemption_service as cgx
 from services import income_tax_worksheet_service as worksheets
@@ -100,14 +100,18 @@ def for_filing(db: Any, *, firm_id: str, filing: dict, computation: Optional[dic
         out.append(houses)
     entries = _register(db, firm_id=firm_id, client_id=client_id, fy=fy)
     claims = _claims(db, firm_id=firm_id, gain_ids=[str(e["id"]) for e in entries]) if entries else {}
-    sales, unread = [], []
+    sales, unread, waiting = [], [], []
     for entry in entries:
         try:
             sales.append(_sale(entry, _exempted(entry, claims.get(str(entry["id"])) or [], firm_id)))
+        except GainNotKnown as asked:
+            waiting.append(f"{str(entry.get('asset_description') or 'An asset')} is not on this sheet until this is recorded on the register: {' '.join(asked.questions)}")
         except (KeyError, TypeError, ValueError):   # a register row with no readable date or kind: named below, never left out quietly
             unread.append(str(entry.get("asset_description") or "An asset"))
     gains = cg.schedules(form, assessment_year, sales, individual_or_huf=_client_is_a_person(client_id, firm_id) if sales else None, heads=heads)
-    if unread:
+    if unread or waiting:
         gains = gains or [{"title": "Capital gains", "blocks": [], "to_key": [], "says": []}]
+        gains[0]["says"].extend(waiting)
+    if unread:
         gains[0]["says"].append(f"Not on this sheet, because the register's row could not be read: {', '.join(unread)}. Correct it on the register.")
     return out + gains

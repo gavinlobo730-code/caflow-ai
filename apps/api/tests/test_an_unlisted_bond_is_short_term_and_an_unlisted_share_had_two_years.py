@@ -54,12 +54,12 @@ def test_the_acts_say_so(name, words):
 # ── 1. an unlisted bond from 23-07-2024 ──────────────────────────────────────
 
 def test_an_unlisted_bond_is_short_term_however_long_it_was_held():
-    """Bought in 2015 for Rs 10 lakh, sold in 2025 for Rs 30 lakh. The engine said Rs 2.5 lakh (12.5%); the slab figure is Rs 6 lakh."""
+    """Bought in 2015 for Rs 10 lakh, sold in 2025 for Rs 30 lakh. The engine said Rs 2.5 lakh (12.5%); it is taxed at the slab rate."""
     r = compute_capital_gains("bonds", date(2015, 6, 1), date(2025, 6, 2), 10 * L, 30 * L, is_listed_security=False)
     assert r.is_long_term is False
     assert r.section_ref.startswith("Section 50AA")
-    assert r.is_slab_rate_estimate is True
-    assert r.tax_liability_paise == 6 * L
+    assert r.is_at_slab_rate is True
+    assert r.tax_liability_paise is None, "Rs 6 lakh was shown, at a 30% nobody had said was theirs"
     assert "however long it was held" in r.note
     assert r.gaps == ()
 
@@ -78,10 +78,10 @@ def test_a_listed_bond_keeps_twelve_months_and_is_told_about_a_market_linked_deb
     assert "market linked debenture" in r.note
 
 
-def test_an_unrecorded_listing_is_taken_as_unlisted_and_named_at_any_length():
-    r = compute_capital_gains("bonds", date(2015, 6, 1), date(2025, 6, 2), 10 * L, 30 * L)
-    assert r.section_ref.startswith("Section 50AA")
-    assert len(r.gaps) == 1 and "s.50AA" in r.gaps[0] and "over-states" in r.gaps[0]
+def test_an_unrecorded_listing_is_asked_at_any_length():
+    with pytest.raises(cg.GainNotKnown) as asked:
+        compute_capital_gains("bonds", date(2015, 6, 1), date(2025, 6, 2), 10 * L, 30 * L)
+    assert len(asked.value.questions) == 1 and "s.50AA" in asked.value.questions[0]
     # Held under a year it is short-term either way, so nothing is asked.
     short = compute_capital_gains("bonds", date(2025, 1, 1), date(2025, 6, 2), 10 * L, 12 * L)
     assert short.gaps == ()
@@ -143,5 +143,5 @@ def test_only_the_cost_of_acquisition_comes_off_a_virtual_digital_asset():
     assert "the improvement cost was not taken off" in r.note
     without = compute_capital_gains("vda", date(2024, 6, 1), date(2025, 6, 2), 10 * L, 30 * L)
     assert without.tax_liability_paise == 6 * L and "improvement" not in without.note
-    house = compute_capital_gains("property", date(2015, 6, 1), date(2025, 6, 2), 10 * L, 30 * L, improvement_cost_paise=5 * L)
+    house = compute_capital_gains("property", date(2015, 6, 1), date(2025, 6, 2), 10 * L, 30 * L, improvement_cost_paise=5 * L, assessee_type="other")
     assert house.gain_paise == 15 * L
