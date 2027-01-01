@@ -73,6 +73,9 @@ NON_LEVYING_STATES: dict[str, str] = {
     "AR": "Arunachal Pradesh",
 }
 
+#: On neither list, because nothing was read either way (POST-A-996): a run there says so and never that none is charged.
+UNREAD_STATES: dict[str, str] = {"DN": "Dadra & Nagar Haveli and Daman & Diu", "GA": "Goa"}
+
 
 @dataclass(frozen=True)
 class PTEnded:
@@ -102,7 +105,7 @@ def ended(state: str | None, on: date | None = None) -> PTEnded | None:
 def state_name(code: str) -> str:
     """The state's name in a sentence, whether or not it still charges the tax."""
     end = ENDED_STATES.get(code)
-    return LEVYING_STATES.get(code) or (end.name if end else NON_LEVYING_STATES.get(code, code))
+    return LEVYING_STATES.get(code) or (end.name if end else NON_LEVYING_STATES.get(code) or UNREAD_STATES.get(code, code))
 
 
 def levying_states(on: date | None = None) -> dict[str, str]:
@@ -303,7 +306,7 @@ def classify_for_employee(pt_applicable, state: str | None, on: date | None = No
                   "state is recorded — so nothing is withheld and nothing can be. "
                   "Professional tax is set by each STATE, so which one decides both "
                   "the slab and whether anything is due at all. "
-                  "Set the employee's professional tax state, or untick it."))
+                  "Choose the State they work in on the employee's record, or untick it."))
     if (state or "").strip().upper() == greater_chennai.STATE:
         # In Tamil Nadu the city or town charges it, so the state code alone answers nothing (POST-A-885). What the Corporation's own tax
         # comes to, and what is missing to say so, is the run's question: it turns on last year's pay.
@@ -345,6 +348,11 @@ def classify_state(state: str | None, on: date | None = None) -> PTResult:
             f"in this run, not a finding that nothing is due. Check the state's "
             f"current notification and record its slabs in Settings, under Tax and "
             f"statutory values."))
+
+    if code in UNREAD_STATES:
+        return PTResult(0, modelled=False, note=(
+            f"Whether {UNREAD_STATES[code]} charges professional tax has not been read here, so NOTHING has been deducted and nothing says that "
+            f"nothing is due. Ask there, and if it is charged record its slabs in Settings, under Tax and statutory values."))
 
     return PTResult(0, modelled=False, note=(
         f"State code {code!r} is not recognised, so it cannot be told apart from a "

@@ -40,12 +40,12 @@ export function LabourWelfareFundCard({ clientId }: { clientId: string }) {
       <div>
         <h2 className="text-sm font-semibold text-ps-ink">Labour Welfare Fund</h2>
         <p className="text-2xs text-ps-label mt-0.5">
-          A small contribution some States take from employees and employers. It is worked out here for Maharashtra and Karnataka. For any other State that
-          has one, the payroll run says it was not worked out.
+          A small contribution some States take from employees and employers. It is worked out here for Maharashtra and Karnataka, and for a State whose
+          amounts your firm recorded in Settings. For any other State that has one, the payroll run says it was not worked out.
         </p>
       </div>
       {error && <Callout tone="problem">{error}</Callout>}
-      {data && states.length === 0 && <p className="text-xs text-ps-ink">This client has no active employee recorded in Maharashtra or Karnataka.</p>}
+      {data && states.length === 0 && <p className="text-xs text-ps-ink">This client has no active employee recorded in a State whose fund is worked out here.</p>}
       {states.map(s => <StateAnswer key={s.state} clientId={clientId} state={s} onSaved={show} />)}
     </div>
   );

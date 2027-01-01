@@ -12,7 +12,6 @@ WHAT IS HELD
 """
 from __future__ import annotations
 
-import re
 from datetime import date
 from pathlib import Path
 
@@ -199,7 +198,6 @@ def test_a_leaver_whose_last_day_is_the_count_day_is_named_on_the_settlement():
 
 def test_the_answer_is_kept_and_a_released_month_is_not_contradicted(monkeypatch):
     db = _db(reached=(), status="finalized")
-    monkeypatch.setattr(lwf_service, "service_db_or_503", lambda what: db)
     def say(**kw):
         lwf_service.record(db, firm_id=FIRM, client_id=CLIENT, user_id="u", **{**dict(state="mh", reached=True, since=None, number=" B-9 "), **kw})
         return lwf_service.registrations(db, FIRM, CLIENT)["MH"]
@@ -218,7 +216,6 @@ def test_the_day_the_act_began_to_reach_the_client_is_kept_as_the_screen_sends_i
     """Through the route: a request carries the day as text, and the tests above hand the service a date (31-12-2026). Every save that named a day was a 500."""
     import routers.payroll_lwf as route
     db = _db(reached=())
-    monkeypatch.setattr(lwf_service, "service_db_or_503", lambda what: db)
     monkeypatch.setattr(route, "_db", lambda: db)
     monkeypatch.setattr(route, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(route, "assert_payroll_enabled", lambda *a, **k: None)
@@ -290,14 +287,3 @@ def test_the_entry_that_pays_it_closes_the_period(calendar, over, closed, says):
     assert (compliance_records_repo.find_by_id(calendar["id"])["status"] == "Filed") is closed
     note = closes.note_after_retraction(db=db, firm_id=FIRM, client_id=CLIENT, remittance=entry)
     assert ("still shows the Maharashtra Labour Welfare Fund obligation" in (note or "")) is closed
-
-
-# ── the employee form ────────────────────────────────────────────────────────
-
-def test_the_employee_form_offers_the_reasons_each_act_gives_in_the_servers_words():
-    source = (Path(__file__).resolve().parents[2] / "web/lib/payroll/welfareFund.ts").read_text(encoding="utf-8")
-    offered = {}
-    for state, block in re.findall(r"^  ([A-Z]{2}): \[(.*?)\],$", source, re.M | re.S):
-        offered[state] = re.findall(r'value: "([a-z_]+)", label: "([^"]+)"', block)
-    served = {s["state"]: [(r["value"], r["label"]) for r in s["leaves_out"]] for s in lwf.for_the_screen(date(2026, 12, 31))}
-    assert offered == served

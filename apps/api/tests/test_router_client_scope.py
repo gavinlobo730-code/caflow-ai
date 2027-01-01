@@ -1070,6 +1070,8 @@ EXEMPT: dict[str, str] = {
         "professional tax is a state levy, so one recorded slab set serves "
         "every client of the firm in that state. The run that USES it is "
         "client-guarded.",
+    "/api/payroll/work-states":
+        "every State and what payroll works out there (domain/payroll/work_state), read with the firm's own two tables above. No client is in it.",
     "/api/payroll/statutory-values/pt":
         "same table: recording and removing one state's slab set.",
     "/api/payroll/labour-welfare-fund/amounts":

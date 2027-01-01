@@ -116,7 +116,7 @@ def test_released_months_here_add_to_the_position():
 
 _SLIP_EMP = {"id": EMP, "name": "Asha", "basic_paise": 10_00_000, "hra_percent": 0, "da_percent": 0, "lta_paise": 0,
              "medical_paise": 0, "special_allowance_paise": 0, "other_allowances_paise": 0, "pf_applicable": False,
-             "esi_applicable": False, "pt_applicable": False, "joining_date": "2020-04-01"}
+             "esi_applicable": False, "pt_state": "KA", "pt_applicable": False, "joining_date": "2020-04-01"}
 
 
 def _slip_through_the_run_path(db, monkeypatch, annual_tax=600_000):
@@ -282,7 +282,7 @@ def rel_db(monkeypatch):
         d.seed("payroll_employees", {
             "id": emp_id, "firm_id": _REL_FIRM, "client_id": _REL_CLIENT, "name": name, "basic_paise": 5_000_000,
             "hra_percent": 0.0, "da_percent": 0.0, "other_allowances_paise": 0, "lta_paise": 0, "medical_paise": 0,
-            "special_allowance_paise": 0, "pf_applicable": False, "esi_applicable": False, "pt_applicable": False,
+            "special_allowance_paise": 0, "pf_applicable": False, "esi_applicable": False, "pt_state": "KA", "pt_applicable": False,
             "is_active": True, "status": "active", "joining_date": "2020-04-01"})
         for month in (9, 10):
             d.seed("attendance", {"firm_id": _REL_FIRM, "employee_id": emp_id, "month": month, "year": 2026,

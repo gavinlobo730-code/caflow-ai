@@ -159,6 +159,8 @@ def test_every_exception_names_what_it_blocks():
              date_of_birth=None),
         fy="2026-27", old_regime=True)
     assert len(rows) == 6
+    # Either the State is recorded and nothing is worked out for it, or it is not recorded at all.
+    rows += [r for r in exc.for_employee(_emp(pt_state=None, pt_applicable=False), fy="2026-27") if r["kind"] == "work_state"]
     assert all(r["blocks"] and r["note"] and r["employee"] for r in rows)
     assert {r["kind"] for r in rows} == set(exc.KINDS)
 

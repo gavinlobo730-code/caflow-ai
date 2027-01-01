@@ -42,7 +42,6 @@ def db(monkeypatch):
     fake.seed("clients", {"id": CLIENT, "firm_id": FIRM, "client_name": "Acme"})
     fake.seed("payroll_employees", _emp())
     fake.seed("payroll_runs", {"id": "RUN", "firm_id": FIRM, "client_id": CLIENT, "month": "2026-12", "status": "draft"})
-    monkeypatch.setattr(lwf_service, "service_db_or_503", lambda what: fake)
     return fake
 
 

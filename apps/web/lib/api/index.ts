@@ -6261,6 +6261,8 @@ export const api = {
     list: () => request<ApiResp<{
       pt_slabs: PTSlabRow[];
       pt_levying_states: Record<string, string>;
+      /** Every State and union territory, by the code payroll keeps. */
+      states: Record<string, string>;
       pt_modelled_states: string[];
       pt_recorded_states: string[];
       pt_conflicts: string[];
@@ -8530,6 +8532,8 @@ export const api = {
     pfRate: (clientId: string) => request<ApiResp<PfRate>>(`/api/payroll/pf-rate?client_id=${encodeURIComponent(clientId)}`),
     savePfRate: (body: { client_id: string; kind: string | null; first_month: string | null; last_month: string | null }) =>
       request<ApiResp<PfRate>>("/api/payroll/pf-rate", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/pf-rate">) }),
+    /** Every State an employee may work in, and what payroll works out there and what it does not (POST-A-996). */
+    workStates: () => request<ApiResp<Data<"GET /api/payroll/work-states">>>("/api/payroll/work-states"),
     /** Whether the Labour Welfare Fund Act of each State held reaches the client (POST-A-934). */
     labourWelfareFund: (clientId: string) => request<ApiResp<LwfAnswer>>(`/api/payroll/labour-welfare-fund?client_id=${encodeURIComponent(clientId)}`),
     saveLabourWelfareFund: (body: { client_id: string; state: string; reached: boolean; since: string | null; number: string | null }) =>

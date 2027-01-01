@@ -38,7 +38,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { statusWords } from "@/lib/text/statusWords";
-import type { Employee, PayrollRun } from "@/components/payroll/payrollShared";
+import type { PayrollRun } from "@/components/payroll/payrollShared";
+import type { Employee } from "@/components/payroll/shared";
 import { StatusBadge, apiFetch, fmt } from "@/components/payroll/payrollShared";
 import { SalaryStructuresTab } from "@/components/payroll/SalaryStructuresTab";
 import { LazyAddEmployeeModal } from "@/components/payroll/LazyAddEmployeeModal";
@@ -224,6 +225,7 @@ const EMPLOYEE_EXPORT_COLUMNS: { key: string; header: string; accessor: (row: Em
   { key: "hra_percent", header: "HRA %", accessor: (e) => e.hra_percent },
   { key: "pf_applicable", header: "PF Applicable", accessor: (e) => (e.pf_applicable ? "Yes" : "No") },
   { key: "esi_applicable", header: "ESI Applicable", accessor: (e) => (e.esi_applicable ? "Yes" : "No") },
+  { key: "pt_state", header: "PT State", accessor: (e) => e.pt_state ?? "" },
   { key: "pt_applicable", header: "PT Applicable", accessor: (e) => (e.pt_applicable ? "Yes" : "No") },
   { key: "status", header: "Status", accessor: (e) => e.status },
 ];
@@ -263,6 +265,7 @@ function EmployeesTab({ clientId }: { clientId: string }) {
   // so an employee could be created and paid and nothing else — six finished
   // backend capabilities, including the leaver's settlement, had no way in.
   const [openEmployee, setOpenEmployee] = useState<Employee | null>(null);
+  const [editing, setEditing] = useState<Employee | null>(null);
   const { can } = usePermissions();
 
   const load = useCallback(async () => {
@@ -390,6 +393,17 @@ function EmployeesTab({ clientId }: { clientId: string }) {
           onSaved={() => { setShowAdd(false); load(); reloadStaffLinks(); }}
         />
       )}
+      {/* The same form on somebody already on the payroll (POST-A-996): the drawer's Profile holds the pay and the identifiers and not the
+          State they work in, which a finding on a run sends the person here to record. */}
+      {editing && (
+        <LazyAddEmployeeModal
+          clients={clientsForModal}
+          lockedClientId={clientId}
+          employee={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); load(); }}
+        />
+      )}
 
       <StaffLinksPanel links={staffLinks} side="payroll" onChanged={() => { void load(); reloadStaffLinks(); }} />
 
@@ -436,7 +450,13 @@ function EmployeesTab({ clientId }: { clientId: string }) {
                 <td data-label="PF" className="px-4 py-3">{e.pf_applicable ? <span className="text-3xs px-1.5 py-0.5 bg-state-ready-surface text-state-ready rounded">Yes</span> : <span className="text-3xs text-ps-hint">No</span>}</td>
                 <td data-label="ESI" className="px-4 py-3">{e.esi_applicable ? <span className="text-3xs px-1.5 py-0.5 bg-state-ready-surface text-state-ready rounded">Yes</span> : <span className="text-3xs text-ps-hint">No</span>}</td>
                 <td data-label="Status" className="px-4 py-3"><span className={cn("text-3xs px-1.5 py-0.5 rounded font-medium", e.status === "active" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem")}>{statusWords(e.status)}</span></td>
-                <td data-card="actions" className="px-4 py-3 text-right">
+                <td data-card="actions" className="px-4 py-3 text-right whitespace-nowrap">
+                  {can("payroll", "write") && (
+                    <button onClick={() => setEditing(e)} aria-label={`Edit ${e.name}`}
+                      className="mr-1.5 text-2xs px-2 py-1 border border-ps-border rounded-lg text-ps-body hover:bg-ps-muted">
+                      Edit
+                    </button>
+                  )}
                   <button onClick={() => setOpenEmployee(e)}
                     className="text-2xs px-2 py-1 border border-ps-border rounded-lg text-ps-body hover:bg-ps-muted">
                     Open

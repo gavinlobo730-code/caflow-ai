@@ -124,7 +124,7 @@ def _finalize_payroll(db, month="2025-05", basic_paise=3_00_000_00, pan="ABCDE12
         "basic_paise": basic_paise, "hra_percent": 0.0, "da_percent": 0.0,
         "other_allowances_paise": 0, "lta_paise": 0, "medical_paise": 0,
         "special_allowance_paise": 0, "pf_applicable": False, "esi_applicable": False,
-        "pt_applicable": False, "is_active": True, "status": "active",
+        "pt_state": "KA", "pt_applicable": False, "is_active": True, "status": "active",
     })
     # Attendance is entered, not defaulted. Migration 328 blocks a finalise with
     # an unresolved gap, and "nobody entered attendance" is one — this fixture

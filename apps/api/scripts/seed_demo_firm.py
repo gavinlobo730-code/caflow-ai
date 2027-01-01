@@ -523,6 +523,9 @@ def _payroll(api: Api, c, client_id: str, bank_id: Optional[str],
     if registrations:
         api.put("/api/payroll/statutory-identity", {"client_id": client_id, **registrations})
         written["payroll_registrations"] += 1
+    levies = fixture.state_levies(c)
+    api.put("/api/payroll/statutory-identity/pt", {"client_id": client_id, **levies["pt"]})
+    api.put("/api/payroll/labour-welfare-fund", {"client_id": client_id, **levies["lwf"]})
 
     employee_ids = []
     for e in c.employees:
@@ -539,6 +542,7 @@ def _payroll(api: Api, c, client_id: str, bank_id: Optional[str],
             "basic_paise": e.basic_paise,
             "hra_percent": e.hra_percent,
             "special_allowance_paise": e.special_paise,
+            "pt_state": fixture.work_state_of(c),
             "uan": e.uan,
             "bank_account_no": e.bank_account_no,
             "bank_ifsc": e.bank_ifsc,
