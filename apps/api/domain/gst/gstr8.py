@@ -46,10 +46,13 @@ SAME WAY
       15/2024-Central Tax halves the CENTRAL tax rate under s.52 to 0.25 per
       cent from 10-07-2024; 1/2024-Integrated Tax halves the integrated rate to
       0.5 per cent and 1/2024-Union Territory Tax the Union Territory's to 0.25,
-      the same day (all read, 19-12-2026). Maharashtra's own pair is held since
-      25-12-2026 and gives the central rate on both sides of the change
-      (52/2018 and 15/2024-State Tax); no other State's is, and `rate_note` says
-      so on a statement of any other State (POST-A-882).
+      the same day (all read, 19-12-2026). The STATE half is read too (POST-A-997,
+      1-1-2027): the GST Council's decision of 22 June 2024 states both halves for
+      the Centre and every State ("present 1% (0.5% CGST + 0.5% SGST/ UTGST, or 1%
+      IGST) to 0.5 % (0.25% CGST + 0.25% SGST/UTGST, or 0.5% IGST)", stored in
+      docs/compliance/sources/gst-council/), and the utility refuses a row whose two
+      taxes differ. Maharashtra's own pair is held besides (52/2018 and
+      15/2024-State Tax, POST-A-882); `rate_note` says which, State by State.
 
 TABLE 4 / 4.1 — AN AMENDMENT OF AN EARLIER MONTH'S ROW (POST-A-056)
     The same utility's `tcsa` (Table 4) and `urda` (Table 4.1) arrays carry a
@@ -132,14 +135,11 @@ from datetime import date
 from typing import Optional, Sequence
 from domain.money_sentence import rupee_text
 
-#: The States whose own section 52 notifications are held: docs/compliance/sources/state-gst/ (POST-A-882).
-STATE_HALF_READ = frozenset({"27"})
-
 #: READ 05-12-2026 (POST-A-632): Notification 15/2024-Central Tax, dated 10 July
 #: 2024 and in force from its publication, substitutes "half per cent." with
 #: "0.25 per cent." in Notification 52/2018-Central Tax, the s.52 rate of CENTRAL
 #: tax (docs/compliance/sources/gst-notifications/15-2024-central-tax.txt). With
-#: the State's mirror that is 1% before and 0.5% after, as held below. The month
+#: the State's half (the module docstring) that is 1% before and 0.5% after, as held below. The month
 #: the band starts is still the offline utility's (July 2024, coarse to the
 #: month, so a supply of 1 to 9 July 2024 at 1% is inside the band too).
 #:
@@ -151,27 +151,32 @@ STATE_HALF_READ = frozenset({"27"})
 TCS_RATE_BPS_BEFORE_CHANGE = 100   # 1% — 0.5% CGST + 0.5% SGST, or 1% IGST
 TCS_RATE_BPS_FROM_CHANGE = 50      # 0.5% — 0.25% + 0.25%, or 0.5% IGST
 
-#: What is read and what is not, in words, for the panel (POST-A-765).
+#: Where each rate is read, in words, for the panel (POST-A-765, POST-A-997).
 RATE_NOTE = (
-    "The central, integrated and Union Territory rates are read from their notifications: 0.5, 1 and 0.5 per cent, and from 10 July "
-    "2024 0.25, 0.5 and 0.25 per cent. The State half is set by each State's own notification, which is not held here, so it is taken "
-    "at the central rate. Check it against the State's notification."
+    "Where these rates are read: the central, integrated and Union Territory rates in their notifications (0.5, 1 and 0.5 per cent, and from "
+    "10 July 2024 0.25, 0.5 and 0.25 per cent). The State half is the same in every State: the GST Council's decision of 22 June 2024 gives it "
+    "as 0.5 per cent before and 0.25 per cent after, and the GST portal's GSTR-8 tool refuses a row whose State tax is not equal to its "
+    "central tax."
 )
+STATE_NOTIFICATION_NOT_HELD = " This State's own notification is not held here."
+#: The States whose own section 52 notifications are held besides: docs/compliance/sources/state-gst/ (POST-A-882).
+STATES_OWN_NOTIFICATION = {"27": "Maharashtra's own notifications, 52/2018-State Tax and 15/2024-State Tax"}
+#: A Union Territory without a legislature has no State tax: its half is the Union Territory tax the two notifications above set.
+UNION_TERRITORY_NOTE = " This registration is in a Union Territory without a legislature, so its half is the Union Territory tax."
 
-RATE_NOTE_READ = {
-    "27": ("Both halves are read. Maharashtra's is half per cent (Notification 52/2018-State Tax) and 0.25 per cent from 10 July 2024 "
-           "(Notification 15/2024-State Tax), the same as the central half."),
-}
-
-
-def rates_read(gstin: Optional[str]) -> bool:
-    """Whether both halves of the section 52 rate are read for the State this operator is registered in."""
-    return (gstin or "")[:2] in STATE_HALF_READ
+#: The Union Territories without a legislature (13/2018-Union Territory Tax reaches a supply between two of them): Chandigarh, Dadra
+#: and Nagar Haveli and Daman and Diu, Lakshadweep, Andaman and Nicobar Islands, Ladakh (and 25, the old Daman and Diu code).
+_UT_WITHOUT_LEGISLATURE = frozenset({"04", "25", "26", "31", "35", "38"})
 
 
 def rate_note(gstin: Optional[str]) -> str:
-    """What is read of this operator's rate, in words."""
-    return RATE_NOTE_READ.get((gstin or "")[:2], RATE_NOTE)
+    """Where this operator's rates are read, in words, and whether its State's own notification is held besides."""
+    state = (gstin or "")[:2]
+    if state in _UT_WITHOUT_LEGISLATURE:
+        return RATE_NOTE + UNION_TERRITORY_NOTE
+    own = STATES_OWN_NOTIFICATION.get(state)
+    return RATE_NOTE + (f" It is also in {own}." if own else STATE_NOTIFICATION_NOT_HELD if gstin else "")
+
 
 #: The month the offline utility's own validation stops requiring an exact 1%
 #: and starts accepting a band — read from ValidateMod.bas.txt as "FY < 2024,
@@ -313,11 +318,6 @@ def _enrolment_problems(eid: str, collector_gstin: Optional[str], which: str) ->
 #: The utility's own two answers for an amendment row ("Add" / "Delete" in the sheet, `A` / `D` in the file). Kept as the filer chose; what
 #: the portal does with each is not recorded here.
 ACTIONS = ("add", "delete")
-
-
-#: The Union Territories without a legislature (13/2018-Union Territory Tax reaches a supply between two of them): Chandigarh, Dadra
-#: and Nagar Haveli and Daman and Diu, Lakshadweep, Andaman and Nicobar Islands, Ladakh (and 25, the old Daman and Diu code).
-_UT_WITHOUT_LEGISLATURE = frozenset({"04", "25", "26", "31", "35", "38"})
 
 
 def _between_union_territories_note(row, period: str) -> str:
@@ -488,9 +488,8 @@ def _row_problems(row: SupplyRow, period: str, pos_required: bool, collector_gst
                     f"amount of {rupee_text(net)}). The range is the GST offline "
                     f"tool's. From 10 July 2024 the notified rates are 0.25 per "
                     f"cent central tax, 0.5 per cent integrated tax and 0.25 per "
-                    f"cent Union Territory tax; "
-                    + ("the State's own half is 0.25 per cent too." if rates_read(collector_gstin) else
-                       "each State's own notification is not held, so check the State half before relying on this.")
+                    f"cent Union Territory tax, and the State's own half is 0.25 "
+                    f"per cent too (the GST Council's decision of 22 June 2024)."
                     + _between_union_territories_note(row, period))
 
     if pos_required and not row.place_of_supply:

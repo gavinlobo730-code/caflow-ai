@@ -1,0 +1,106 @@
+GST Council, Minutes of the 23rd Meeting (10 November 2017), paragraph 66: what the Council approved on agenda item 9. Pages 50 and 51 of the detailed agenda of the
+24th Meeting, which carries those minutes. Source: https://gstcouncil.gov.in/sites/default/files/Agenda/Detailed-Agenda.pdf, read 1-1-2027 (IST). Text only.
+SHA-256 of the PDF: 9cd65e42217935571c83bea125fc2a1fd265ace3518de7c75df4673e01eb7b5e
+
+earlier Central Excise duty was not visible to the customer, but now the same was visible in the form of
+CGST, which caused resentment amongst the customers. He stated that it would require change of law
+and it was worth considering. The Secretary suggested that the Law Review Committee could examine
+this proposal. The Hon’ble Chief Minister from Puducherry stated that he had a different view on this
+proposal and stated that customer must know the amount of tax being paid by him. There could be several
+reasons for showing only MRP, but it was a right of the consumer to know the tax paid in the form of
+CGST and SGST. He also agreed that Law Review Committee should examine this and give its
+recommendation. The Council agreed to this proposal.
+
+65.34. The Hon’ble Deputy Chief Minister of Delhi mentioned that there were some more
+recommendations by the GoM. The Secretary informed that many of these recommendations that
+included simplification of return and invoice matching had already been discussed in the officers’ meeting
+and a Committee on Return Filing would examine them. The Hon’ble Deputy Chief Minister of Bihar
+mentioned that the issue of simplification of HSN code should also be looked into by the Committee. The
+Council agreed to this suggestion.
+
+66.          For agenda item 9, the Council approved the following:
+
+        i.       To levy a uniform rate of tax at the rate of 1% under composition scheme for manufacturers
+                 and traders. The turnover for traders shall be counted only for supply of taxable goods. No
+                 change for composition scheme for restaurant.
+        ii.      Supply of services by Composition taxpayer up to Rs.5 lakh per annum shall be allowed by
+                 exempting the same.
+        iii.     Annual turnover eligibility for composition scheme shall be increased to Rs.2 crore from the
+                 present limit of Rs.1 crore by changing the law. Thereafter, eligibility for composition shall
+                 be increased to Rs.1.5 crore per annum.
+        iv.      To allow composition scheme to providers of job work services by changing the
+                 CGST/SGST law and to decide the value limit after the change in law.
+        v.       The changes recommended by GST Council at (iii) above to be implemented only after the
+                 necessary amendment of the CGST Act and SGST Acts.
+        vi.      All stand-alone restaurants irrespective of being air conditioned or otherwise, shall attract
+                 tax at the rate of 5% without input tax credit. Food parcels (or takeaways) from restaurants
+                 shall also attract tax at the rate of 5% without input tax credit.
+        vii.     Restaurants in hotel premises having declared room tariff of less than Rs.7500 per per night
+                 to be levied to tax at the rate of 5% without input tax credit.
+      viii.      Restaurants in hotel premises having declared room tariff of Rs.7500 and above per night
+                 (even for a single room) to attract tax at the rate of 18% with full input tax credit.
+      ix.        Outdoor catering to continue to be taxed at the rate of 18% with full input tax credit.
+      x.         The amount of late fee payable by a taxpayer whose tax liability for that month was ‘NIL’
+                 shall be Rs.20 per day (Rs.10 per day each under CGST & SGST Acts) subject to maximum
+                 Rs.5000 under each Act from October, 2017.
+      xi.        The amount of late fee payable by other taxpayers shall be Rs.50 per day (Rs.25 per day each
+                 under CGST & SGST Acts) subject to maximum Rs.5000 under each Act from October,
+                 2017.
+      xii.       The payment of tax on the advances received for supply of goods shall be dispensed with for
+                 all taxpayers without any turnover limit.
+      xiii.      The Law Review Committee to examine the aspect of showing price inclusive of all taxes
+                 on the bill/invoice in case of B2C transaction.
+
+                                                 Page 50 of 105
+
+                       xiv.          A Return Filing Committee to examine the recommendations on
+               simplification of return, invoice matching and simplification of HSN code.
+
+Agenda item 10: Minutes of 3rd Meeting of Group of Ministers (GoM) on IT challenges in GST
+implementation for information of the Council and discussion on GSTN issues
+
+67.     Introducing the Agenda item, the Hon’ble Deputy Chief Minister of Bihar and Convenor of the
+Group of Ministers (GoM) stated that GoM was not satisfied with the performance of Infosys in the last
+three meetings so far. The Infosys had breached committed timelines such as they were to provide
+resident engineers for each State, to be stationed there for one year. The Infosys had provided only 8 or
+9 engineers whereas they had to provide engineers to all States by 31.10.2017 and thus breached their
+commitment. He stated that though some progress had been seen in implementation of changes/forms, it
+was not optimum. He then invited Shri Prakash Kumar, CEO, GSTN to make a presentation.
+
+67.1. The CEO, GSTN made a brief presentation which is attached as Annexure 6. He briefly informed
+about the services made available so far, including inter alia, relating to registration, payment of tax,
+transitional credit forms, refund mechanisms for exporters, etc. He informed that through the portal, so
+far, 2.37 crore returns had been filed, one crore payment transactions had occurred, 64 lakh taxpayers had
+migrated from old system and 30.36 lakh new registrations had been done. He further informed that
+following major issues had been highlighted by GoM.
+
+      a.   Data sharing issues relating to Model 1 and Model 2 States.
+      b.   APIs release and support.
+      c.   Timeline Management
+      d.   Deployment of additional manpower on the project as well as resident engineers in the States.
+      e.   Improvement in error handling and error message display.
+      f.   Making user interface more user friendly.
+
+
+67.2. The CEO, GSTN further informed that in respect of above major issues, out of 47 items identified
+originally in the first meeting of the GoM, 27 were targeted for completion by October 2017 but only 17
+items could be completed and 4 items were in progress. He mentioned delay of 3-5 to 15 days occurred
+in delivery of facilities. He further informed that Infosys was focusing on further improvements, like
+improvement of error messages; complete review of error handling, error messaging by an expert agency;
+provide for preview in every form before freezing the data; make user interface more user friendly.
+
+67.3. He further informed that resident engineers had now been deployed in 16 States. Training of the
+next batch of engineers would be completed on 13.11.2017 for their deployment in other States by 22/24
+November 2017 and in the Andaman & Nicobar Islands by 11 December 2017.
+
+68.        For Agenda item 10, the Council took note of progress made on IT related issues.
+
+Agenda Item 11: Present status of e-Way Bill System as on 31 October, 2017
+69.      Shri Prakash Kumar, CEO, GSTN made a presentation regarding GST Project System update
+which is attached as Annexure 6. In this presentation, he also gave an update on the present status on e-
+Way Bill System. He informed that e-Way Bill started on pilot basis in Karnataka on 12 September, 2017
+and till October, 2017, the total number of e-Way bills issued was 26,32,637. The total verifications were
+105 and total rejections were 218. He stated that total number of taxpayers registered was 102608 and
+total number of transporters registered was 838. He informed that a second batch of six States was going
+to implement e-Way Bill on pilot basis and these States were Kerala, Uttarakhand, Gujarat, Rajasthan,
+                                               Page 51 of 105

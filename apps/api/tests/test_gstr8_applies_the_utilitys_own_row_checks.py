@@ -134,8 +134,8 @@ def test_without_the_collectors_gstin_the_identity_checks_are_not_asked_and_the_
 
 
 def test_the_rate_sentence_says_which_rates_are_read_and_the_notifications_print_them():
-    """POST-A-765: the integrated and Union Territory halves are read off the stored notifications; the State half is held for
-    Maharashtra (POST-A-882), so the operator of these tests, registered there, is told it, and one registered elsewhere that it is not."""
+    """POST-A-765: the integrated and Union Territory halves are read off the stored notifications; the State half is read for every
+    State (POST-A-997, `test_an_e_commerce_operator_records_what_its_sellers_supplied`), so an operator registered anywhere is told it."""
     from pathlib import Path
     held = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications"
     text = lambda n: " ".join((held / n).read_text().split())
@@ -148,7 +148,7 @@ def test_the_rate_sentence_says_which_rates_are_read_and_the_notifications_print
     assert "0.5 per cent integrated tax" in says and "0.25 per cent Union Territory tax" in says
     assert "the State's own half is 0.25 per cent too" in says and "not held" not in says
     elsewhere = " ".join(gstr8._row_problems(_row(cgst_paise=100, sgst_paise=100), JUNE, False, "29" + OPERATOR[2:]))
-    assert "each State's own notification is not held" in elsewhere
+    assert "the State's own half is 0.25 per cent too" in elsewhere and "not held" not in elsewhere
     assert "between two Union Territories" not in says
 
 

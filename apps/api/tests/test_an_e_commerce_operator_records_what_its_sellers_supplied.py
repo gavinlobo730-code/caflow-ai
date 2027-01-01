@@ -3,8 +3,7 @@
 `domain/gst/gstr8.py` does not compute the IGST/CGST/SGST split a CA records
 against each seller — it CHECKS it, the same posture the GSTN offline utility
 takes in its own validation (docs/compliance/sources/gst-offline-utilities/
-gstr8/ValidateMod.bas.txt). The rate figures are [S]-graded; VERIFIED is
-False and is asserted here rather than merely stated.
+gstr8/ValidateMod.bas.txt). Each rate is held to a stored text, the State's half included (POST-A-997).
 """
 from __future__ import annotations
 
@@ -17,23 +16,37 @@ def _state_text(name: str) -> str:
     return " ".join(p.read_text(encoding="utf-8").split())
 
 
-def test_the_state_half_is_read_for_maharashtra_alone_and_every_other_state_says_it_is_not():
+def test_maharashtras_own_pair_gives_the_same_half():
     """POST-A-882. The two notifications of Maharashtra are stored and give the central rate on both sides of 10 July 2024."""
     assert "calculated at a rate of half per cent. of the net value of intra-State taxable supplies" in \
         _state_text("maharashtra-52-2018-state-tax.txt")
     later = _state_text("maharashtra-15-2024-state-tax.txt")
     assert "0.25 per cent" in later and "come into force on the 10th of July 2024" in later
-    assert gstr8.rates_read("27AAPFU0939F1ZV") and "15/2024-State Tax" in gstr8.rate_note("27AAPFU0939F1ZV")
-    for gstin in ("29AAPFU0939F1ZR", "", None):
-        assert not gstr8.rates_read(gstin) and "not held here" in gstr8.rate_note(gstin)
+    assert "15/2024-State Tax" in gstr8.rate_note("27AAPFU0939F1ZV")
 
 
-def test_a_row_outside_the_band_says_which_state_half_is_read():
+def test_the_state_half_of_every_state_is_the_councils_decision_and_the_portals_tool_holds_it():
+    """POST-A-997. The Council's decision states both halves, before and after; the tool refuses a row whose two taxes differ."""
+    from pathlib import Path
+    said = " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/gst-council/pib-53rd-meeting-2024-06-22.txt")
+                    .read_text(encoding="utf-8").split())
+    assert ("reduce the TCS rate from present 1% (0.5% CGST + 0.5% SGST/ UTGST, or 1% IGST) to 0.5 % (0.25% CGST + 0.25% SGST/UTGST, "
+            "or 0.5% IGST)") in said
+    assert (gstr8.TCS_RATE_BPS_BEFORE_CHANGE, gstr8.TCS_RATE_BPS_FROM_CHANGE) == (2 * 50, 2 * 25)
+    tool = (Path(__file__).resolve().parents[3] / "docs/compliance/sources/gst-offline-utilities/gstr8/ValidateMod.bas.txt").read_text(encoding="utf-8")
+    assert "CGST and SGST amount should be equal" in tool
+    for gstin in ("29AAPFU0939F1ZR", "27AAPFU0939F1ZV", "04AAPFU0939F1Z3", "", None):
+        note = gstr8.rate_note(gstin)
+        assert note.startswith(gstr8.RATE_NOTE) and "taken at" not in note and "Check it against" not in note
+    assert gstr8.rate_note("29AAPFU0939F1ZR").endswith("This State's own notification is not held here.")
+    assert gstr8.rate_note("04AAPFU0939F1Z3").endswith("so its half is the Union Territory tax.")
+
+
+def test_a_row_outside_the_band_names_the_state_half_whatever_the_state():
     row = _row(gross_registered_paise=1_000_000, cgst_paise=10, sgst_paise=10)
-    mh = " ".join(gstr8._row_problems(row, "082024", False, "27AAPFU0939F1ZV"))
-    ka = " ".join(gstr8._row_problems(row, "082024", False, "29AAPFU0939F1ZR"))
-    assert "the State's own half is 0.25 per cent too" in mh and "not held" not in mh
-    assert "each State's own notification is not held" in ka
+    for gstin in ("27AAPFU0939F1ZV", "29AAPFU0939F1ZR", None):
+        said = " ".join(gstr8._row_problems(row, "082024", False, gstin))
+        assert "the State's own half is 0.25 per cent too" in said and "not held" not in said and "check the State half" not in said
 
 
 def test_a_supply_between_two_union_territories_names_both_rates_and_decides_neither():

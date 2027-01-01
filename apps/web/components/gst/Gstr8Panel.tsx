@@ -759,12 +759,7 @@ export function Gstr8Panel({ clientId, gstin }: { clientId: string; gstin: strin
               {statement.financial_year} · {gstin}
             </p>
 
-            {!statement.gstr8_rates_verified && (
-              <Callout tone="note" title="State half of the rate not checked">
-                {statement.gstr8_rates_note ??
-                  "The State half of the s.52 TCS rate is set by each State's own notification, which is not held here. Check it before relying on this figure."}
-              </Callout>
-            )}
+            {statement.gstr8_rates_note && <p className="text-2xs text-ps-hint">{statement.gstr8_rates_note}</p>}
 
             <GapList gaps={findingGaps} tone="attention" title="Rows to review before filing" />
             <GapList gaps={amendmentGaps} tone="attention" title="Amendments to review before filing" />

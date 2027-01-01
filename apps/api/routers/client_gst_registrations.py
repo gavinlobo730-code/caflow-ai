@@ -114,9 +114,7 @@ def list_kinds(current_user: dict = Depends(rbac("gst", "read"))):
              "taxable_supplies_only": c in cmp.TAXABLE_SUPPLIES_ONLY}
             for c in cmp.COMPOSITION_CATEGORIES
         ],
-        # No State is chosen yet on this form, and only one State's own rate is held.
-        "composition_rates_verified": False,
-        "composition_rates_note": cmp.RATE_NOTE_ANY_STATE,
+        "composition_rates_note": cmp.rate_note(None),   # no State is chosen yet on this form
     })
 
 

@@ -3,26 +3,56 @@
 domain/gst/composition.py computes the four lines the offline utility's own
 VBA names (docs/compliance/sources/gst-offline-utilities/gstr4-annual/
 CMP08Mod.bas.txt): outward supplies, inward RCM supplies, tax paid, interest
-paid. The central half of each rate is Rule 7's and the State half is not held (VERIFIED is False), and that
-is asserted here rather than merely stated — a later, confirmed edit that
-forgets to flip it would otherwise ship as "verified" silently.
+paid. Both halves of each rate are held to a stored text: the central one to Rule 7, and the State one to three
+Government texts that speak for every State (POST-A-997), so neither is ever taken from the other.
 """
 from __future__ import annotations
+
+import re
 
 from domain.gst import composition as cmp
 
 
-def test_the_state_half_is_read_for_maharashtra_alone_and_every_other_state_says_it_is_not():
-    """POST-A-882. Rule 7 of the Maharashtra GST Rules, as on 31-07-2026: the same four rates as the central rule."""
+def _stored(*parts: str) -> str:
     from pathlib import Path
-    p = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "state-gst" / "maharashtra-gst-rules-2017-as-on-2026-07-31.txt"
-    text = " ".join(p.read_text(encoding="utf-8").split())
+    return " ".join(Path(__file__).resolve().parents[3].joinpath("docs", "compliance", "sources", *parts).read_text(encoding="utf-8").split())
+
+
+def test_maharashtras_own_rule_7_gives_the_same_half():
+    """POST-A-882. Rule 7 of the Maharashtra GST Rules, as on 31-07-2026: the same four rates as the central rule."""
+    text = _stored("state-gst", "maharashtra-gst-rules-2017-as-on-2026-07-31.txt")
     rule7 = text[text.index("7. Rate of tax of the composition levy.- The category of registered"):][:6000]
     assert "half per cent. of the" in rule7 and "two and a half per cent" in rule7 and "three per cent" in rule7
-    assert cmp.rates_read("27AAPFU0939F1ZV") and "Maharashtra GST Rules 2017" in cmp.rate_note("27AAPFU0939F1ZV")
-    for gstin in ("29AAPFU0939F1ZR", "", None):
-        assert not cmp.rates_read(gstin) and cmp.rate_note(gstin) == cmp.RATE_NOTE
-    assert "Maharashtra's are held and give it" in cmp.RATE_NOTE_ANY_STATE
+    assert cmp.rate_note("27AAPFU0939F1ZV").endswith("It is also in rule 7 of the Maharashtra GST Rules 2017 as on 31 July 2026.")
+
+
+def test_the_state_half_of_every_state_is_read_in_three_texts_that_speak_for_all_of_them():
+    """POST-A-997. Nobody's half is taken from the other: the Board says the rate under one Act applies under the other, the GST Council
+    (the Centre and every State) fixed the rates together, and GSTN's own tool refuses a return whose two taxes differ."""
+    faq = _stored("gst-council", "cbec-faqs-on-gst-2017-03-31-composition-rates.txt")
+    assert "These rates are under one Act, and same rate would be applicable in the other Act also." in faq
+    assert "In case of restaurant services, it is 2.5% of the turnover in a State or Union territory." in faq
+    minutes = _stored("gst-council", "minutes-23rd-meeting-2017-11-10-decision-on-composition.txt")
+    assert "To levy a uniform rate of tax at the rate of 1% under composition scheme for manufacturers and traders." in minutes
+    assert "No change for composition scheme for restaurant." in minutes
+    services = _stored("gst-council", "pib-32nd-meeting-2019-01-10.txt")
+    assert "Tax Rate of 6% (3% CGST +3% SGST)" in services
+    tool = _stored("gst-offline-utilities", "gstr4-annual", "InoutsupMod.bas.txt")
+    checked = tool[tool.index("Public Function validateInoutsup() As Boolean"):tool.index("Public Sub loadOutwardData")]
+    assert "For i = 7 To 12" in checked and "If (cgstTax <> sgstTax) Then" in checked      # rows 7 to 12 are the outward ones
+    assert "Central and State/UT tax should be equal." in checked
+    sent = tool[tool.index("Public Function createOutwardDataJson()"):].split("End Function")[0]
+    assert 'd.Add "rt"' in sent and 'd.Add "txval", txval' in sent and "camt" not in sent and "samt" not in sent
+    offered = {int(r) * 100 for r in re.findall(r'ctin\("rt"\) = (\d+) Then', tool[tool.index("loadOutwardData"):tool.index("loadInwardData")])}
+    assert set(cmp.COMPOSITION_RATE_BPS.values()) <= offered
+
+
+def test_a_statement_says_where_its_rate_is_read_and_never_that_a_half_is_taken():
+    for gstin in ("29AAPFU0939F1ZR", "27AAPFU0939F1ZV", "04AAPFU0939F1Z3", "", None):
+        note = cmp.rate_note(gstin)
+        assert note.startswith(cmp.RATE_NOTE) and "taken at" not in note and "Check it against" not in note
+    assert cmp.rate_note("29AAPFU0939F1ZR").endswith("This State's own GST Rules are not held here.")
+    assert cmp.rate_note(None) == cmp.RATE_NOTE        # the registration form, before a State is known
 
 
 def _rules_text() -> str:
@@ -34,7 +64,7 @@ def _rules_text() -> str:
 
 def test_the_central_half_of_each_rate_is_rule_7s_own_row():
     """Rule 7 as substituted by Notification 50/2020-CT, read 17-12-2026 (POST-A-732). Each combined rate is twice the row's
-    central rate; the State half is taken at the same rate and RATE_NOTE says that is not read."""
+    central rate, and the State half has texts of its own (the tests above)."""
     text = _rules_text()
     rule7 = text[text.index("Rule 7. Rate of tax of the composition levy. -"):][:1600]
     # The table's columns are interleaved when its text is flattened, so each row is held by its own phrases in order.
@@ -44,8 +74,6 @@ def test_the_central_half_of_each_rate_is_rule_7s_own_row():
     assert "Sub-section (2A) of three per cent. of the" in rule7
     assert cmp.COMPOSITION_RATE_BPS == {cmp.MANUFACTURER: 2 * 50, cmp.OTHER_SUPPLIER: 2 * 50, cmp.MANUFACTURER_TRADER: 2 * 50,
                                         cmp.RESTAURANT: 2 * 250, cmp.OTHER_SERVICES: 2 * 300}
-    assert cmp.CENTRAL_HALF_READ is True
-    assert "State half" in cmp.RATE_NOTE and "not held" in cmp.RATE_NOTE
 
 
 def test_a_traders_base_is_named_because_one_category_holds_two_rows():

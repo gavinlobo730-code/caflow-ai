@@ -622,10 +622,7 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
                     supplies only, and a restaurant and a supplier under
                     section 10(2A) at their own rates. Leaving this unrecorded still lets its
                     return be prepared — it names the gap instead of a figure.
-                    {kinds && !kinds.composition_rates_verified && (
-                      <> {kinds.composition_rates_note ??
-                        "The central half of each rate is read off Rule 7; the State half is not held here and is taken at the same rate."}</>
-                    )}
+                    {kinds?.composition_rates_note && <> {kinds.composition_rates_note}</>}
                   </span>
                 </label>
               )}

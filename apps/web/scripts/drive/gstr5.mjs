@@ -35,7 +35,7 @@ export const BUSY = {
 export async function atTheReturn(env, answer, registration = {}) {
   const { page, stub } = env;
   const flags = { files_gstr1_and_3b: false, files_cmp08: false, files_gstr8: false, files_gstr6: false, files_gstr7: false, files_gstr5: true, files_gstr4_annual: false, other_return_form: "GSTR-5" };
-  stub.route({ method: "GET", re: /client-gst-registrations\/kinds$/, reply: () => ok({ composition_categories: [], filing_frequencies: ["monthly", "quarterly"], composition_rates_verified: false,
+  stub.route({ method: "GET", re: /client-gst-registrations\/kinds$/, reply: () => ok({ composition_categories: [], filing_frequencies: ["monthly", "quarterly"],
     registration_types: [{ value: "regular", ...flags, files_gstr1_and_3b: true, files_gstr5: false, other_return_form: null }, { value: "non_resident_taxable_person", ...flags }] }) });
   stub.route({ method: "GET", re: /client-gst-registrations\/turnover\?/, reply: () => ok({ client_id: CLIENT_ID, governing_financial_year: "2025-26", governing_turnover_paise: null, note: "Not recorded.", years: [] }) });
   stub.route({ method: "GET", re: /client-gst-registrations\?/, reply: () => ok([{ id: null, gstin: VISITOR, state_code: "27", registration_type: "non_resident_taxable_person", filing_frequency: "monthly", is_primary: true,

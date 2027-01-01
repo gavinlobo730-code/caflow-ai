@@ -92,8 +92,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   they owe instead are `domain/gst/composition.py` (CMP-08),
   `domain/gst/gstr8.py`, `domain/gst/gstr4_annual.py` and
   `domain/gst/gstr9c.py`. All four are prepare-only, `VERIFIED = False` with
-  every rate and window `[S]` and pinned exactly (CMP-08's rates since 17-12-2026 only in part: the central half of each is
-  Rule 7's, read in the stored consolidated rules, and the State half is not held, which the screens say; POST-A-732), and transcribed from the
+  every rate and window `[S]` and pinned exactly (CMP-08's and GSTR-8's rates are read, both halves, since 1-1-2027: the
+  last entry of this file; POST-A-732, POST-A-997), and transcribed from the
   GSTN offline utilities' own VBA under
   `docs/compliance/sources/gst-offline-utilities/`, which fixes the form and
   not the rate or the law. **CMP-08 is the one the books answer**
@@ -1954,3 +1954,17 @@ document with wrong figures. The portal's own tools have since been read (POST-B
   the calendar says so.
   **THE LATE FEE IS ITS OWN** (5/2018): Rs 25 a day under each Act, Rs 10 where the central tax is nil, up to section 47's Rs 5,000 each. Interest is worked on what is paid in cash.
   **NOT DONE**: no upload file, because no description of one has been read. Table 4 and its 10B (a bill of entry corrected) stay empty, because a posted bill of entry cannot be changed here.
+
+- **THE STATE HALF OF A COMPOSITION DEALER'S RATE, AND OF THE TAX AN E-COMMERCE OPERATOR COLLECTS, IS READ FOR EVERY STATE AND TAKEN FROM THE CENTRE'S FOR NONE**
+  (POST-A-997, closing POST-C-042; 1-1-2027; no migration). `domain/gst/composition.py` and `gstr8.py` held the central half from its own text and Maharashtra's
+  State half from its own, and for every other State took the central figure again with a note to check it. The owner's rule is that nothing is assumed, and the
+  item was written as a question to the CA for each State. Reading first found that the question need not be asked. Four Government texts speak for every State at
+  once, and are stored: the Board's FAQ on GST ("These rates are under one Act, and same rate would be applicable in the other Act also"); the GST Council's minutes of
+  10 November 2017, paragraph 66(i) (one rate of 1 per cent for manufacturers and traders, no change for restaurants); its decision of 10 January 2019 ("6% (3% CGST
+  +3% SGST)"); and its decision of 22 June 2024 on the operator's tax ("present 1% (0.5% CGST + 0.5% SGST/ UTGST, or 1% IGST) to 0.5 % (0.25% CGST + 0.25% SGST/UTGST, or
+  0.5% IGST)"). The Council is the Centre and every State, but a decision of it is not the State's law, so the fifth source is the one that closes it: GSTN's own
+  GSTR-4 and GSTR-8 tools, which every State's taxpayer files with, refuse a row whose State tax differs from its central tax, and the GSTR-4 tool sends one combined
+  rate and no split at all. No return with any other State half can be filed.
+  **What a screen says now** is where each half is read and whether the State's own Rules or notification is held besides (`rate_note`), on every statement and not only
+  where something is missing, so the `..._rates_verified` flags are gone from the two answers. A Union Territory without a legislature is told its half is the Union
+  Territory tax. What would reopen it: a State's own text with a different half, which would have to be filed on a tool that refuses it.

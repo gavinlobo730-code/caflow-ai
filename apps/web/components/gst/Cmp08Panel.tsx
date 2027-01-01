@@ -19,10 +19,8 @@
  * own figure: how late a payment actually was is not something this
  * computation can see.
  *
- * Rates are `[S]`-graded (`composition_rates_verified` says so on every
- * answer) — a caveat, never hidden, because a confident-looking rate that has
- * not been checked against Rule 7's own table is exactly the failure this
- * field exists to name.
+ * `composition_rates_note` says where each half of the rate is read, and it is
+ * shown on every answer.
  *
  * Prepare-only. Nothing here is transmitted or stored — CMP-08 has no row of
  * its own in this product, the same posture as the IFF panel beside it.
@@ -126,12 +124,7 @@ export function Cmp08Panel({ clientId, gstin }: { clientId: string; gstin: strin
             {data.quarter} · {data.financial_year} · {gstin}
           </p>
 
-          {!data.composition_rates_verified && (
-            <Callout tone="note" title="State half of the rate not checked">
-              {data.composition_rates_note ??
-                "The central half of the rate is read off Rule 7 of the CGST Rules; the State half is not held here and is taken at the same rate. Check it against the State's rules."}
-            </Callout>
-          )}
+          {data.composition_rates_note && <p className="text-2xs text-ps-hint">{data.composition_rates_note}</p>}
 
           <GapList gaps={data.gaps} tone="attention" title="Cannot be computed in full" />
 

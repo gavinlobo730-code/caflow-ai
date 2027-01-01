@@ -61,7 +61,7 @@ async function atAnApprovedGstr1(env) {
     gstr1: [{ id: "g1-appr", gstin: GSTIN, period: "082026", status: "ca_approved", arn: null, total_taxable_paise: 1000000 }], gstr3b: [] }) });
   stub.route({ method: "GET", re: /client-gst-registrations\/kinds$/, reply: () => ok({
     registration_types: [{ value: "regular", files_gstr1_and_3b: true, files_cmp08: false, files_gstr8: false, files_gstr4_annual: false, other_return_form: null }],
-    composition_categories: [], filing_frequencies: ["monthly", "quarterly"], composition_rates_verified: false }) });
+    composition_categories: [], filing_frequencies: ["monthly", "quarterly"] }) });
   stub.route({ method: "GET", re: /client-gst-registrations\?/, reply: () => ok([
     { id: null, gstin: GSTIN, state_code: "27", registration_type: "regular", filing_frequency: "monthly", is_primary: true, trade_name: null,
       effective_from: null, effective_to: null, label: "Maharashtra (primary)", files_gstr1_and_3b: true, files_cmp08: false, files_gstr8: false, files_gstr4_annual: false }]) });

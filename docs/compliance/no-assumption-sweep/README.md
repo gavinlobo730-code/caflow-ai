@@ -514,3 +514,6 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   Act 1952 were fetched from India Code; the last settles three sentences of area 1. The payroll pass ends at 252 sentences: 186
   right, 26 corrected, 27 unconfirmed, 13 waiting on a document. **With it every area has been read, and POST-A-732 is closed.** What
   still waits on a text is POST-A-743's.
+- **1-1-2027, the State half of two GST rates, read for every State (POST-A-997).** The composition levy's and the e-commerce operator's State halves were taken at the
+  central rate for every State but Maharashtra. Both are read now in texts that speak for all of them (`sources/gst-council/`, and GSTN's two offline tools), so no CA is
+  asked for them and no figure is withheld.
