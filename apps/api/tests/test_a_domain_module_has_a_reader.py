@@ -71,6 +71,10 @@ NO_READER_YET: dict[str, str] = {
         "NOT A RULE THE PRODUCT APPLIES. It cuts the stored law texts into the passages the assistant quotes and holds each word by word to its source; "
         "`scripts/build_law_texts.py` runs it by hand when a text is added, and what it wrote (`domain/law/texts/*.json.xz`) is what the product reads, "
         "through `domain/law/search.py` (POST-C-025).",
+    "domain/income_tax/rent_cities.py":
+        "ITS READER IS THE WRITER OF THE SCREENS' WORDS. The server is told which limb applies (`rent_is_metro`); the city names are in the question the "
+        "screens ask, and `scripts/write_act_words.py` writes them from here into `apps/web/lib/incomeTax/act2025Words.ts` for the year on the screen. "
+        "`tests/test_half_the_salary_counts_in_eight_cities_from_2026_27.py` holds the module to the two stored texts and the screens to the written file.",
     "domain/demo/year_estimate.py":
         "NOT A STATUTORY RULE, which is what this guard is for. It works a demo client's year out from the fictional "
         "practice in `domain/demo/fixture.py` (which it reads, so the fixture's own entry here was deleted when it "

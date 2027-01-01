@@ -31,6 +31,9 @@
  * All monetary values are integer paise in the database.
  */
 
+import { AskYesNo } from "@/components/ui/ask-yes-no";
+import { cityNotSaid } from "@/components/tax/WhoIsAssessed";
+import { halfSalaryCities } from "@/lib/incomeTax/actWords";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useCallback } from "react";
 import { Loader2, Lock, Save } from "lucide-react";
@@ -112,6 +115,8 @@ export function TaxDeclarationTab({ onToast }: {
   const [moneyError, setMoneyError] = useState<string | null>(null);
   // The server's own sentence when it refused the declaration (a missing landlord PAN, a locked declaration).
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Whether the rented house is in one of the cities where half of the salary counts. Null until the employee says.
+  const [rentCity, setRentCity] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -130,6 +135,8 @@ export function TaxDeclarationTab({ onToast }: {
       if (body.declaration) {
         const existing: Declaration = body.declaration;
         setDecl(existing);
+        // A statement filed with no rent said nothing of where a house is.
+        setRentCity((existing.rent_paid_declared_paise ?? 0) > 0 ? existing.rent_is_metro : null);
         const seedMoney: Record<string, string> = {};
         for (const f of MONEY_FIELDS) seedMoney[f] = paiseToRupees(existing[f] ?? 0);
         setMoney(seedMoney);
@@ -138,6 +145,7 @@ export function TaxDeclarationTab({ onToast }: {
         setItems(seed);
       } else {
         setMoney({});
+        setRentCity(null);
         setDecl({
           fy,
           // §115BAC(1A) is the default regime, so an employee who has not
@@ -194,6 +202,7 @@ export function TaxDeclarationTab({ onToast }: {
       }
       parsedItems.push({ section: sec.code, paise: p });
     }
+    if ((parsedMoney.rent_paid_declared_paise ?? 0) > 0 && rentCity === null) { setMoneyError(cityNotSaid(fy)); return; }
     setMoneyError(null);
     setSaveError(null);
     setSaving(true);
@@ -208,7 +217,7 @@ export function TaxDeclarationTab({ onToast }: {
         landlord_name: decl.landlord_name,
         landlord_address: decl.landlord_address,
         landlord_pan: decl.landlord_pan,
-        rent_is_metro: decl.rent_is_metro,
+        rent_is_metro: rentCity === true,
         lta_declared_paise: parsedMoney.lta_declared_paise ?? 0,
         home_loan_interest_declared_paise: parsedMoney.home_loan_interest_declared_paise ?? 0,
         lender_name: decl.lender_name,
@@ -320,11 +329,8 @@ export function TaxDeclarationTab({ onToast }: {
               hint={`${form[0].toUpperCase()}${form.slice(1)} requires this once the year's rent passes ₹1,00,000.`}
               value={decl.landlord_pan}
               onChange={(v) => set("landlord_pan", v.toUpperCase())} />
-            <label className="flex items-center gap-2 text-sm text-ps-body">
-              <input type="checkbox" checked={decl.rent_is_metro} disabled={locked}
-                onChange={(e) => set("rent_is_metro", e.target.checked)} />
-              I live in Delhi, Mumbai, Kolkata or Chennai
-            </label>
+            <AskYesNo label={`Is the rented house in ${halfSalaryCities(fy, "or")}?`} value={rentCity} onChange={setRentCity} disabled={locked}
+              hint="More of the allowance can be free of tax there." />
           </Section>
 
           {/* LTA — §10(5) */}

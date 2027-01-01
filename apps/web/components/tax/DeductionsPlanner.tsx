@@ -29,13 +29,14 @@ import { getClients } from "@/lib/data/clients";
 import { computeITR, saveTaxPlanningRecord, type ITRComputeResult } from "@/lib/data/income-tax";
 import type { Client } from "@/lib/types";
 import { AskYesNo } from "@/components/ui/ask-yes-no";
-import { AGE_NOT_SAID, AgeQuestion, CITY_NOT_SAID, RESIDENCE_NOT_SAID, ageAsSent, type AgeInTheYear } from "@/components/tax/WhoIsAssessed";
+import { AGE_NOT_SAID, AgeQuestion, RESIDENCE_NOT_SAID, ageAsSent, cityNotSaid, type AgeInTheYear } from "@/components/tax/WhoIsAssessed";
 import { PageHeader } from "@/components/ui/page-header";
 
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
-import { actWords } from "@/lib/incomeTax/actWords";
+import { actWords, halfSalaryCities } from "@/lib/incomeTax/actWords";
+import { currentFinancialYearLabel } from "@/lib/dateMath";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface S80CItems {
@@ -359,7 +360,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
   }), [baseReq]);
 
   // What the tax turns on and no record holds: nothing is worked out, and no figure is shown, until it is said (POST-A-998).
-  const unsaid = state.isResident === null ? RESIDENCE_NOT_SAID : !state.age ? AGE_NOT_SAID : state.rentPaidPaise > 0 && !state.cityType ? CITY_NOT_SAID : null;
+  const unsaid = state.isResident === null ? RESIDENCE_NOT_SAID : !state.age ? AGE_NOT_SAID : state.rentPaidPaise > 0 && !state.cityType ? cityNotSaid(currentFinancialYearLabel()) : null;
   useEffect(() => {
     let cancelled = false;
     if (unsaid) { setOldResult(null); setNewResult(null); setComputeError(null); setComputing(false); return; }
@@ -722,14 +723,14 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
           <PaiseInput label="Actual Rent Paid" valuePaise={state.rentPaidPaise}
             onChange={v => upd({ rentPaidPaise: v })} />
           <div className="py-2 flex items-center gap-4">
-            <span className="text-sm text-ps-body">City Type</span>
+            <span className="text-sm text-ps-body">Where the rented house is</span>
             <label className="flex items-center gap-1 text-sm text-ps-label">
               <input type="radio" name="city" value="metro" checked={state.cityType === "metro"}
-                onChange={() => upd({ cityType: "metro" })} /> Metro (50%)
+                onChange={() => upd({ cityType: "metro" })} /> {halfSalaryCities(currentFinancialYearLabel(), "or")} (50% of salary)
             </label>
             <label className="flex items-center gap-1 text-sm text-ps-label">
               <input type="radio" name="city" value="non-metro" checked={state.cityType === "non-metro"}
-                onChange={() => upd({ cityType: "non-metro" })} /> Non-Metro (40%)
+                onChange={() => upd({ cityType: "non-metro" })} /> Elsewhere (40%)
             </label>
           </div>
         </div>
