@@ -231,9 +231,13 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   either; the person says which.
   A recurring bill's own "Inter-state" box was read by nothing and is gone; a
   recurring invoice's is now worded as what it does, IGST even inside one State.
-  **What still starts on "no" and is not a question yet**: the GST on a sale of a
-  fixed asset, on a stock write-off's units that are on no bill, and on a bank line
-  (the ledger line POST-A-998 carries them).
+  **Three more are asked because no register can answer them** (2-1-2027,
+  `components/gst/WhichGst`): who a bank line was paid to, who bought a fixed asset,
+  and where goods lost or written off were bought when they are on no bill recorded
+  here. Each request takes yes, no or nothing said, and a tax with nothing said is
+  refused; a line of a stock count keeps "not said" (migration 1020) and is not
+  posted until it is, where its old "no" was the column's default. A bulk pass in
+  Bank entries asks per line that carries tax.
 
 - **WHAT KIND OF SUPPLY AN INVOICE IS HAS ONE AUTHORITY, AND THE E-INVOICE
   RECORD MAY NOT CONTRADICT IT** (SALES-19). `domain/gst/treatment.

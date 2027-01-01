@@ -23,20 +23,20 @@ const pageLocked = (page) => page.evaluate(() => document.body.style.overflow);
 const SESSION = { id: "cs-1", client_id: "c1", count_date: "2026-10-07", reference_no: "CNT/2026-27/0001", status: "open", notes: null, posted_at: null };
 const LINE = {
   service_catalogue_id: "sc1", item_name: "Copier paper", unit: "NOS", system_qty_units: "40", current_qty_units: "40",
-  counted_qty_units: null, variance_qty_units: null, direction: null, reason: null, reverse_itc: null, itc_reversal_is_interstate: false,
+  counted_qty_units: null, variance_qty_units: null, direction: null, reason: null, reverse_itc: null, itc_reversal_is_interstate: null, asks_where_bought: false,
   will_post: false, gaps: ["Count this item."], caveats: [], notes: "",
 };
 const SHEET = { session: SESSION, lines: [LINE], counted_count: 0, variance_count: 0, postable_count: 0, blocked_count: 1, gaps: [] };
 const SAVE = /api\/inventory\/count-sessions\/cs-1$/;
 
-async function atTheCountSheet(env, save) {
+async function atTheCountSheet(env, save, shown = SHEET) {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { inventory: ["read", "write"], accounting: ["read", "write"] } }) });
   stub.route({ method: "GET", re: /api\/inventory\/items\?/, reply: () => ok([{
     id: "sc1", name: "Copier paper", description: null, hsn_sac: "4802", unit: "NOS", is_active: true, stock_qty_units: 40, avg_cost_paise: 25000, stock_value_paise: 1000000 }]) });
   stub.route({ method: "GET", re: /api\/inventory\/godowns\?/, reply: () => ok({ unallocated_means: "Stock not yet placed in a godown.", godowns: [] }) });
   stub.route({ method: "GET", re: /api\/inventory\/count-sessions\?/, reply: () => ok([SESSION]) });
-  stub.route({ method: "GET", re: /api\/inventory\/count-sessions\/cs-1$/, reply: () => ok(SHEET) });
+  stub.route({ method: "GET", re: /api\/inventory\/count-sessions\/cs-1$/, reply: () => ok(shown) });
   stub.route({ method: "PATCH", re: SAVE, ...(save ?? { reply: () => ok({ ...SHEET, saved: 1 }) }) });
   await page.goto(env.at("/inventory/"), { waitUntil: "networkidle" });
   const opener = page.getByRole("button", { name: "Physical count", exact: true });
@@ -50,6 +50,22 @@ async function atTheCountSheet(env, save) {
 }
 
 export const scenarios = [
+  {
+    id: "a-shortage-of-goods-on-no-bill-asks-where-they-were-bought",
+    title: "Physical count: a shortage whose units are on no bill asks where they were bought, picks nothing and sends the answer",
+    async run(env) {
+      const { stub } = env;
+      const short = { ...LINE, counted_qty_units: "37", variance_qty_units: "-3", direction: "decrease", reverse_itc: true, asks_where_bought: true, gaps: ["Say whether the units on no bill were bought from another State."] };
+      const { sheet } = await atTheCountSheet(env, undefined, { ...SHEET, lines: [short], counted_count: 1, variance_count: 1 });
+      const where = sheet.getByLabel("Where the units of Copier paper on no bill were bought");
+      assert.equal(await where.inputValue(), "", "where the goods were bought was picked for the person");
+      await where.selectOption("no");
+      stub.forgetWrites();
+      await sheet.getByRole("button", { name: "Save counts", exact: true }).click();
+      await until(async () => stub.writesTo(SAVE, "PATCH").length === 1, "the counts to be sent");
+      assert.deepEqual(JSON.parse(stub.writesTo(SAVE, "PATCH")[0].body).entries, [{ service_catalogue_id: "sc1", itc_reversal_is_interstate: false }]);
+    },
+  },
   {
     id: "the-physical-count-sheet-is-a-named-dialog-that-keeps-the-keyboard-and-gives-focus-back",
     title: "Inventory > Physical count: a dialog named for the count, the page locked, Tab and Shift+Tab kept inside, Escape closes it and focus returns to the Physical count button",

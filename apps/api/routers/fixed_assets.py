@@ -1122,7 +1122,7 @@ def preview_disposal(
     proceeds_paise: Annotated[int, Query(ge=0)] = 0,
     disposal_date: Annotated[Optional[str], Query()] = None,
     gst_rate_bps: Annotated[Optional[int], Query()] = None,
-    is_interstate: Annotated[bool, Query()] = False,
+    is_interstate: Annotated[Optional[bool], Query()] = None,
     is_supply: Annotated[Optional[bool], Query()] = None,
     disposal_day_counted: Annotated[Optional[bool], Query()] = None,
     current_user: dict = Depends(rbac("accounting", "read"))
@@ -1188,7 +1188,7 @@ def preview_disposal(
     reading = month.settle(disposal_day_counted) if month and settled else None
     wdv = fa_value.stands_at(asset) - (reading.adjustment_paise if reading else 0)
     # A figure that depends on a choice still to be made, or on a month still to be posted, is not known and is not shown as one.
-    known = settled and not outstanding and not blocked
+    known = settled and not outstanding and not blocked and not _asks_where_the_buyer_is(gst_rate_bps, proceeds_paise, is_interstate)
     return api_response(True, {
         "asset_id": asset_id,
         "disposal_date": when,
@@ -1200,6 +1200,11 @@ def preview_disposal(
         "month_of_sale": _month_of_sale_payload(month, asset, consideration) if month else None,
         "section_18_6": _section_18_6_payload(result, tax_charged),
     })
+
+
+def _asks_where_the_buyer_is(rate_bps: Optional[int], proceeds_paise: int, is_interstate: Optional[bool]) -> bool:
+    """A sale that bears GST and does not say whether it is to another State: its tax has no head, and its value net of tax is not known."""
+    return is_interstate is None and int(rate_bps or 0) > 0 and int(proceeds_paise) > 0
 
 
 @router.patch("/{asset_id}/dispose")
@@ -1256,6 +1261,8 @@ def dispose_asset(
     # July 2025 the portal fills Table 3.1 of the GSTR-3B from the GSTR-1. An asset BOUGHT is in the GSTR-3B alone (POST-A-963).
     if data.gst_rate_bps is not None:
         period_lock_service.assert_open(db, current_user["firm_id"], asset.get("client_id"), disposal_date)
+    if _asks_where_the_buyer_is(data.gst_rate_bps, sale_proceeds, data.is_interstate):
+        raise HTTPException(status_code=422, detail=s186.ASK_WHERE_THE_BUYER_IS)
 
     # FA-08: the gain or loss is computed from what has been POSTED, so every
     # unposted month is a WDV that is too high and a gain that is too small.

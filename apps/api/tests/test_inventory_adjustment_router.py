@@ -80,7 +80,7 @@ def test_adjust_writeoff_records_movement_and_posts_journal_with_valid_entry_typ
 
     resp = inv.adjust_stock("PROD-1", StockAdjustmentIn(
         client_id="CLI", adjustment_date="2026-04-20", quantity=3,
-        direction="decrease", reason="destroyed", reverse_itc=True, notes="Warehouse fire",
+        direction="decrease", reason="destroyed", reverse_itc=True, itc_reversal_is_interstate=False, notes="Warehouse fire",
     ), CALLER)
 
     assert resp["success"] is True

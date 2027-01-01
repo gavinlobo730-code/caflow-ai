@@ -294,7 +294,7 @@ TWENTY_DAYS_OF_JUNE = TWENTY_DAYS_OF_JUNE * 20 // 30
 def _dispose(db, asset, **kw):
     payload = {"disposal_type": "Sale", "sale_proceeds_paise": 5_90_000_00,
                "disposal_date": "2025-06-20", "is_supply": True,
-               "gst_rate_bps": 1800, "disposal_day_counted": True}
+               "gst_rate_bps": 1800, "is_interstate": False, "disposal_day_counted": True}
     payload.update(kw)
     return fa.dispose_asset(asset["id"], DisposalIn(**payload), CALLER)["data"]
 

@@ -32,6 +32,7 @@ import { Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { formatDate } from "@/lib/dates/format";
 import type { Body } from "@/lib/api/contract";
+import { WhichGst } from "@/components/gst/WhichGst";
 
 /** The sheet is read for `session.status`, `session.reference_no` and `session.count_date` (POST-A-360): a sheet without its session is
  *  no sheet, so it is checked where it is loaded and not thrown on at the first read. */
@@ -56,6 +57,7 @@ export function StockCountSheetPanel({
   // they typed so `parseQuantity` sees it exactly once, at save.
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [itc, setItc] = useState<Record<string, "" | "yes" | "no">>({});
+  const [boughtFrom, setBoughtFrom] = useState<Record<string, boolean | null>>({});
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -82,7 +84,8 @@ export function StockCountSheetPanel({
       const entries = sheet.lines.flatMap((l) => {
         const t = typed[l.service_catalogue_id];
         const decision = itc[l.service_catalogue_id];
-        if (t === undefined && decision === undefined) return [];
+        const bought = boughtFrom[l.service_catalogue_id];
+        if (t === undefined && decision === undefined && bought === undefined) return [];
         const entry: Body<"PATCH /api/inventory/count-sessions/{session_id}">["entries"][number] = { service_catalogue_id: l.service_catalogue_id };
         if (t !== undefined) {
           // Blank is NOT COUNTED, which is not zero — the server refuses a
@@ -92,6 +95,7 @@ export function StockCountSheetPanel({
         if (decision !== undefined) {
           entry.reverse_itc = decision === "" ? null : decision === "yes";
         }
+        if (bought !== undefined) entry.itc_reversal_is_interstate = bought;
         return [entry];
       });
       if (!entries.length) { setBusy(false); return; }
@@ -99,6 +103,7 @@ export function StockCountSheetPanel({
       if (!res.success || !res.data) throw new Error(res.error ?? "Couldn't save the sheet.");
       setTyped({});
       setItc({});
+      setBoughtFrom({});
       const sh = readableSheet(res.data);
       if (sh) { setSheet(sh); setError(""); }
       // The save happened; only its answer is unreadable, so the sheet is read again rather than the save reported as failed.
@@ -243,6 +248,12 @@ export function StockCountSheetPanel({
                             ? (l.reverse_itc === null ? "—" : l.reverse_itc ? "Reversed" : "No reversal")
                             : "—"}
                         </span>
+                      )}
+                      {l.asks_where_bought && open && (
+                        <WhichGst className="mt-1 pl-2 py-1 w-auto" label={`Where the units of ${l.item_name} on no bill were bought`}
+                          value={boughtFrom[l.service_catalogue_id] !== undefined ? boughtFrom[l.service_catalogue_id] : l.itc_reversal_is_interstate}
+                          onChange={(v) => setBoughtFrom((m) => ({ ...m, [l.service_catalogue_id]: v }))}
+                          ask="Bought from which State?" yes="Another State (IGST)" no="This client's own State (CGST and SGST)" />
                       )}
                       {l.credit_to_give_back && (
                         <p className="mt-1 max-w-xs text-2xs text-ps-hint">{formatPaise(l.credit_to_give_back.total_paise)} goes back. {arrayOrEmpty<string>(l.credit_to_give_back.said).join(" ")}</p>

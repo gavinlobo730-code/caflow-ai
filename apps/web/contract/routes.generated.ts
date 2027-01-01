@@ -528,7 +528,7 @@ export type BankSplitLineIn = {
   amount_paise: number;
   narration?: string | null;
   gst_rate_bps?: number | null;
-  gst_is_interstate?: boolean;
+  gst_is_interstate?: boolean | null;
   gst_credit_blocked_clause?: string | null;
   gst_place_of_supply?: string | null;
   gst_recipient_class?: string | null;
@@ -1993,7 +1993,7 @@ export type DisposalIn = {
   notes?: string | null;
   is_supply?: boolean | null;
   gst_rate_bps?: number | null;
-  is_interstate?: boolean;
+  is_interstate?: boolean | null;
   disposal_day_counted?: boolean | null;
 };
 export type DistributedCredit = {
@@ -2402,7 +2402,7 @@ export type EntriesPassReadyIn = {
   bank_account_id?: string | null;
   transaction_ids?: string[] | null;
   gst_rate_bps?: number | null;
-  is_interstate?: boolean;
+  is_interstate?: boolean | null;
 };
 export type EntriesRedraftIn = {
   client_id: string;
@@ -4106,7 +4106,7 @@ export type MatchingRuleIn = {
   suggested_category?: string | null;
   suggested_narration?: string | null;
   suggested_gst_rate_bps?: number | null;
-  suggested_is_interstate?: boolean;
+  suggested_is_interstate?: boolean | null;
   payee_type?: string | null;
   payee_id?: string | null;
   flags_tds_decision?: boolean | null;
@@ -4642,7 +4642,7 @@ export type PartnerPaymentInput = {
 };
 export type PassEntryIn = {
   gst_rate_bps?: number | null;
-  is_interstate?: boolean;
+  is_interstate?: boolean | null;
   gst_credit_blocked_clause?: string | null;
   gst_place_of_supply?: string | null;
   gst_recipient_class?: string | null;
@@ -7135,7 +7135,7 @@ export type StockAdjustmentIn = {
   reason: string;
   reverse_itc?: boolean;
   bills?: UnitsOnBill[] | null;
-  itc_reversal_is_interstate?: boolean;
+  itc_reversal_is_interstate?: boolean | null;
   reference_no?: string | null;
   notes?: string | null;
 };
@@ -8108,7 +8108,7 @@ export type WriteOffCreditIn = {
   client_id: string;
   quantity: number;
   bills?: UnitsOnBill[] | null;
-  itc_reversal_is_interstate?: boolean;
+  itc_reversal_is_interstate?: boolean | null;
 };
 export type YearLockIn = {
   financial_year: string;

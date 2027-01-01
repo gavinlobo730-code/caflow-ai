@@ -15,10 +15,11 @@ import { writeOffCreditApi, type UnitsOnBill, type WriteOffCreditAnswer } from "
 import { formatDate } from "@/lib/dates/format";
 import { formatPaise } from "@/lib/money/format";
 import { parseQuantity } from "@/lib/money/rupeeInput";
+import { WhichGst } from "@/components/gst/WhichGst";
 
 /** What the adjustment sends with it. `bills` null means nobody changed the server's proposal; `unreadable` is what stops the save while a box cannot be read. */
-export interface WriteOffChoice { bills: UnitsOnBill[] | null; interstate: boolean; unreadable: string | null }
-export const NOTHING_CHOSEN: WriteOffChoice = { bills: null, interstate: false, unreadable: null };
+export interface WriteOffChoice { bills: UnitsOnBill[] | null; interstate: boolean | null; unreadable: string | null }
+export const NOTHING_CHOSEN: WriteOffChoice = { bills: null, interstate: null, unreadable: null };
 
 export function WriteOffCredit({ clientId, itemId, quantity, choice, onChoice }: {
   clientId: string; itemId: string; quantity: number; choice: WriteOffChoice; onChoice: (next: WriteOffChoice) => void;
@@ -33,7 +34,7 @@ export function WriteOffCredit({ clientId, itemId, quantity, choice, onChoice }:
     // A short wait, so a quantity being typed is asked about once and not at every key.
     const timer = setTimeout(async () => {
       try {
-        const res = await writeOffCreditApi.ask(itemId, { client_id: clientId, quantity, bills: choice.bills, itc_reversal_is_interstate: choice.interstate });
+        const res = await writeOffCreditApi.ask(itemId, { client_id: clientId, quantity, bills: choice.bills, itc_reversal_is_interstate: choice.interstate ?? undefined });
         if (!current) return;
         if (!res.success) throw new Error(res.error ?? "The credit could not be worked out.");
         setAnswer(objectWithLists<WriteOffCreditAnswer>(res.data, "bills", "said"));
@@ -84,15 +85,17 @@ export function WriteOffCredit({ clientId, itemId, quantity, choice, onChoice }:
         </div>
       )}
       {answer?.at_a_rate && (
-        <label className="flex items-start gap-2">
-          <input type="checkbox" checked={choice.interstate} onChange={(e) => onChoice({ ...choice, interstate: e.target.checked })} className="mt-0.5 rounded" />
-          The units on no bill were bought from another State
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <span>The units on no bill were bought from</span>
+          <WhichGst label="Where the units on no bill were bought" value={choice.interstate} onChange={(interstate) => onChoice({ ...choice, interstate })}
+            ask="Choose…" yes="another State (IGST)" no="this client's own State (CGST and SGST)" />
+        </div>
       )}
       {answer && (
         <p className="font-medium text-ps-ink">
           {formatPaise(answer.total_paise)} goes back: central tax {formatPaise(answer.cgst_paise)}, State tax {formatPaise(answer.sgst_paise)}, integrated tax {formatPaise(answer.igst_paise)}
           {answer.cess_paise > 0 && `, cess ${formatPaise(answer.cess_paise)}`}.
+          {(answer.at_a_rate?.unsaid_paise ?? 0) > 0 && ` ${formatPaise(answer.at_a_rate?.unsaid_paise ?? 0)} more goes back once you say where the units on no bill were bought.`}
         </p>
       )}
       {arrayOrEmpty<string>(answer?.said).map((s) => <p key={s} className="text-2xs text-ps-hint">{s}</p>)}

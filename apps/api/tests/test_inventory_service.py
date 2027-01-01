@@ -899,7 +899,7 @@ def test_apply_stock_adjustment_writeoff_reverses_itc_using_item_gst_rate(monkey
     movement = apply_stock_adjustment(
         db, firm_id="firm-1", client_id="client-1", service_catalogue_id="good-1",
         movement_date="2026-04-15", quantity=Decimal("2"), direction="decrease",
-        reverse_itc=True, reference_no="ADJ-3",
+        reverse_itc=True, reference_no="ADJ-3", itc_reversal_is_interstate=False,
     )
 
     assert movement["running_qty_units"] == "8"

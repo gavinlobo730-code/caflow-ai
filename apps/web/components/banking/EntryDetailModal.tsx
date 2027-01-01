@@ -52,6 +52,7 @@ import { Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { formatDate } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { WhichGst } from "@/components/gst/WhichGst";
 
 interface EntryDetail extends Entry {
   suggestions: MatchSuggestion[];
@@ -113,7 +114,7 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
   // 18%), so this select's value is already in the unit the payload wants —
   // which is why Number() on it is a cast and not a rupee conversion.
   const [gstRateBps, setGstRateBps] = useState<string>("");
-  const [interstate, setInterstate] = useState(false);
+  const [interstate, setInterstate] = useState<boolean | null>(null);
   // The s.17(5) clause and the Table 3.2 facts (POST-A-615): sent only when somebody said.
   const [gstFacts, setGstFacts] = useState<BankLineGstFactsValue>(NO_FACTS);
   const [splitMode, setSplitMode] = useState<"ledgers" | "documents" | null>(null);
@@ -182,7 +183,7 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
       setT(res.data);
       setError(null);
       setGstRateBps(res.data.draft_gst_rate_bps != null ? String(res.data.draft_gst_rate_bps) : "");
-      setInterstate(!!res.data.draft_is_interstate);
+      setInterstate(res.data.draft_gst_rate_bps ? !!res.data.draft_is_interstate : null);
       setGstFacts(NO_FACTS);
       setEnrich("ready");
     } catch (e) {
@@ -324,7 +325,7 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
 
   async function pass() {
     const body = t!.gst_allowed && gstRateBps !== ""
-      ? { gst_rate_bps: Number(gstRateBps), is_interstate: interstate, ...(gstRateBps !== "0" ? gstFactsBody(gstFacts) : {}) }
+      ? { gst_rate_bps: Number(gstRateBps), is_interstate: interstate ?? undefined, ...(gstRateBps !== "0" ? gstFactsBody(gstFacts) : {}) }
       : undefined;
     const ok = await act("Not passed", () => api.banking.entries.pass(t!.id, body));
     if (ok) { toast({ title: `Passed as a ${KIND_LABEL[t!.kind]}` }); onClose(); }
@@ -410,14 +411,11 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
                   {GST_RATE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </Select>
                 {gstRateBps !== "" && gstRateBps !== "0" && (
-                  <label className="flex items-center gap-1.5 text-xs text-ps-label">
-                    <input type="checkbox" disabled={busy} checked={interstate} onChange={(e) => setInterstate(e.target.checked)} className="h-3.5 w-3.5 rounded border-ps-disabled" />
-                    IGST (inter-state)
-                  </label>
+                  <WhichGst value={interstate} onChange={setInterstate} disabled={busy} />
                 )}
                 <span className="text-3xs text-ps-hint">{t.credit_paise > 0 ? "Output tax owed — CGST Act s.9" : "Input credit claimed — CGST Act s.16"}</span>
                 {gstRateBps !== "" && gstRateBps !== "0" && (
-                  <BankLineGstFacts isReceipt={t.credit_paise > 0} interstate={interstate} disabled={busy} value={gstFacts}
+                  <BankLineGstFacts isReceipt={t.credit_paise > 0} interstate={interstate === true} disabled={busy} value={gstFacts}
                     onChange={setGstFacts} />
                 )}
                 {t.gst_answer_needed && (

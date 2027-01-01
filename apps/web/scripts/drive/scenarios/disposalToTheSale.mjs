@@ -8,9 +8,11 @@
  *      what it charged;
  *   2. where depreciation was charged past the sale, what is taken back is said, and no choice is asked where both readings agree;
  *   3. a disposal the server would refuse says why before Confirm, in the server's words, and sends nothing;
- *   4. a preview that could not be read shows no figure and says so.
+ *   4. a preview that could not be read shows no figure and says so;
+ *   5. a sale that bears GST asks where the buyer is, picks nothing, and sends the answer (POST-A-998).
  */
 import assert from "node:assert/strict";
+import { until } from "../kit.mjs";
 import { ok, refuse } from "../stub.mjs";
 
 export const group = "disposal-to-the-sale";
@@ -50,6 +52,27 @@ const figures = (page) => page.getByTestId("disposal-figures");
 const confirm = (page) => page.getByRole("button", { name: "Confirm Disposal" }).click();
 
 export const scenarios = [
+  {
+    id: "a-sale-with-gst-asks-where-the-buyer-is-and-picks-nothing",
+    title: "a sale that bears GST: where the buyer is starts as not stated, the preview is asked without an answer, and what is chosen goes with the sale",
+    async run(env) {
+      const { page } = env;
+      const asked = [];
+      const KNOWN = { ...ASKED, wdv_at_disposal: 101531184, gain_loss_paise: -11531184, month_of_sale: { ...ASKED.month_of_sale, choice_needed: false } };
+      const sent = await atTheSale(env, (_q, _b, url) => { asked.push(url.searchParams.get("is_interstate")); return ok(KNOWN); });
+      const where = page.getByLabel("Where the buyer is");
+      assert.equal(await where.isDisabled(), true, "a sale with no GST is asked where the buyer is");
+      await page.locator("label:has-text('GST on the sale') select").selectOption("1800");
+      assert.equal(await where.inputValue(), "", "where the buyer is was picked for the person");
+      await until(async () => asked.length > 0, "the preview to be asked for");
+      assert.deepEqual([...new Set(asked)], [null], "the preview was asked with an answer nobody gave");
+      await where.selectOption("yes");
+      await until(async () => asked.at(-1) === "true", "the preview to be asked again with the answer");
+      await confirm(page);
+      await until(async () => sent.length === 1, "the sale to be sent");
+      assert.equal(sent[0].is_interstate, true);
+    },
+  },
   {
     id: "both-readings-are-shown-and-the-choice-goes-with-the-sale",
     title: "the day of the sale: both figures shown, nothing sent until one is chosen, and the choice sent",

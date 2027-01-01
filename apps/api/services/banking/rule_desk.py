@@ -78,7 +78,7 @@ def _why_a_trusted_rule_waits(code: Optional[str]) -> str:
 # every create that did not send the flag -- every API caller, the demo seeder
 # included; the rules screen always sends it -- answered 400 "A required value
 # was missing". The same class as routers/clients._OMITTED_WHEN_NOT_STATED.
-_RULE_KEYS_OMITTED_WHEN_NOT_STATED = ("flags_tds_decision",)
+_RULE_KEYS_OMITTED_WHEN_NOT_STATED = ("flags_tds_decision", "suggested_is_interstate")
 
 
 def _rule_fields(data: MatchingRuleIn) -> dict:

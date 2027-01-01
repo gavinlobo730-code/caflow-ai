@@ -163,6 +163,8 @@ export const scenarios = [
       await pick(page, dialog.getByRole("button", { name: "Ledger for line 1" }), EXPENSE.account_name);
       await dialog.getByLabel("Amount for line 1").fill("1180");
       await dialog.getByLabel("GST inside line 1").selectOption("1800");
+      assert.equal(await dialog.getByLabel("Which GST is inside line 1").inputValue(), "", "nothing on a statement says it, so nothing is picked");
+      await dialog.getByLabel("Which GST is inside line 1").selectOption("no");
       await dialog.getByLabel("Credit blocked under section 17(5)").selectOption("b_i");
       await dialog.getByText(/Each amount includes its GST/).waitFor();
       await pick(page, dialog.getByRole("button", { name: "Ledger for line 2" }), OTHER.account_name);

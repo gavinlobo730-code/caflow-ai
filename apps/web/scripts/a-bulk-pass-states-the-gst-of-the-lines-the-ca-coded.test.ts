@@ -52,7 +52,10 @@ test("the answer is asked once per KIND of line, never one for all, with no pres
   assert.match(s, /disabled=\{!anyAnswered \|\| progress !== null\}/);
   assert.match(s, /A kind you leave alone stays held/);
   // each kind is passed with its OWN answer, in requests of a bounded number of ids
-  assert.match(s, /gst: \{ rate, interstate: rate > 0 && gstChoices\[k\]\.interstate \}/);
+  assert.match(s, /gst: \{ rate, interstate: rate > 0 && gstChoices\[k\]\.interstate === true \}/);
+  // and which GST it is starts on no answer: a kind with a rate and none is not answered yet (POST-A-998)
+  assert.match(s, /\?\? \{ rate: "", interstate: null \};/);
+  assert.match(s, /const isAnswered = [^\n]+c\.rate === "0" \|\| c\.interstate !== null\)/);
   assert.match(s, /const IDS_PER_REQUEST = 100;/);
   const shared = read("components/banking/shared.ts");
   assert.match(shared, /\{ value: 0, label: "0% — no GST" \}/);

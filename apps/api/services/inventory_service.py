@@ -2469,7 +2469,7 @@ def post_stock_writeoff_journal_entry(
     db, *, firm_id: str, client_id: str, movement_date: str, item_name: str,
     value_paise: int, gst_rate_bps: int, reverse_itc: bool, reference_no: str,
     source_type: Optional[str] = None, source_id: Optional[str] = None, created_by: Optional[str] = None,
-    itc_reversal_is_interstate: bool = False,
+    itc_reversal_is_interstate: Optional[bool] = None,
     credit: Optional[write_off_credit.WriteOffCredit] = None, said: Optional[list[str]] = None,
 ) -> Optional[str]:
     """Dr Stock Write-off Expense / Cr Inventory for the item's carrying
@@ -2493,6 +2493,8 @@ def post_stock_writeoff_journal_entry(
         if credit is None:
             credit = write_off_credit.worked({}, {}, quantity=Decimal(1), value_paise=value_paise, rate_bps=gst_rate_bps, is_interstate=itc_reversal_is_interstate)
             said = write_off_credit.said(credit, is_interstate=itc_reversal_is_interstate)
+        if reverse_itc and credit.unsaid_paise:
+            raise ValueError(write_off_credit.ASK_WHERE_BOUGHT)      # both doors ask before this; nothing is split on nobody's word
         itc_reversed = credit.total_paise if reverse_itc else 0
         if itc_reversed > 0:
             lines.append({"account_id": writeoff_id, "debit_paise": itc_reversed, "credit_paise": 0, "narration": f"ITC reversed (CGST Act §17(5)(h)) — {item_name}"})
@@ -2562,7 +2564,7 @@ def post_stock_surplus_journal_entry(
 def apply_stock_adjustment(
     db, *, firm_id: str, client_id: str, service_catalogue_id: str, movement_date: str,
     quantity, direction: str, reverse_itc: bool = False, reference_no: Optional[str] = None,
-    created_by: Optional[str] = None, itc_reversal_is_interstate: bool = False,
+    created_by: Optional[str] = None, itc_reversal_is_interstate: Optional[bool] = None,
     policy=None, credit: Optional[write_off_credit.WriteOffCredit] = None, said: Optional[list[str]] = None,
 ) -> Optional[dict]:
     """One call per manual stock adjustment (routers/inventory.py). Fail-soft

@@ -51,7 +51,27 @@ export const scenarios = [
       await box.getByRole("button", { name: "Save Adjustment" }).click();
       await expectWrites(stub, ADJUST, 1, "one adjustment", "POST");
       const sent = JSON.parse(stub.writesTo(ADJUST, "POST")[0].body);
-      assert.deepEqual([sent.reverse_itc, sent.bills, sent.itc_reversal_is_interstate], [true, [{ bill_id: "B", quantity: 4 }], false]);
+      assert.deepEqual([sent.reverse_itc, sent.bills, sent.itc_reversal_is_interstate], [true, [{ bill_id: "B", quantity: 4 }], undefined]);
+    },
+  },
+  {
+    id: "units-on-no-bill-ask-where-they-were-bought-and-nothing-is-picked",
+    title: "Units on no bill: what goes back waits for where they were bought, nothing is picked, and the answer is what the adjustment sends",
+    async run(env) {
+      const { stub } = env;
+      const at = (said) => ({ bills: [], at_a_rate: { quantity: "12", credit_paise: said === undefined ? 0 : 21600, unsaid_paise: said === undefined ? 21600 : 0 }, cgst_paise: said === false ? 10800 : 0,
+        sgst_paise: said === false ? 10800 : 0, igst_paise: said ? 21600 : 0, cess_paise: 0, total_paise: said === undefined ? 0 : 21600, said: ["12 units came on no bill recorded here."] });
+      const box = await atTheAdjustment(env, (req, body) => ok(at(JSON.parse(body).itc_reversal_is_interstate)));
+      stub.route({ method: "POST", re: ADJUST, reply: () => ok({ id: "m1" }) });
+      const panel = box.getByRole("region", { name: "Credit to give back" });
+      await panel.getByText("₹216.00 more goes back once you say where the units on no bill were bought").waitFor();
+      const where = panel.getByLabel("Where the units on no bill were bought");
+      assert.equal(await where.inputValue(), "", "where the goods were bought was picked for the person");
+      await where.selectOption("yes");
+      await panel.getByText("integrated tax ₹216.00").waitFor();
+      await box.getByRole("button", { name: "Save Adjustment" }).click();
+      await expectWrites(stub, ADJUST, 1, "one adjustment", "POST");
+      assert.equal(JSON.parse(stub.writesTo(ADJUST, "POST")[0].body).itc_reversal_is_interstate, true);
     },
   },
   {

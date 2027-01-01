@@ -249,6 +249,12 @@ _PROVISO = (
     "class, so it is not applied here."
 )
 
+#: The register holds no buyer, so nothing on record says which State the sale is to (IGST Act ss. 7 and 8, POST-A-998).
+ASK_WHERE_THE_BUYER_IS = (
+    "Say whether the asset is sold to another State: the tax on the sale is "
+    "IGST if it is, and CGST and SGST if it is not."
+)
+
 _TWO_RULES = (
     "Rule 40(2) reduces the credit by five percentage points a quarter or part "
     "quarter; Rule 44(6), through Rule 44(1)(b), pro-rates it over the "
@@ -261,7 +267,7 @@ _TWO_RULES = (
 def compute(*, credit_taken: TaxHeads, itc_was_taken: Optional[bool],
             invoice_date, disposal_date,
             proceeds_paise: int, rate_bps: Optional[int],
-            is_interstate: bool = False,
+            is_interstate: Optional[bool] = None,
             is_supply: Optional[bool] = None) -> Section186Result:
     """The s.18(6) working for one disposal.
 
@@ -305,6 +311,8 @@ def compute(*, credit_taken: TaxHeads, itc_was_taken: Optional[bool],
     elif int(rate_bps) not in ALLOWED_RATES_BPS:
         gaps.append(f"GST rate {rate_bps} bps is not a rate this engine holds.")
         rate_bps = None
+    elif proceeds_paise > 0 and int(rate_bps) > 0 and is_interstate is None:
+        gaps.append(ASK_WHERE_THE_BUYER_IS)
     elif proceeds_paise > 0 and int(rate_bps) > 0:
         sp = split_inclusive_charge(int(proceeds_paise), int(rate_bps),
                                     bool(is_interstate))
@@ -339,7 +347,7 @@ def compute(*, credit_taken: TaxHeads, itc_was_taken: Optional[bool],
     took_igst = credit_taken.igst_paise > 0 and not (
         credit_taken.cgst_paise or credit_taken.sgst_paise)
     sells_igst = bool(is_interstate)
-    if credit_taken.total_paise > 0 and rate_bps and took_igst != sells_igst:
+    if credit_taken.total_paise > 0 and rate_bps and is_interstate is not None and took_igst != sells_igst:
         caveats.append(_HEAD_MISMATCH.format(
             took="IGST" if took_igst else "CGST + SGST",
             sells="IGST" if sells_igst else "CGST + SGST"))

@@ -39,13 +39,14 @@ export interface SplitLeg {
 /** What the screen holds about one part's GST: the rate as the select holds it, and the facts the return needs beside it. */
 export interface PartGst {
   rateBps: string;
-  interstate: boolean;
+  /** null: nobody has said which GST it is, and a part with tax is refused until somebody does (POST-A-998). */
+  interstate: boolean | null;
   blockedClause: string | null;
   placeOfSupply: string | null;
   recipientClass: string | null;
 }
 
-export const NO_PART_GST: PartGst = { rateBps: "", interstate: false, blockedClause: null, placeOfSupply: null, recipientClass: null };
+export const NO_PART_GST: PartGst = { rateBps: "", interstate: null, blockedClause: null, placeOfSupply: null, recipientClass: null };
 
 /** The GST keys of one part as the server takes them: nothing where nobody said, and the facts only beside a rate above nil. */
 export function partGstBody(gst: PartGst | undefined): Record<string, number | boolean | string> {
@@ -53,7 +54,7 @@ export function partGstBody(gst: PartGst | undefined): Record<string, number | b
   const bps = Number(gst.rateBps);
   if (bps === 0) return { gst_rate_bps: 0 };
   return {
-    gst_rate_bps: bps, gst_is_interstate: gst.interstate,
+    gst_rate_bps: bps, ...(gst.interstate === null ? {} : { gst_is_interstate: gst.interstate }),
     ...(gst.blockedClause ? { gst_credit_blocked_clause: gst.blockedClause } : {}),
     ...(gst.interstate && gst.placeOfSupply ? { gst_place_of_supply: gst.placeOfSupply } : {}),
     ...(gst.interstate && gst.recipientClass ? { gst_recipient_class: gst.recipientClass } : {}),
@@ -65,7 +66,7 @@ export function partGstOf(row: { gst_rate_bps?: number | null; gst_is_interstate
                                  gst_place_of_supply?: string | null; gst_recipient_class?: string | null }): PartGst {
   return {
     rateBps: row.gst_rate_bps === null || row.gst_rate_bps === undefined ? "" : String(row.gst_rate_bps),
-    interstate: !!row.gst_is_interstate, blockedClause: row.gst_credit_blocked_clause ?? null,
+    interstate: row.gst_rate_bps ? !!row.gst_is_interstate : null, blockedClause: row.gst_credit_blocked_clause ?? null,
     placeOfSupply: row.gst_place_of_supply ?? null, recipientClass: row.gst_recipient_class ?? null,
   };
 }
