@@ -230,10 +230,10 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Section 22(1)(b) (was §24(b)) — Home Loan Interest (Self-Occupied)",
   "Section 55(2)(ac) working":
     "Section 90(7) (was §55(2)(ac)) working",
-  "Section 55(2)(ac) — acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. The WHOLE holding, not a per-share price. Left blank, the actual cost stands and the gain is over-stated by the whole of the appreciation up to 31 January 2018.":
-    "Section 90(7) (2025 Act) — acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. The WHOLE holding, not a per-share price. Left blank, the actual cost stands and the gain is over-stated by the whole of the appreciation up to 31 January 2018.",
-  "Section 55(2)(ac): acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. Enter the value of the WHOLE holding sold, not a per-share price. Left blank, the actual cost stands and the gain is over-stated by the whole of the appreciation up to 31 January 2018.":
-    "Section 90(7) (2025 Act): acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. Enter the value of the WHOLE holding sold, not a per-share price. Left blank, the actual cost stands and the gain is over-stated by the whole of the appreciation up to 31 January 2018.",
+  "Section 55(2)(ac) — acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. The WHOLE holding, not a per-share price.":
+    "Section 90(7) (2025 Act) — acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. The WHOLE holding, not a per-share price.",
+  "Section 55(2)(ac): acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. Enter the value of the WHOLE holding sold, not a per-share price.":
+    "Section 90(7) (2025 Act): acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. Enter the value of the WHOLE holding sold, not a per-share price.",
   "Section 80C":
     "Section 123 (was §80C)",
   "Section 80C (₹)":

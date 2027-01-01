@@ -129,11 +129,12 @@ def test_the_unused_basic_exemption_is_named_as_not_applied():
     assert not any("basic exemption" in n for n in company), "a company has no basic exemption to leave out"
 
 
-def test_a_slab_taxed_gain_gets_no_surcharge_and_the_sentence_says_why():
-    got, notes = _offer([_t("d", "2025-06-01", 2_00_000_00, section="Section 50AA (Finance Act 2023)", engine_tax=60_000_00)],
-                          "2025-26", 1_50_000_000_00)
-    assert got[0].surcharge_paise == 0
-    assert any("own slab" in n for n in notes)
+def test_a_slab_taxed_gain_is_offered_with_no_tax_and_a_crypto_gain_with_no_surcharge():
+    got, notes = _offer([_t("d", "2025-06-01", 2_00_000_00, section="Section 50AA (Finance Act 2023)", engine_tax=None),
+                         _t("c", "2025-07-01", 2_00_000_00, section="Section 115BBH", engine_tax=60_000_00)], "2025-26", 1_50_000_000_00)
+    assert got[0].tax_paise is got[0].tax_before_surcharge_paise is None and got[0].surcharge_paise == 0
+    assert got[1].surcharge_paise == 0 and got[1].tax_paise == 62_400_00
+    assert any("crypto asset's gain" in n for n in notes)
 
 
 def test_a_year_the_registry_does_not_hold_is_not_filled_with_another_years_figure():

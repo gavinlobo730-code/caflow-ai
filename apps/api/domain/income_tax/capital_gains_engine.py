@@ -84,9 +84,11 @@ Integer paise throughout — never float in any stored or returned amount.
 from __future__ import annotations
 
 import calendar
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
-from typing import Optional
+from itertools import product
+from typing import Any, Optional
 from domain.day_text import day_text
 from domain.money_sentence import rupee_text, rupee_whole_text
 
@@ -314,7 +316,9 @@ _UNIT_LISTING_COUNTS_FROM = date(2024, 7, 23)
 #: and the proviso to s.112(1) caps the tax on a transfer before 23-07-2024 at
 #: ten per cent without indexation. Whether a bond is one is a fact (s.2(48)(c):
 #: notified by the Central Government), asked as a tri-state and never inferred.
-_ZERO_COUPON_IS_ASKED = frozenset({"bonds", "other"})
+_ZERO_COUPON_COUNTS = frozenset({"bonds", "other"})
+#: And where nobody has said, it is asked for a bond only: "another asset" sits beside "bonds" in the same list, so choosing it says it is none.
+_ZERO_COUPON_IS_ASKED = frozenset({"bonds"})
 
 ASSET_TYPES = ("equity", "debt_mf", "property", "unlisted", "vda", "gold")
 #: What the register keeps: its own older words and, since migration 900, the calculator's finer four. Its CHECK holds this list.
@@ -389,7 +393,7 @@ def long_term_threshold_months(
         # equity-oriented fund) has been 12 months throughout the period this
         # module covers.
         return _LONG_TERM_MONTHS_LISTED
-    if is_zero_coupon_bond is True and asset_type in _ZERO_COUPON_IS_ASKED:
+    if is_zero_coupon_bond is True and asset_type in _ZERO_COUPON_COUNTS:
         # The proviso names "a zero coupon bond" on both sides of the fork.
         return _LONG_TERM_MONTHS_LISTED
     if is_listed_security is True and asset_type in _LISTING_IS_ASKED:
@@ -459,7 +463,7 @@ def section_50aa_reaches(
     if asset_type in _DEBT_MF_LIKE:
         return purchase_date >= SECTION_50AA_FROM
     is_bond = asset_type in _BOND_LIKE or (
-        asset_type in _ZERO_COUPON_IS_ASKED and is_zero_coupon_bond is True)
+        asset_type in _ZERO_COUPON_COUNTS and is_zero_coupon_bond is True)
     return is_bond and is_listed_security is not True and sale_date >= SECTION_50AA_BONDS_FROM
 
 
@@ -484,106 +488,6 @@ def is_long_term(
     return sale_date > _add_months(purchase_date, threshold)
 
 
-def listing_gap(
-    asset_type: str,
-    purchase_date: date,
-    sale_date: date,
-    is_listed_security: Optional[bool] = None,
-) -> Optional[str]:
-    """The sentence naming an unrecorded listing, or None where the fact
-    changes nothing (IT-28).
-
-    THE GAP IS REPORTED ONLY WHERE THE ANSWER WOULD MOVE THE CLASSIFICATION,
-    which is the same discipline `domain/gst/hsn_digits` applies to an
-    unrecorded aggregate turnover: a client whose holding is five years long
-    is long-term listed or not, and telling them to go and record something
-    that decides nothing is how a CA learns to ignore these sentences. The
-    test is written as the RULE — ask the classifier both ways — rather than
-    as the month band it happens to produce today.
-
-    UNTIL IT IS RECORDED THE UNLISTED THRESHOLD APPLIES, and that is the safe
-    direction rather than an accident. A wrongly LONG-TERM classification is
-    the expensive one: it charges 12.5% under Section 112 where the slab was
-    due, it opens the Section 112A annual exemption, and it lets the Section
-    54/54EC/54F family — which `reinvestment_exemption` gates on
-    `is_long_term` — exempt a gain those sections do not reach. A wrongly
-    SHORT-TERM one over-states the tax on a screen a CA reads before filing,
-    which is what this sentence is for."""
-    if asset_type not in _LISTING_IS_ASKED or is_listed_security is not None:
-        return None
-    if asset_type in _DEBT_MF_LIKE and purchase_date >= SECTION_50AA_FROM:
-        return None   # s.50AA deems the gain short-term whatever the listing
-    if asset_type in _BOND_LIKE and sale_date >= SECTION_50AA_BONDS_FROM:
-        if not is_long_term(asset_type, purchase_date, sale_date, True):
-            return None   # short-term either way
-        return (
-            "Whether this bond or debenture is LISTED on a recognised stock exchange in India is "
-            "not recorded, and it decides the tax: a listed one is long-term after "
-            f"{_LONG_TERM_MONTHS_LISTED} months (the proviso to s.2(42A)) and pays 12.5%, while "
-            "s.50AA makes the gain on an unlisted one transferred on or after 23-07-2024 "
-            "short-term however long it was held, at the slab rate. It has been treated as "
-            "UNLISTED, which over-states the tax rather than under-stating it. Record it on the "
-            "register entry.")
-    if (is_long_term(asset_type, purchase_date, sale_date, True)
-            == is_long_term(asset_type, purchase_date, sale_date, False)):
-        if asset_type in _BOND_LIKE and is_long_term(asset_type, purchase_date, sale_date, False):
-            return (
-                "Whether this bond or debenture is LISTED on a recognised stock exchange in India is not recorded, and for a "
-                "transfer before 23-07-2024 it decides the rate: 10% where it is listed or is a notified zero coupon bond (the "
-                "proviso to s.112(1)), 20% where it is neither. It has been treated as UNLISTED, which over-states the tax rather "
-                "than under-stating it. Record it on the register entry.")
-        return None
-    return (
-        "Whether this security is LISTED on a recognised stock exchange in "
-        "India is not recorded, and it decides the holding period: the "
-        "proviso to s.2(42A) makes a listed security (a unit included, for a "
-        "transfer from 23-07-2024) "
-        f"long-term after {_LONG_TERM_MONTHS_LISTED} months, where an "
-        "unlisted one needs "
-        f"{long_term_threshold_months(asset_type, sale_date, False)}. It has "
-        "been treated as UNLISTED, which over-states the tax rather than "
-        "under-stating it. Record it on the register entry. A notified zero "
-        "coupon bond (s.2(48)) takes the shorter period whether or not it is "
-        "listed, and on a transfer before 23-07-2024 its tax is capped at 10% "
-        "without indexation (the proviso to s.112(1)): record that too.")
-
-
-def zero_coupon_gap(
-    asset_type: str,
-    purchase_date: date,
-    sale_date: date,
-    is_listed_security: Optional[bool] = None,
-    is_zero_coupon_bond: Optional[bool] = None,
-    gain_paise: int = 0,
-    gain_with_indexation_paise: int = 0,
-) -> Optional[str]:
-    """The sentence naming an unrecorded zero coupon bond, or None where the
-    fact changes nothing (POST-A-719). Two things turn on it: the twelve-month
-    period of the proviso to s.2(42A), and, for a transfer before 23-07-2024,
-    the proviso to s.112(1) capping the tax at ten per cent without indexation.
-    Until it is recorded neither is given, which over-states the tax."""
-    if asset_type not in _ZERO_COUPON_IS_ASKED or is_zero_coupon_bond is not None:
-        return None
-    if sale_date >= SECTION_50AA_BONDS_FROM:
-        # A listed bond takes twelve months whatever it is, and s.50AA reaches every unlisted one.
-        return None
-    moves_period = (is_long_term(asset_type, purchase_date, sale_date, is_listed_security, True)
-                    != is_long_term(asset_type, purchase_date, sale_date, is_listed_security, False))
-    opens_cap = (sale_date < FINANCE_NO2_ACT_2024 and is_listed_security is not True
-                 and is_long_term(asset_type, purchase_date, sale_date, is_listed_security, True)
-                 and _round_paise(max(0, gain_paise) * 10, 100)
-                 < _round_paise(max(0, gain_paise if asset_type in _BOND_LIKE else gain_with_indexation_paise) * 20, 100))
-    if not (moves_period or opens_cap):
-        return None
-    return (
-        "Whether this bond is a notified zero coupon bond (s.2(48)) is not "
-        "recorded. If it is, the proviso to s.2(42A) makes it long-term after "
-        f"{_LONG_TERM_MONTHS_LISTED} months whether or not it is listed, and on "
-        "a transfer before 23-07-2024 the proviso to s.112(1) caps the tax at "
-        "10% of the gain without indexation. Neither has been given, which "
-        "over-states the tax. Record the answer.")
-
-
 @dataclass(frozen=True)
 class GrandfatheredCost:
     """What Section 55(2)(ac) makes the cost of acquisition, and why."""
@@ -591,8 +495,6 @@ class GrandfatheredCost:
     #: True only where the SUBSTITUTION actually ran — the section reached the
     #: transfer AND a 31-01-2018 fair market value was supplied.
     applied: bool
-    #: Facts nobody recorded. Actionable: a CA goes and finds the figure.
-    gaps: tuple[str, ...] = ()
     #: Settled reasons. A value the caller supplied that the section does not
     #: reach is named here rather than silently discarded.
     caveats: tuple[str, ...] = ()
@@ -690,24 +592,8 @@ def section_55_2_ac_cost(
                                  caveats=caveats)
 
     if fmv_31_01_2018_paise is None:
-        return GrandfatheredCost(
-            cost_paise=purchase_cost_paise,
-            applied=False,
-            gaps=(
-                "This holding was acquired before "
-                f"{day_text(SECTION_55_2_AC_ACQUIRED_BEFORE)}, so "
-                "s.55(2)(ac) substitutes a grandfathered cost — the higher of "
-                "the actual cost and the lower of the "
-                f"{day_text(SECTION_55_2_AC_FMV_DATE)} fair market "
-                "value and the sale value. That fair market value is a fact "
-                "about the scrip on one day (the Explanation makes it the "
-                "highest quoted price, or the net asset value for an unlisted "
-                "unit) and nothing in this product holds it, so the ACTUAL "
-                "cost has been used and the gain below is the LARGEST the "
-                "section can give — it is over-stated by the whole of the "
-                "appreciation up to 31-01-2018. Record the figure for the "
-                "WHOLE holding sold, not per share.",),
-        )
+        # Nobody has said, and `_agreed` asks wherever the value would change the cost.
+        return GrandfatheredCost(cost_paise=purchase_cost_paise, applied=False)
 
     # (ii): lower of the 31-01-2018 fair market value and the full value of
     # the consideration. (i) then floors it at the actual cost.
@@ -745,9 +631,11 @@ class CapitalGainsResult:
     gain_paise: int                          # Section 48: sale - cost - improvement (no indexation)
     indexed_cost_paise: int                  # cost adjusted by CII (meaningful only where compared)
     gain_with_indexation_paise: int
-    tax_rate_percent: float                  # the rate actually charged (post lower-of, where applicable)
+    # The rate actually charged (post lower-of, where applicable). None on a gain taxed at the assessee's own slab rate, which a
+    # transfer cannot know: 30% was shown as an estimate until POST-A-998.
+    tax_rate_percent: Optional[float]
     tax_with_indexation_percent: Optional[float]  # the alternative rate, only when a real choice exists
-    # Tax at tax_rate_percent — always populated. The name is the
+    # Tax at tax_rate_percent, None where that is. The name is the
     # post-23-07-2024 default, where the headline rate is the one WITHOUT
     # indexation. On a Section 112 transfer made BEFORE 23-07-2024 there is
     # no such choice — indexation is mandatory under the second proviso to
@@ -755,25 +643,23 @@ class CapitalGainsResult:
     # gain, which is the tax at tax_rate_percent as documented. The field
     # name is kept because services/income_tax/gains_register.py::_cg_response and
     # apps/web/lib/data/income-tax.ts read it by name.
-    tax_without_indexation_paise: int
+    tax_without_indexation_paise: Optional[int]
     tax_with_indexation_paise: Optional[int]  # tax at tax_with_indexation_percent — only when a choice exists
-    tax_liability_paise: int                 # final tax payable (lower of the two, if both computed) —
+    tax_liability_paise: Optional[int]       # final tax payable (lower of the two, if both computed) —
                                               # exposed explicitly so callers never re-derive this rounding
                                               # themselves (integer round-half-up, not float Math.round)
     section_ref: str
     note: str
-    is_slab_rate_estimate: bool              # True where the real rate depends on the assessee's own
-                                              # slab and this is shown at a flat estimate, not a statutory rate
-    # THE INDEX ITSELF WAS A FALLBACK (IT-29). A DIFFERENT fact from
-    # is_slab_rate_estimate above, which is about the RATE: this one says the
-    # CII for the purchase year or the sale year is not in the table and the
-    # newest known index was used instead. Defaulted so every positional
-    # construction in this module keeps working; set by compute_capital_gains.
-    indexation_is_estimated: bool = False
-    indexation_note: str = ""
+    is_at_slab_rate: bool                    # True where the gain joins the assessee's other income at their own slab
+    #: False while the index of a year, or the year of an improvement, is not known. The indexed figures are then not given to anybody: the
+    #: answer does not turn on them, or there would be no answer (IT-29, POST-A-998).
+    indexed_cost_is_known: bool = True
+    #: The improvements as s.48 indexes them, which is part of `indexed_cost_paise`.
+    indexed_improvement_paise: int = 0
+    #: Each improvement as the return asks for it: (the year it was made, its cost, its indexed cost).
+    improvements: tuple[tuple[Optional[str], int, int], ...] = ()
     # THE INDEX IS IN THE TABLE BUT NOT READ OFF ITS NOTIFICATION (POST-A-732).
-    # A third fact, apart from the two above: the year is held, and the figure
-    # is probably right, but nobody here has read it against CBDT's own text.
+    # The year is held, but nobody here has read its figure against CBDT's own text.
     # Empty where both years were read. Stamped by compute_capital_gains.
     index_source_note: str = ""
     # THE COST THE GAIN WAS ACTUALLY COMPUTED ON (IT-19) — the actual cost of
@@ -806,23 +692,143 @@ def _owned_before_2001_gap(asset_type: str, purchase_date: date) -> Optional[str
         "after 1 April 2001 (s.55(1)(b)).")
 
 
-def _vda_before_its_section_gap(asset_type: str, sale_date: date) -> Optional[str]:
-    if asset_type not in _VDA_LIKE or sale_date >= SECTION_115BBH_FROM:
-        return None
-    return (
-        "This crypto asset was sold before 1 April 2022, and section 115BBH applies from assessment year 2023-24. The 30% shown is "
-        "that section's. The tax of the earlier year is not worked out here: compute it under the rules of that year.")
+@dataclass(frozen=True)
+class Improvement:
+    """What one improvement cost and the financial year it was made in, None where nobody has said (Explanation (iv) to s.48)."""
+    cost_paise: int
+    financial_year: Optional[str] = None
 
 
-def _improvement_not_indexed_gap(result: CapitalGainsResult, improvement_cost_paise: int) -> Optional[str]:
-    """Explanation (iv) to s.48 indexes an improvement from "the year in which the improvement to the asset took place", which no
-    entry records, so it goes in at its actual cost. Said only where a tax on the indexed gain is part of the answer."""
-    if not improvement_cost_paise or not (
-            result.tax_with_indexation_paise is not None or result.section_ref == SECTION_112_INDEXED):
-        return None
-    return (
-        "The improvement cost was added without indexation, because the year it was spent in is not recorded and s.48 indexes it "
-        "from that year. So the tax worked out with indexation is over-stated.")
+class GainNotKnown(ValueError):
+    """The tax on a transfer turns on a fact nobody has said, so there is no figure (POST-A-998).
+
+    `questions` is what to record. It is a ValueError because every reader of the register already leaves out a row it cannot work,
+    and one of these must never be worked on a guess by a reader that forgot to ask."""
+
+    def __init__(self, questions: Iterable[str], held_for_months: int = 0) -> None:
+        self.questions = tuple(questions)
+        self.holding_months = held_for_months
+        super().__init__(" ".join(self.questions))
+
+
+@dataclass(frozen=True)
+class _Transfer:
+    """The facts of one transfer. The last seven can be "nobody has said"."""
+    asset_type: str
+    purchase_date: date
+    sale_date: date
+    purchase_cost_paise: int
+    sale_value_paise: int
+    improvements: tuple[Improvement, ...] = ()
+    assessee_type: str = ASSESSEE_UNSPECIFIED
+    is_listed_security: Optional[bool] = None
+    fmv_31_01_2018_paise: Optional[int] = None
+    is_zero_coupon_bond: Optional[bool] = None
+    #: Tried while the year of sale has no notified index. Never a fact about the transfer.
+    sale_index: Optional[int] = None
+
+
+def _unsaid(t: _Transfer) -> list[tuple[str, tuple]]:
+    """Each fact nobody has said, with every answer it can have, or the two ends of them where it is an amount, a year or an index."""
+    out: list[tuple[str, tuple]] = []
+    if t.asset_type in _LISTING_IS_ASKED and t.is_listed_security is None:
+        out.append(("is_listed_security", (True, False)))
+    if t.asset_type in _ZERO_COUPON_IS_ASKED and t.is_zero_coupon_bond is None:
+        out.append(("is_zero_coupon_bond", (True, False)))
+    if (t.asset_type in _EQUITY_LIKE and t.purchase_date < SECTION_55_2_AC_ACQUIRED_BEFORE and t.fmv_31_01_2018_paise is None):
+        out.append(("fmv_31_01_2018_paise", (0, t.sale_value_paise)))
+    if t.asset_type in _PROPERTY_LIKE and t.assessee_type == ASSESSEE_UNSPECIFIED:
+        out.append(("assessee_type", (ASSESSEE_RESIDENT_INDIVIDUAL_HUF, ASSESSEE_OTHER)))
+    if any(i.cost_paise and i.financial_year is None for i in t.improvements):
+        out.append(("improvements", tuple(
+            tuple(replace(i, financial_year=i.financial_year or year) for i in t.improvements)
+            for year in (cii_year(fy_for_date(t.purchase_date)), fy_for_date(t.sale_date)))))
+    if not cii_is_notified(cii_year(fy_for_date(t.sale_date))):
+        out.append(("sale_index", (1, 1_000_000)))
+    return out
+
+
+def _agreed(t: _Transfer, read: Callable[[CapitalGainsResult], Any]) -> Any:
+    """What `read` takes off the working, where it is the same whatever the unsaid facts turn out to be; otherwise GainNotKnown, naming the
+    facts that move it. So a fact that changes nothing is never asked for."""
+    unsaid = _unsaid(t)
+    names = [name for name, _ in unsaid]
+    readings = {picked: read(_work(replace(t, **dict(zip(names, picked, strict=True)))))
+                for picked in product(*(answers for _, answers in unsaid))}
+    if len(set(readings.values())) > 1:
+        moving = [name for i, (name, answers) in enumerate(unsaid)
+                  if any(readings[picked] != readings[picked[:i] + (other,) + picked[i + 1:]] for picked in readings for other in answers)]
+        raise GainNotKnown((_QUESTION[name](t) for name in moving), holding_months(t.purchase_date, t.sale_date))
+    return read(_work(t)) if not unsaid else next(iter(readings.values()))
+
+
+def _the_tax(sold: date) -> Callable[[CapitalGainsResult], tuple]:
+    """Everything a person is shown or a return is filled from, as one value that two workings can be compared by. At the slab rate it is the
+    same tax whichever section put the gain there."""
+    return lambda r: (r.is_long_term, None if r.is_at_slab_rate else r.section_ref, r.gain_paise, section_48_gain_paise(r, sold), r.tax_rate_percent, r.tax_liability_paise)
+
+
+def _asks_listing(t: _Transfer) -> str:
+    what = "this bond or debenture" if t.asset_type in _BOND_LIKE else "this asset a security that was"
+    if t.asset_type in _BOND_LIKE and t.sale_date >= SECTION_50AA_BONDS_FROM:
+        why = (f"A listed one is long-term after {_LONG_TERM_MONTHS_LISTED} months (the proviso to s.2(42A)) and pays 12.5%; s.50AA makes the gain on an "
+               "unlisted one sold on or after 23-07-2024 short-term however long it was held, at the slab rate.")
+    elif t.asset_type in _BOND_LIKE:
+        why = (f"A listed one is long-term after {_LONG_TERM_MONTHS_LISTED} months (the proviso to s.2(42A)) and its tax stops at 10% (the proviso to "
+               f"s.112(1)); an unlisted one needs {long_term_threshold_months(t.asset_type, t.sale_date, False)} months and pays 20%, unless it is a "
+               "notified zero coupon bond.")
+    else:
+        why = (f"A listed security is long-term after {_LONG_TERM_MONTHS_LISTED} months (the proviso to s.2(42A)), where another asset needs "
+               f"{long_term_threshold_months(t.asset_type, t.sale_date, False)}"
+               + (", and its tax on a transfer before 23-07-2024 stops at 10% without indexation (the proviso to s.112(1))."
+                  if t.sale_date < FINANCE_NO2_ACT_2024 else "."))
+    return f"Is {what} listed on a recognised stock exchange in India? {why}"
+
+
+def _asks_zero_coupon(t: _Transfer) -> str:
+    return (f"Is this a notified zero coupon bond (s.2(48))? One is long-term after {_LONG_TERM_MONTHS_LISTED} months whether or not it is listed (the "
+            "proviso to s.2(42A)), and its tax on a transfer before 23-07-2024 stops at 10% of the gain without indexation (the proviso to s.112(1)).")
+
+
+def _asks_fair_value(t: _Transfer) -> str:
+    return (f"What was the whole holding worth on {day_text(SECTION_55_2_AC_FMV_DATE)}? It was acquired before "
+            f"{day_text(SECTION_55_2_AC_ACQUIRED_BEFORE)}, so s.55(2)(ac) makes its cost the higher of what was paid and the lower of that fair market value "
+            "and the sale value. Take the highest quoted price of that day, or the net asset value for an unlisted unit, for the WHOLE holding sold.")
+
+
+def _asks_assessee(t: _Transfer) -> str:
+    return ("Is the seller a resident individual or a HUF? On land or a building acquired before 23-07-2024 the second proviso to s.112(1)(a) lets one pay the "
+            "lower of 12.5% without indexation and 20% with it. Nobody else can.")
+
+
+def _asks_improvement_year(t: _Transfer) -> str:
+    return ("In which financial year was each improvement made? S.48 indexes an improvement from the year it took place, and the tax with indexation is part "
+            "of this answer.")
+
+
+def _asks_index(t: _Transfer) -> str:
+    return (f"The Cost Inflation Index for {cii_year(fy_for_date(t.sale_date))} is not held here, and the tax with indexation is part of this answer. CBDT "
+            "notifies a year's index partway through it, usually around June, and its first notification can itself be provisional, as the one of April 2023 was: "
+            "work this sale out once the final one is out.")
+
+
+_QUESTION: dict[str, Callable[[_Transfer], str]] = {
+    "is_listed_security": _asks_listing, "is_zero_coupon_bond": _asks_zero_coupon, "fmv_31_01_2018_paise": _asks_fair_value,
+    "assessee_type": _asks_assessee, "improvements": _asks_improvement_year, "sale_index": _asks_index,
+}
+
+
+def _refuse_what_the_law_does_not_reach(t: _Transfer) -> None:
+    if t.asset_type in _VDA_LIKE and t.sale_date < SECTION_115BBH_FROM:
+        raise GainNotKnown((
+            "This crypto asset was sold before 1 April 2022, and section 115BBH applies from assessment year 2023-24. The tax of the earlier year is not "
+            "worked out here: compute it under the rules of that year.",), holding_months(t.purchase_date, t.sale_date))
+    first, last = cii_year(fy_for_date(t.purchase_date)), fy_for_date(t.sale_date)
+    for i in t.improvements:
+        if i.financial_year is not None and not first <= i.financial_year <= last:
+            raise ValueError(
+                f"An improvement is dated {i.financial_year}. It has to fall between {first} and {last}: from the year the asset was acquired, or from 2001-02 "
+                "where that is later (s.55(1)(b) counts nothing spent before 1 April 2001), to the year it was sold.")
 
 
 def compute_capital_gains(
@@ -836,51 +842,62 @@ def compute_capital_gains(
     is_listed_security: Optional[bool] = None,
     fmv_31_01_2018_paise: Optional[int] = None,
     is_zero_coupon_bond: Optional[bool] = None,
+    improvements: Optional[Sequence[Improvement]] = None,
 ) -> CapitalGainsResult:
     """Section 45/48 gain, Section 2(42A) classification, and the applicable
     special tax rate — integer paise throughout, and every rate chosen by the
     date of TRANSFER (see the module docstring's 23-07-2024 fork).
 
-    The indexation flag, the Section 55(2)(ac) cost and the two refusals are
-    stamped HERE, once, rather than on each of the eight branches below: each
-    is a property of the INPUTS and nothing any branch decides, so threading
-    them through every construction would be eight chances to forget it on the
-    branch that matters (IT-29)."""
+    Raises GainNotKnown where a fact nobody has said would move any of it
+    (POST-A-998). Until then the listing was taken as no, the 31-01-2018 value as
+    nil, the seller as outside the 20% option, an improvement as unindexed and an
+    index not yet notified as last year's, each with a sentence beside the figure.
+
+    `improvement_cost_paise` is one improvement whose year nobody has said;
+    `improvements` gives each with its year and wins over it."""
+    return _settled(_Transfer(
+        asset_type, purchase_date, sale_date, purchase_cost_paise, sale_value_paise,
+        tuple(improvements) if improvements is not None else ((Improvement(improvement_cost_paise),) if improvement_cost_paise else ()),
+        assessee_type, is_listed_security, fmv_31_01_2018_paise, is_zero_coupon_bond))
+
+
+def _settled(t: _Transfer) -> CapitalGainsResult:
+    _refuse_what_the_law_does_not_reach(t)
+    _agreed(t, _the_tax(t.sale_date))
+    return _work(t)
+
+
+def _work(t: _Transfer) -> CapitalGainsResult:
+    """One transfer worked on the facts given. Nothing outside `_agreed` and `_settled` calls it, because it reads "nobody has said" as an answer."""
+    asset_type, purchase_date, sale_date = t.asset_type, t.purchase_date, t.sale_date
     grandfathered = section_55_2_ac_cost(
         asset_type=asset_type, purchase_date=purchase_date, sale_date=sale_date,
-        purchase_cost_paise=purchase_cost_paise, sale_value_paise=sale_value_paise,
-        fmv_31_01_2018_paise=fmv_31_01_2018_paise,
-        is_listed_security=is_listed_security)
+        purchase_cost_paise=t.purchase_cost_paise, sale_value_paise=t.sale_value_paise,
+        fmv_31_01_2018_paise=t.fmv_31_01_2018_paise,
+        is_listed_security=t.is_listed_security)
+    purchase_fy = cii_year(fy_for_date(purchase_date))
+    sale_fy = cii_year(fy_for_date(sale_date))
+    cii_sale = t.sale_index or cii_for(sale_fy)
+    index_of = lambda fy: cii_sale if fy == sale_fy else cii_for(fy)  # noqa: E731
+    improvements = tuple(
+        (i.financial_year, i.cost_paise, _round_paise(i.cost_paise * cii_sale, index_of(i.financial_year or sale_fy))) for i in t.improvements)
+    indexed_improvement_paise = sum(indexed for _, _, indexed in improvements)
     result = _compute_capital_gains(
-        asset_type, purchase_date, sale_date, purchase_cost_paise,
-        sale_value_paise, improvement_cost_paise, assessee_type,
-        is_listed_security, grandfathered.cost_paise, is_zero_coupon_bond)
-
-    gaps = list(grandfathered.gaps)
-    unrecorded_listing = listing_gap(
-        asset_type, purchase_date, sale_date, is_listed_security)
-    if unrecorded_listing:
-        gaps.append(unrecorded_listing)
-    # One sentence where both are unrecorded: the listing gap names the zero
-    # coupon bond too, so the CA reads one thing to record, not two.
-    unrecorded_zero_coupon = None if unrecorded_listing else zero_coupon_gap(
-        asset_type, purchase_date, sale_date, is_listed_security, is_zero_coupon_bond,
-        result.gain_paise, result.gain_with_indexation_paise)
-    gaps.extend(g for g in (unrecorded_zero_coupon, _owned_before_2001_gap(asset_type, purchase_date),
-                            _vda_before_its_section_gap(asset_type, sale_date),
-                            _improvement_not_indexed_gap(result, improvement_cost_paise)) if g)
+        t, cost_of_acquisition_paise=grandfathered.cost_paise, cii_purchase=index_of(purchase_fy), cii_sale=cii_sale,
+        indexed_improvement_paise=indexed_improvement_paise)
+    owned_before_2001 = _owned_before_2001_gap(asset_type, purchase_date)
+    known = all(cii_is_notified(fy) for fy in (purchase_fy, sale_fy)) and all(i.financial_year or not i.cost_paise for i in t.improvements)
     result = replace(
         result,
         cost_of_acquisition_paise=grandfathered.cost_paise,
         grandfathered_cost_is_applied=grandfathered.applied,
-        gaps=tuple(gaps),
+        gaps=(owned_before_2001,) if owned_before_2001 else (),
         caveats=grandfathered.caveats,
         grandfathering_working=grandfathered.working,
+        cii_purchase=index_of(purchase_fy), cii_sale=cii_sale,
+        indexed_improvement_paise=indexed_improvement_paise, improvements=improvements,
+        indexed_cost_is_known=known,
     )
-
-    purchase_fy = cii_year(fy_for_date(purchase_date))
-    sale_fy = cii_year(fy_for_date(sale_date))
-    result = replace(result, cii_purchase=cii_for(purchase_fy), cii_sale=cii_for(sale_fy))
     unread = sorted({fy for fy in (purchase_fy, sale_fy)
                      if cii_is_notified(fy) and fy not in CII_READ_FROM_NOTIFICATION})
     if unread:
@@ -890,24 +907,12 @@ def compute_capital_gains(
             f"Every other year's has been. "
             "Check the index against the notification before relying on the "
             "indexed figures."))
-    missing = [fy for fy in (purchase_fy, sale_fy) if not cii_is_notified(fy)]
-    if not missing:
-        return result
-    return replace(
-        result,
-        indexation_is_estimated=True,
-        indexation_note=(
-            f"The Cost Inflation Index for {' and '.join(missing)} is not "
-            f"notified in this build, so {CII_BY_FY[_NEWEST_CII_FY]} — the "
-            f"index for {_NEWEST_CII_FY} — was used instead. The index for a "
-            "year is notified partway through it, usually around June, so "
-            "this indexed cost is provisional: it understates the indexed "
-            "cost and overstates the gain until the notification is "
-            "recorded. A year's first notification can itself be provisional, "
-            "as the one of April 2023 was, so use the final one."),
-    )
+    return result
 
 
+#: Said of a gain that joins the assessee's other income. Its tax is the computation's to work out.
+AT_THE_SLAB_RATE = ("It is taxed at the assessee's income slab rate, together with their other income, so its tax is worked out in the computation of income "
+                    "and not here.")
 #: The section reference of a gain charged on the INDEXED cost with no choice, before 23-07-2024.
 SECTION_112_INDEXED = "Section 112"
 
@@ -933,14 +938,29 @@ def _bond_before_the_fork(months: int, gain_paise: int, indexed_cost_paise: int,
     )
 
 
+def _of_the_register(row: dict) -> _Transfer:
+    """The facts one row of `capital_gains` keeps. Raises KeyError, TypeError or ValueError on a row that cannot be read."""
+    spent = int(row.get("improvement_cost_paise") or 0)
+    kept = row.get("improvements") or ()
+    return _Transfer(
+        row["asset_type"], date.fromisoformat(str(row["purchase_date"])[:10]), date.fromisoformat(str(row["sale_date"])[:10]),
+        int(row.get("purchase_cost_paise") or 0), int(row.get("sale_value_paise") or 0),
+        tuple(Improvement(int(i["cost_paise"]), i.get("financial_year")) for i in kept) if kept else ((Improvement(spent),) if spent else ()),
+        row.get("assessee_type") or ASSESSEE_UNSPECIFIED, row.get("is_listed_security"), row.get("fmv_31_01_2018_paise"), row.get("is_zero_coupon_bond"))
+
+
 def compute_register_entry(row: dict) -> CapitalGainsResult:
     """The working for one row of `capital_gains`, from the facts the row keeps. Raises KeyError, TypeError or ValueError on a row
-    that cannot be read. The assessee's status is not on the row, so the 20% option for property is not taken here."""
-    return compute_capital_gains(
-        row["asset_type"], date.fromisoformat(str(row["purchase_date"])[:10]), date.fromisoformat(str(row["sale_date"])[:10]),
-        int(row.get("purchase_cost_paise") or 0), int(row.get("sale_value_paise") or 0), int(row.get("improvement_cost_paise") or 0),
-        is_listed_security=row.get("is_listed_security"), fmv_31_01_2018_paise=row.get("fmv_31_01_2018_paise"),
-        is_zero_coupon_bond=row.get("is_zero_coupon_bond"))
+    that cannot be read, and GainNotKnown (a ValueError) on one that waits for a fact."""
+    return _settled(_of_the_register(row))
+
+
+def register_entry_gain(row: dict) -> tuple[int, bool]:
+    """(the gain s.48 gives, whether it is long-term) of one row. Raises like `compute_register_entry`, but only for a fact that moves one of
+    the two: a seller whose status nobody has said still has a gain."""
+    t = _of_the_register(row)
+    _refuse_what_the_law_does_not_reach(t)
+    return _agreed(t, lambda r: (section_48_gain_paise(r, t.sale_date), r.is_long_term))
 
 
 def section_48_gain_paise(result: CapitalGainsResult, sale_date: date) -> int:
@@ -953,17 +973,12 @@ def section_48_gain_paise(result: CapitalGainsResult, sale_date: date) -> int:
 
 
 def _compute_capital_gains(
-    asset_type: str,
-    purchase_date: date,
-    sale_date: date,
-    purchase_cost_paise: int,
-    sale_value_paise: int,
-    improvement_cost_paise: int = 0,
-    assessee_type: str = ASSESSEE_UNSPECIFIED,
-    is_listed_security: Optional[bool] = None,
-    cost_of_acquisition_paise: Optional[int] = None,
-    is_zero_coupon_bond: Optional[bool] = None,
+    t: _Transfer, *, cost_of_acquisition_paise: int, cii_purchase: int, cii_sale: int, indexed_improvement_paise: int,
 ) -> CapitalGainsResult:
+    asset_type, purchase_date, sale_date = t.asset_type, t.purchase_date, t.sale_date
+    purchase_cost_paise, sale_value_paise = t.purchase_cost_paise, t.sale_value_paise
+    improvement_cost_paise = sum(i.cost_paise for i in t.improvements)
+    assessee_type, is_listed_security, is_zero_coupon_bond = t.assessee_type, t.is_listed_security, t.is_zero_coupon_bond
     months = holding_months(purchase_date, sale_date)
     long_term = is_long_term(asset_type, purchase_date, sale_date, is_listed_security,
                              is_zero_coupon_bond)
@@ -973,27 +988,20 @@ def _compute_capital_gains(
 
     # Section 48 is computed on the cost of acquisition, which Section
     # 55(2)(ac) may DEEM to be something other than what was paid. The
-    # substitution is resolved by the caller above so it happens once; None
-    # means "nobody asked", and the actual cost stands.
-    acquisition_paise = (purchase_cost_paise if cost_of_acquisition_paise is None
-                         else cost_of_acquisition_paise)
+    # substitution is resolved by the caller above so it happens once.
     # Section 115BBH(2)(a): "no deduction in respect of any expenditure (other
     # than cost of acquisition, if any)" for a virtual digital asset, so an
     # improvement cost typed against one is not taken off, and the note says so.
     is_vda = asset_type in _VDA_LIKE
-    cost_paise = acquisition_paise + (0 if is_vda else improvement_cost_paise)
+    cost_paise = cost_of_acquisition_paise + (0 if is_vda else improvement_cost_paise)
     gain_paise = sale_value_paise - cost_paise
 
-    purchase_fy = fy_for_date(purchase_date)
-    sale_fy = fy_for_date(sale_date)
-    cii_purchase = cii_for(purchase_fy)
-    cii_sale = cii_for(sale_fy)
     # Indexation runs on the ACTUAL cost, not the Section 55(2)(ac) deemed
     # one: the substitution reaches only assets Section 112A charges, and
     # Section 112A allows no indexation at all — so the two never meet, and
     # taking the deemed cost here would put a figure on the indexed line of a
     # transfer whose indexed line is never read.
-    indexed_cost_paise = _round_paise(purchase_cost_paise * cii_sale, cii_purchase) + improvement_cost_paise
+    indexed_cost_paise = _round_paise(purchase_cost_paise * cii_sale, cii_purchase) + indexed_improvement_paise
     gain_with_indexation_paise = sale_value_paise - indexed_cost_paise
 
 
@@ -1001,9 +1009,9 @@ def _compute_capital_gains(
     #
     # Both sections require securities transaction tax to have been paid on
     # the transfer (and, for 112A, on the acquisition too, subject to the
-    # notified exceptions). That is assumed here from the asset type, as it
-    # was in the frontend implementation this module replaces — there is no
-    # STT field to read. Likewise Section 112A itself only runs from
+    # notified exceptions). The asset type says so: the screen offers these as
+    # "STT paid", and a listed share sold without it is an "other" asset that
+    # is listed, which s.112 and the slab rate reach. Likewise Section 112A itself only runs from
     # 01-04-2018; a listed-equity LTCG on a transfer before that date was
     # exempt under the then Section 10(38), which this module does not
     # model. No such transfer can arise in a filable return today.
@@ -1028,8 +1036,8 @@ def _compute_capital_gains(
         # earlier year; see the constants) — on the gain computed above, which for a
         # holding acquired before 01-02-2018 is measured against the Section
         # 55(2)(ac) GRANDFATHERED cost where the caller supplied a 31-01-2018
-        # fair market value, and against the actual cost (with the gap named)
-        # where they did not. See `section_55_2_ac_cost`.
+        # fair market value (asked for wherever it changes the answer). See
+        # `section_55_2_ac_cost`.
         #
         # Both ceilings are ANNUAL — Section 112A(2) exempts the first slice
         # of the assessee's aggregate 112A gain for the year, not of each
@@ -1056,9 +1064,8 @@ def _compute_capital_gains(
 
     # Section 50AA — debt mutual funds (Finance Act 2023): the gain is
     # DEEMED short-term however long the unit was held, so it is always
-    # taxed at the assessee's own slab rate. Shown at an ESTIMATED flat rate
-    # (not a real statutory rate) since the actual rate depends on the
-    # taxpayer's own slab.
+    # taxed at the assessee's own slab rate, which no transfer can know, so
+    # the gain is given and its tax is not.
     #
     # The section reaches only a unit "acquired on or after the 1st day of
     # April, 2023". A unit bought before that date is an ordinary capital
@@ -1071,9 +1078,6 @@ def _compute_capital_gains(
     # From 23-07-2024 it reaches an unlisted bond or debenture as well.
     if section_50aa_reaches(asset_type, purchase_date, sale_date, is_listed_security,
                             is_zero_coupon_bond):
-        rate = 30.0
-        taxable = max(0, gain_paise)
-        tax = _round_paise(taxable * 30, 100)
         if asset_type in _DEBT_MF_LIKE:
             reached = ("Debt MF (acquired on or after 1 Apr 2023): the gain is short-term however "
                        "long the unit was held. " + _specified_fund_test(sale_date))
@@ -1082,17 +1086,16 @@ def _compute_capital_gains(
                        "short-term however long it was held.")
         return CapitalGainsResult(
             months, long_term, gain_paise, indexed_cost_paise, gain_with_indexation_paise,
-            rate, None, tax, None, tax,
+            None, None, None, None, None,
             "Section 50AA (Finance Act 2023)" if asset_type in _DEBT_MF_LIKE
             else "Section 50AA (Finance (No. 2) Act 2024)",
-            f"{reached} It is taxed at the assessee's income slab rate — shown at an estimated "
-            "30% (highest slab); adjust for the actual slab.", True,
+            f"{reached} {AT_THE_SLAB_RATE}", True,
         )
 
     # Section 115BBH — VDA/cryptocurrency: flat 30%, regardless of holding
     # period (STCG/LTCG classification is computed above only for display).
     # The section runs from AY 2023-24 (transfers from 01-04-2022); an
-    # earlier transfer is not modelled, and `_vda_before_its_section_gap` says so.
+    # earlier transfer has no figure (`_refuse_what_the_law_does_not_reach`).
     if is_vda:
         rate = 30.0
         taxable = max(0, gain_paise)
@@ -1110,8 +1113,8 @@ def _compute_capital_gains(
         )
 
     # Section 112 — every other asset (immovable property, unlisted shares,
-    # bonds, gold, "other", and a pre-01-04-2023 debt MF unit). STCG is a
-    # slab-rate estimate; LTCG depends on the date of transfer.
+    # bonds, gold, "other", and a pre-01-04-2023 debt MF unit). STCG is at the
+    # slab rate; LTCG depends on the date of transfer.
     debt_mf_note = (
         " This unit was acquired before 1 Apr 2023, so Section 50AA does not reach it."
         if asset_type in _DEBT_MF_LIKE else
@@ -1121,14 +1124,10 @@ def _compute_capital_gains(
     )
 
     if not long_term:
-        rate = 30.0
-        taxable = max(0, gain_paise)
-        tax = _round_paise(taxable * 30, 100)
         return CapitalGainsResult(
             months, long_term, gain_paise, indexed_cost_paise, gain_with_indexation_paise,
-            rate, None, tax, None, tax, "Section 48",
-            "STCG on this asset: taxed at the assessee's income slab rate — shown at an "
-            "estimated 30% (highest slab); adjust for the actual slab." + debt_mf_note, True,
+            None, None, None, None, None, "Section 48",
+            "STCG on this asset. " + AT_THE_SLAB_RATE + debt_mf_note, True,
         )
 
     if pre_2024:
@@ -1146,7 +1145,7 @@ def _compute_capital_gains(
         # WITHOUT indexation. So such an asset pays the lower of the two. A
         # unit is excluded by the proviso's own words; a listed unit that is
         # not an equity-fund unit stays on 20% with indexation.
-        zero_coupon = is_zero_coupon_bond is True and asset_type in _ZERO_COUPON_IS_ASKED
+        zero_coupon = is_zero_coupon_bond is True and asset_type in _ZERO_COUPON_COUNTS
         if asset_type in _BOND_LIKE or zero_coupon:
             return _bond_before_the_fork(
                 months, gain_paise, indexed_cost_paise, gain_with_indexation_paise,
@@ -1184,10 +1183,10 @@ def _compute_capital_gains(
 
     grandfatherable = asset_type in _PROPERTY_LIKE and purchase_date < FINANCE_NO2_ACT_2024
     if grandfatherable:
-        taxable_indexed = max(0, gain_with_indexation_paise)
-        tax_indexed = _round_paise(taxable_indexed * 20, 100)  # 20%, with indexation
+        on_index: Optional[int] = _round_paise(max(0, gain_with_indexation_paise) * 20, 100)  # 20%, with indexation
+        indexed_rate: Optional[float] = 20.0
         if assessee_type == ASSESSEE_RESIDENT_INDIVIDUAL_HUF:
-            final_tax = min(tax_flat, tax_indexed)
+            final_tax = min(tax_flat, on_index or 0)
             note = (
                 "LTCG on immovable property acquired before 23-07-2024: 12.5% without "
                 "indexation OR 20% with indexation (second proviso to Section 112(1)(a), "
@@ -1195,19 +1194,16 @@ def _compute_capital_gains(
             )
         else:
             # A company, an LLP, a firm or a non-resident is outside the
-            # proviso; so is an assessee whose status nobody has stated.
-            # Both figures are still returned so the comparison is visible.
-            final_tax = tax_flat
-            note = (
-                "LTCG on immovable property: 12.5% without indexation. The 20%-with-"
-                "indexation option (second proviso to Section 112(1)(a)) is NOT applied — it is "
-                "available only to a resident individual or HUF, and this computation was "
-                + ("run for another class of assessee." if assessee_type == ASSESSEE_OTHER
-                   else "run without the assessee's status. State it to claim the option.")
-            )
+            # proviso. An assessee whose status nobody has stated comes here
+            # only where the option would not have charged less.
+            final_tax, on_index, indexed_rate = tax_flat, None, None
+            note = "LTCG on immovable property: 12.5% without indexation. " + (
+                "The 20%-with-indexation option (second proviso to Section 112(1)(a)) is open only to a resident individual or HUF."
+                if assessee_type == ASSESSEE_OTHER else
+                "The 20%-with-indexation option of a resident individual or HUF (second proviso to Section 112(1)(a)) would not charge less.")
         return CapitalGainsResult(
             months, long_term, gain_paise, indexed_cost_paise, gain_with_indexation_paise,
-            12.5, 20.0, tax_flat, tax_indexed, final_tax, "Section 112 (Finance (No. 2) Act 2024)",
+            12.5, indexed_rate, tax_flat, on_index, final_tax, "Section 112 (Finance (No. 2) Act 2024)",
             note, False,
         )
 

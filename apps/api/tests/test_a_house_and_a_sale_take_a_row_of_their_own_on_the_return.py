@@ -23,10 +23,11 @@ WITH_GAINS = ["ITR-2", "ITR-3", "ITR-5", "ITR-6", "ITR-7"]
 FY_OF = {"2024-25": "2023-24", "2025-26": "2024-25", "2026-27": "2025-26"}
 
 
-def sale(name, kind, bought, sold, cost, price, *, improvement=0, exempted=(), **facts) -> cg.Sale:
-    """Amounts in rupees."""
+def sale(name, kind, bought, sold, cost, price, *, improvement=0, made_in=None, exempted=(), **facts) -> cg.Sale:
+    """Amounts in rupees. Land is a resident individual's unless the test says whose it is."""
     row = {"asset_type": kind, "purchase_date": bought, "sale_date": sold, "purchase_cost_paise": cost * 100, "sale_value_paise": price * 100,
-           "improvement_cost_paise": improvement * 100, **facts}
+           "improvement_cost_paise": improvement * 100, "improvements": [{"cost_paise": improvement * 100, "financial_year": made_in}] if improvement else None,
+           "assessee_type": ASSESSEE_RESIDENT_INDIVIDUAL_HUF if kind == "property" else None, **facts}
     return cg.Sale(name, kind, date.fromisoformat(bought), date.fromisoformat(sold), price * 100, cost * 100, improvement * 100, compute_register_entry(row),
                    facts.get("is_listed_security"), facts.get("is_zero_coupon_bond"), facts.get("fmv_31_01_2018_paise"), tuple(exempted))
 
@@ -39,10 +40,10 @@ def every_kind(sold: str) -> list[cg.Sale]:
     last = f"{year - 1}{sold[4:]}"
     return [
         sale("Plot", "property", "2010-05-01", sold, 20_00_000, 1_00_00_000, exempted=[bonds]),
-        sale("Loss plot", "property", "2012-05-01", sold, 90_00_000, 80_00_000, improvement=1_00_000),
+        sale("Loss plot", "property", "2012-05-01", sold, 90_00_000, 80_00_000, improvement=1_00_000, made_in="2015-16"),
         sale("Flat", "property", last, sold, 50_00_000, 55_00_000, improvement=1_00_000),
         sale("Old share", "equity_shares", "2015-05-01", sold, 1_00_000, 5_00_000, fmv_31_01_2018_paise=3_00_000_00),
-        sale("Old share, no value", "equity_shares", "2015-05-01", sold, 1_00_000, 1_20_000),
+        sale("Old share, no value", "equity_shares", "2015-05-01", sold, 1_00_000, 90_000),     # a loss whatever it was worth, so it is not asked
         sale("New share", "equity_shares", "2019-05-01", sold, 1_00_000, 2_50_000, exempted=[home]),
         sale("Short share", "equity_shares", last, sold, 1_00_000, 90_000),
         sale("Gold", "gold", "2015-05-01", sold, 1_00_000, 2_50_000, exempted=[home]),
@@ -218,8 +219,8 @@ def _gains(sales, form="ITR-2", year="2026-27", **more):
     ("mutual_funds", "2025-05-01", "2025-06-02", {}, cg.EQUITY_SHORT),
     ("debt_mf", "2023-05-01", "2025-06-02", {}, cg.OTHER_SHORT),                                  # section 50AA: short however long it was held
     ("bonds", "2015-05-01", "2025-06-02", {"is_listed_security": True}, cg.LISTED_LONG),
-    ("bonds", "2015-05-01", "2025-06-02", {}, cg.OTHER_SHORT),                                    # an unlisted bond sold from 23-07-2024 is section 50AA's too
-    ("bonds", "2015-05-01", "2024-06-03", {}, cg.OTHER_LONG),
+    ("bonds", "2015-05-01", "2025-06-02", {"is_listed_security": False}, cg.OTHER_SHORT),         # an unlisted bond sold from 23-07-2024 is section 50AA's too
+    ("bonds", "2015-05-01", "2024-06-03", {"is_listed_security": False, "is_zero_coupon_bond": False}, cg.OTHER_LONG),
     ("debt_mf", "2015-05-01", "2025-06-02", {"is_listed_security": True}, cg.OTHER_LONG),         # a unit is not a listed security for the proviso
     ("unlisted", "2015-05-01", "2025-06-02", {}, cg.OTHER_LONG),
     ("vda", "2023-05-01", "2025-06-02", {}, cg.CRYPTO),
@@ -230,8 +231,8 @@ def test_which_part_of_the_form_a_sale_is_in(asset, bought, sold, facts, kind):
 
 def test_a_listed_asset_sold_before_the_change_is_where_its_lower_tax_puts_it():
     """The proviso to section 112(1), FY 2023-24: 10% without indexation or 20% with it."""
-    ten = sale("a", "other", "2022-05-02", "2023-06-01", 1_00_000, 5_00_000, is_listed_security=True)
-    twenty = sale("b", "other", "2004-05-01", "2023-06-01", 1_00_000, 3_50_000, is_listed_security=True)
+    ten = sale("a", "other", "2022-05-02", "2023-06-01", 1_00_000, 5_00_000, is_listed_security=True, is_zero_coupon_bond=False)
+    twenty = sale("b", "other", "2004-05-01", "2023-06-01", 1_00_000, 3_50_000, is_listed_security=True, is_zero_coupon_bond=False)
     assert (cg.kind_of(ten), cg.kind_of(twenty)) == (cg.LISTED_LONG, cg.OTHER_LONG)
     assert ten.cost_paise == 1_00_000_00 and twenty.cost_paise > 3_00_000_00      # the second is taken on its indexed cost
 
@@ -247,11 +248,30 @@ def test_land_sold_from_the_change_compares_the_two_taxes_the_engine_compares():
     assert "TaxSec1121a" not in _of(_gains([plot], individual_or_huf=None)[0], "Plot")
 
 
-def test_an_improvement_with_no_year_gets_no_comparison():
-    plot = sale("Plot", "property", "2005-05-01", "2025-06-02", 20_00_000, 1_00_00_000, improvement=5_00_000)
+def test_an_improvement_is_indexed_from_its_year_in_the_comparison_and_on_the_forms_own_table():
+    """Explanation (iv) to section 48. The register kept no year until POST-A-998, so the comparison was not filled."""
+    plot = sale("Plot", "property", "2005-05-01", "2025-06-02", 20_00_000, 1_00_00_000, improvement=5_00_000, made_in="2012-13")
     row = _of(_gains([plot], individual_or_huf=True)[0], "Plot")
-    assert row["TotalImprovecost"] == 5_00_000 and row["Balance"] == 75_00_000 and "TaxSec1121a" not in row
-    assert "the year it was made" in row["says"]
+    assert row["TotalImprovecost"] == 5_00_000 and row["Balance"] == 75_00_000
+    improved, bought = 5_00_000 * 376 / 200, 20_00_000 * 376 / 117                       # the indices of 2012-13, 2005-06 and 2025-26
+    assert row["AquisitCostIndex"] == round(bought) and abs(row["TotalDednForEiB"] - (improved + bought)) <= 1
+    assert row["ImproveDate"] == "2012-13 (2012-13)" and row["ImproveCost"] == 5_00_000
+
+
+def test_an_improvement_with_no_year_gets_no_comparison():
+    """It is taken only where the year changes no tax: here 12.5% on no gain at all."""
+    plot = sale("Plot", "property", "2005-05-01", "2025-06-02", 90_00_000, 80_00_000, improvement=5_00_000)
+    row = _of(_gains([plot], individual_or_huf=True)[0], "Plot")
+    assert row["TotalImprovecost"] == 5_00_000 and "TaxSec1121a" not in row and "ImproveDate" not in row
+    assert "the year each improvement was made" in row["says"]
+
+
+def test_an_improvement_comes_off_land_sold_before_the_change_with_its_own_index():
+    plot = sale("Plot", "property", "2010-05-01", "2024-06-03", 20_00_000, 1_00_00_000, improvement=4_00_000, made_in="2018-19")
+    row = _of(_gains([plot], year="2025-26")[0], "Plot")
+    assert abs(row["Balance"] - rupees(plot.gain_paise)) <= 1 and plot.gain_paise == 1_00_00_000_00 - plot.working.indexed_cost_paise
+    assert row["TotalindexImprovecost"] == round(4_00_000 * 363 / 280)          # the indices of 2018-19 and 2024-25
+    assert row["AquisitCostIndex"] + row["TotalindexImprovecost"] == row["TotalDedn"]
 
 
 def test_land_sold_before_the_change_is_taken_on_its_indexed_cost():
@@ -316,12 +336,13 @@ def test_an_old_share_takes_the_value_of_31_january_2018_and_the_rest_are_one_ro
     assert (old["AcquisitionCost"], old["TotFairMktValueCapAst"], old["LTCGBeforelowerB1B2"]) == (1_00_000, 3_00_000, 3_00_000)    # rule 487
     assert old["CostAcqWithoutIndx"] == 3_00_000 and old["Balance"] == 2_00_000                                                       # rules 486 and 490
     unknown = _of({"blocks": [shares["blocks"][1]]}, "Old share, no value")
-    assert unknown["CostAcqWithoutIndx"] == 1_00_000 and "not on the register" in unknown["says"]
+    assert unknown["CostAcqWithoutIndx"] == 1_00_000 and "not on the register" in unknown["says"] and "key it in" in unknown["says"]
+    assert "TotFairMktValueCapAst" not in unknown, "a value nobody gave was shown as nil"
     rest = _of(shares, "Consolidated")
     assert (rest["TotFairMktValueCapAst"], rest["LTCGBeforelowerB1B2"], rest["Balance"]) == (0, 0, 1_50_000)                         # rule 492
-    assert _of(shares, "Totals")["TotalBalance112A"] == 2_00_000 + 20_000 + 1_50_000                                                 # rule 491
+    assert _of(shares, "Totals")["TotalBalance112A"] == 2_00_000 - 10_000 + 1_50_000                                                 # rule 491
     in_cg = _of(got[0], "Listed shares and equity funds held long term")
-    assert (in_cg["BalanceCG"], in_cg["DeductionUs54F"], in_cg["CapgainonAssets"]) == (3_70_000, 1_00_000, 2_70_000)                 # rules 393 and 394
+    assert (in_cg["BalanceCG"], in_cg["DeductionUs54F"], in_cg["CapgainonAssets"]) == (3_40_000, 1_00_000, 2_40_000)                 # rules 393 and 394
 
 
 def test_a_loss_on_crypto_is_nil_in_its_row_and_not_in_the_total():

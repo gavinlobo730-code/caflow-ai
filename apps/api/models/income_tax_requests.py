@@ -357,38 +357,45 @@ class RegimeElectionIn(BaseModel):
         return (v or "").strip() or None
 
 
+class ImprovementIn(BaseModel):
+    """One improvement: §48 indexes it from the year it was made (Explanation (iv)). A year nobody has said is asked for only where the answer turns on it."""
+    cost_paise: int = Field(ge=0)
+    financial_year: OptionalFYLabel = None
+
+
 class ComputeCapitalGainsRequest(BaseModel):
+    """A fact left out comes back as a question wherever the tax turns on it, and the answer then holds no figure (POST-A-998).
+
+    The asset types that §§111A and 112A charge (`equity`, `equity_shares`, `mutual_funds`) say that securities transaction tax was paid; a listed
+    share sold without it is `other` with `is_listed_security` true."""
     asset_type: str
     purchase_date: date
     sale_date: date
     purchase_cost_paise: int = Field(ge=0)
     sale_value_paise: int = Field(ge=0)
     improvement_cost_paise: int = Field(default=0, ge=0)
+    # Each improvement with its year. Given, their sum IS the improvement cost.
+    improvements: list[ImprovementIn] = Field(default_factory=list, max_length=50)
     # IT-28. The proviso to §2(42A) gives a security LISTED in a recognised
     # stock exchange in India a 12-month holding period against 24 for
     # everything else (an unlisted bond is short-term from 23-07-2024, §50AA),
     # and `asset_type` cannot carry it. A TRI-STATE: None
-    # means nobody recorded it, which takes the unlisted period — more tax,
-    # not less — and comes back as a named gap on the response.
+    # means nobody recorded it.
     is_listed_security: Optional[bool] = None
     # IT-19. §55(2)(ac) deems the cost of a §112A asset acquired before
     # 01-02-2018 to be the higher of the actual cost and the lower of this and
     # the sale value. The WHOLE holding's figure, not a per-share price. None
-    # leaves the actual cost standing and names the over-statement.
+    # means nobody recorded it.
     fmv_31_01_2018_paise: Optional[int] = Field(default=None, ge=0)
     # POST-A-719. Whether a bond is a NOTIFIED ZERO COUPON BOND (§2(48)): the
     # proviso to §2(42A) gives it twelve months whether or not it is listed,
     # and the proviso to §112(1) caps the tax on a transfer before 23-07-2024
-    # at 10% without indexation. A TRI-STATE; None is not recorded, gives
-    # neither, and comes back as a named gap where it would change the answer.
+    # at 10% without indexation. A TRI-STATE; None means nobody recorded it.
     is_zero_coupon_bond: Optional[bool] = None
     # The second proviso to §112(1)(a) lets a RESIDENT INDIVIDUAL OR HUF pay the
     # lower of 12.5% without indexation and 20% with it, on immovable property
     # acquired before 23-07-2024. A company, an LLP or a non-resident never
-    # gets it. Defaulting to "unspecified" charges the flat 12.5% and returns
-    # both candidate figures with a note saying why the option was withheld —
-    # so an unanswered question reads as an unanswered question rather than as
-    # a claim nobody was entitled to make.
+    # gets it. "unspecified" means nobody recorded it.
     assessee_type: str = ASSESSEE_UNSPECIFIED
 
     @field_validator("assessee_type")
@@ -412,6 +419,15 @@ class ComputeCapitalGainsRequest(BaseModel):
         if purchase and v < purchase:
             raise ValueError("sale_date cannot be before purchase_date")
         return v
+
+    @model_validator(mode="after")
+    def the_improvements_add_up(self) -> "ComputeCapitalGainsRequest":
+        if self.improvements:
+            total = sum(i.cost_paise for i in self.improvements)
+            if self.improvement_cost_paise and self.improvement_cost_paise != total:
+                raise ValueError("The improvements do not add up to the improvement cost.")
+            self.improvement_cost_paise = total
+        return self
 
 
 class CreateCapitalGainsRequest(ComputeCapitalGainsRequest):

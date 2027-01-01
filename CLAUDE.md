@@ -535,7 +535,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A REFUND OF UNUSED CREDIT IS WORKED FROM THE BOOKS AND THE SAVED RETURNS
 - A NON-RESIDENT TAXABLE PERSON'S ONE RETURN, FORM GSTR-5, IS LAID OUT FROM ITS MONTH AND KEPT AS IT WAS FILED
 
-### `docs/design-record/tax-income-tax.md` (33 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
+### `docs/design-record/tax-income-tax.md` (34 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
 
 - §115BAC DISAPPLIES CHAPTER XII-BA, and the AMT surcharge ladder is the ASSESSEE's own
 - THE FOUR REINVESTMENT SECTIONS ARE NOT ONE RULE WITH FOUR NAMES
@@ -568,6 +568,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - DIVIDEND'S SHARE OF THE SLAB TAX BEARS A SURCHARGE OF AT MOST 15 PER CENT., AND IS TAKEN IN PROPORTION
 - A RETURN'S YEAR IS NAMED BY ITS OWN ACT: AN ASSESSMENT YEAR TO AY 2026-27, A TAX YEAR FROM 2026-27
 - A FILED RETURN SAYS WHETHER IT IS VERIFIED AND COUNTS THE DAYS LEFT, AND A TICK DOES NOT END THE COUNT
+- A CAPITAL GAIN ASKS WHAT ITS TAX TURNS ON, AND GIVES NO FIGURE UNTIL IT IS SAID
 - A RETURN OF AN EARLIER YEAR IS PLACED ON THAT YEAR'S OWN FORM
 - TOTAL INCOME, AND THE ONE SUM LEFT TO PAY OR REFUND, ARE TO THE NEAREST TEN RUPEES, AND NOTHING BETWEEN THEM IS
 
@@ -1037,24 +1038,16 @@ _Longer design records for this area were moved to `docs/design-record/ledger-an
 - GSTR-3B due date: 20th of the following month
 - GSTR-9 (annual): 31st December
 - TDS return (24Q salary / 26Q residents / 27Q non-residents — Rule 31A(2) sets one due date per quarter regardless of form): Q1 31 Jul, Q2 31 Oct, Q3 31 Jan, Q4 31 May. Q4 is the exception — it is NOT the end of the month following quarter end (that would be 30 Apr). domain/compliance_engine.py::tds_return_due_date is the authority; keep any prose in step with it. **The DUE DATES above survive the 2025 Act unchanged. The FORM AND SECTION NUMBERS do not — see the next bullet.**
-- **An estimated Cost Inflation Index says so, and is not written into the
-  register.** The CII for a year is notified partway through it, usually around
-  June, so `cii_for` legitimately falls back for a sale in the first weeks of a
-  year — and the fallback UNDERSTATES the indexed cost and OVERSTATES the gain.
-  `cii_is_notified` is the question `cii_for` cannot answer (it returns an int
-  either way), `CapitalGainsResult.indexation_is_estimated` carries it — a
-  DIFFERENT fact from `is_slab_rate_estimate`, which is about the rate — and it
-  is stamped once at `compute_capital_gains`'s entry rather than on each of the
-  eight branches, because it is a property of the two DATES. The estimator
-  still answers, flagged. The REGISTER stores `indexed_cost_paise` as NULL
-  instead (the column is nullable): nothing recomputes a stored row, so a
-  figure taken from an unnotified year is wrong the moment the notification
-  lands, and an absence a CA can fill in beats a stale number that reads as
-  computed. **The capital gains calculator now SAYS it** (POST-A-077): the
-  result carries `indexation_is_estimated` and `indexation_note`, the screen
-  shows a "Provisional index" notice with the server's own sentence, and the
-  register preview labels the indexed cost "(provisional)" and says it is
-  saved blank.
+- **A CAPITAL GAIN ASKS WHAT ITS TAX TURNS ON, AND GIVES NO FIGURE UNTIL IT IS
+  SAID** (POST-A-998). `compute_capital_gains` works the gain for every answer a
+  missing fact could have: where they agree that is the figure, and where they do
+  not it raises `GainNotKnown` with the questions. The facts are the listing, a
+  notified zero coupon bond, the value on 31-01-2018, whether the seller is a
+  resident individual or HUF, the year of each improvement, and a Cost Inflation
+  Index not yet notified (around June; the April 2023 one was first provisional),
+  which used to fall back to last year's. A gain at the client's own slab rate has
+  no rate and no tax here. The REGISTER refuses to save a sale whose tax waits,
+  and stores `indexed_cost_paise` as NULL where its tax does not turn on the index.
 - **A filing cannot leave draft on a computation nobody has reviewed.**
   `POST /api/itr/snapshots/{id}/review` existed from the start and had NO
   CALLER (IT-30), so every `tax_computation_snapshots` row was permanently

@@ -217,66 +217,60 @@ export interface ComputeCapitalGainsRequest {
   sale_date: string;       // YYYY-MM-DD
   purchase_cost_paise: number;
   sale_value_paise: number;
-  improvement_cost_paise?: number;
-  /** Omitted, the backend charges the flat 12.5% and returns both candidate
-   *  figures with a note saying why the option was withheld — so an
-   *  unanswered question reads as one, rather than as a claim nobody was
-   *  entitled to make. */
+  /** Each improvement with the year it was made; a year left null is asked for where the tax with indexation is part of the answer. */
+  improvements?: { cost_paise: number; financial_year: string | null }[];
+  /** Left unspecified it is asked for where the option would charge less. */
   assessee_type?: CapitalGainsAssesseeType;
   /** IT-28. Whether the security is LISTED in a recognised stock exchange in
    *  India — the proviso to s.2(42A) gives it a 12-month holding period
    *  against 24 for everything else, and `asset_type` cannot carry it.
-   *  A TRI-STATE: `null`/omitted means NOT RECORDED, which takes the unlisted
-   *  period (more tax, never less) and comes back as a named gap. */
+   *  A TRI-STATE: `null`/omitted means NOT RECORDED, and comes back as a question where the tax turns on it. */
   is_listed_security?: boolean | null;
   /** POST-A-719. Whether a bond is a notified zero coupon bond (s.2(48)). A
-   *  TRI-STATE: `null`/omitted is NOT RECORDED and comes back as a named gap
+   *  TRI-STATE: `null`/omitted is NOT RECORDED and comes back as a question
    *  where it would change the answer. The register stores it too (migration
    *  851, POST-A-741). */
   is_zero_coupon_bond?: boolean | null;
   /** IT-19. Fair market value on 31-01-2018 of the WHOLE holding sold — not a
    *  per-share price. s.55(2)(ac) deems the cost of a s.112A asset acquired
    *  before 01-02-2018 to be the higher of the actual cost and the lower of
-   *  this and the sale value. Omitted leaves the actual cost standing, which
-   *  over-states the gain, and the response names it. */
+   *  this and the sale value. Omitted, it is asked for where the gain turns on it. */
   fmv_31_01_2018_paise?: number | null;
 }
 
+/** The server's working of one sale. While `questions` holds anything there is no figure: every field but `holding_months` is null or empty. */
 export interface CapitalGainsComputeResult {
+  questions: string[];
   holding_months: number;
-  is_long_term: boolean;
-  gain_type: "STCG" | "LTCG";
-  gain_paise: number;
-  indexed_cost_paise: number;
-  gain_with_indexation_paise: number;
-  tax_rate_percent: number;
+  is_long_term: boolean | null;
+  gain_type: "STCG" | "LTCG" | null;
+  gain_paise: number | null;
+  /** Null where the index of a year, or the year of an improvement, is not known. */
+  indexed_cost_paise: number | null;
+  gain_with_indexation_paise: number | null;
+  /** Null for a gain taxed at the client's own slab rate (`is_at_slab_rate`), as the tax amounts are. */
+  tax_rate_percent: number | null;
   tax_with_indexation_percent: number | null;
-  /** Both amounts pre-computed server-side — never re-derive tax_rate_percent
+  /** Amounts pre-computed server-side — never re-derive tax_rate_percent
    * * gain_paise client-side (the backend rounds with integer round-half-up,
    * not float Math.round, so a client-side re-derivation could disagree by
    * a paise in edge cases). */
-  tax_without_indexation_paise: number;
+  tax_without_indexation_paise: number | null;
   tax_with_indexation_paise: number | null;
-  tax_liability_paise: number;
-  section_ref: string;
-  note: string;
-  is_slab_rate_estimate: boolean;
+  tax_liability_paise: number | null;
+  section_ref: string | null;
+  note: string | null;
+  is_at_slab_rate: boolean | null;
   /** The cost s.48 was actually computed on — the actual cost of acquisition,
    *  or the s.55(2)(ac) deemed cost where the substitution ran. */
-  cost_of_acquisition_paise?: number;
-  grandfathered_cost_is_applied?: boolean;
+  cost_of_acquisition_paise?: number | null;
+  grandfathered_cost_is_applied?: boolean | null;
   grandfathering_working?: string[];
-  /** NOT interchangeable, and rendered differently: `gaps` are facts nobody
-   *  recorded that a CA has to go and find, `caveats` are settled reasons a
-   *  section does not reach this transfer. */
+  /** NOT interchangeable, and rendered differently: `gaps` are choices the
+   *  seller still has, `caveats` are settled reasons a section does not reach
+   *  this transfer. */
   gaps?: string[];
   caveats?: string[];
-  /** True when a transfer falls in a year whose Cost Inflation Index is not yet notified and the newest known index was
-   *  used instead: `indexed_cost_paise` and `gain_with_indexation_paise` are PROVISIONAL (they understate the indexed cost
-   *  and overstate the gain). `indexation_note` is the server's sentence saying which year and why; the screen shows it as
-   *  given and holds no wording of its own about it. The register stores the indexed cost as NULL in this case. */
-  indexation_is_estimated?: boolean;
-  indexation_note?: string | null;
   /** The server's sentence where an index year used is in its table but has not been read off its CBDT notification
    *  (POST-A-732); empty where both years were read. Shown beside the indexed cost, as given. */
   index_source_note?: string | null;
@@ -298,8 +292,9 @@ export interface CapitalGainsRecord {
   indexed_cost_paise: number | null;
   gain_type: "STCG" | "LTCG" | null;
   tax_rate_percent: number | null;
-  /** The gain section 48 gives, worked out by the server on every read; null where the row cannot be read. */
+  /** The gain section 48 gives, worked out by the server on every read; null where the row cannot be read, or where `questions` says what it waits for. */
   gain_paise?: number | null;
+  questions?: string[];
   transferred_asset_nature: TransferredAssetNature | null;
   /** Migration 402. Both nullable with no default and nothing back-filled —
    *  `null` is NOT RECORDED, never a guess. */
@@ -436,9 +431,10 @@ export interface ReinvestmentClaim {
 }
 
 export interface CapitalGainExemption {
-  gain_paise: number;
+  /** Null while the sale itself waits for an answer: `gaps` says which. */
+  gain_paise: number | null;
   total_exemption_paise: number;
-  taxable_gain_paise: number;
+  taxable_gain_paise: number | null;
   claims: ReinvestmentClaim[];
   gaps: string[];
   caveats: string[];
@@ -554,12 +550,13 @@ export interface UnforeseenIncomeCandidate {
   arose_on: string;
   description: string;
   gain_paise: number;
-  tax_paise: number;
+  /** Null for a gain at the client's own slab rate: the CA types the tax it adds. */
+  tax_paise: number | null;
   /** The surcharge included in `tax_paise` (POST-A-075): 0 where the year's total income was not given or the client's kind is
    *  offered none, and the server's caveats say which. Absent from an answer served before the field existed. */
   surcharge_paise?: number;
   is_estimate: boolean;
-  rate_is_a_slab_estimate: boolean;
+  is_at_slab_rate: boolean;
 }
 
 export interface ComputeAdvanceTaxRequest {

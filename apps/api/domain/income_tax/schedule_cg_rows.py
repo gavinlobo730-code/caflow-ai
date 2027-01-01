@@ -99,8 +99,13 @@ class Sale:
     def cost_paise(self) -> int:
         """The cost of acquisition the gain was taken on."""
         if self.is_indexed:
-            return self.working.indexed_cost_paise - self.improvement_paise
+            return self.working.indexed_cost_paise - self.working.indexed_improvement_paise
         return self.working.cost_of_acquisition_paise or self.paid_paise
+
+    @property
+    def improvement_deducted_paise(self) -> int:
+        """The improvements as the gain was taken on them: indexed from the year each was made where the cost was."""
+        return self.working.indexed_improvement_paise if self.is_indexed else self.improvement_paise
 
 
 def kind_of(sale: Sale) -> str:
@@ -114,9 +119,10 @@ def kind_of(sale: Sale) -> str:
         return EQUITY_LONG if long else EQUITY_SHORT
     if not long:
         return OTHER_SHORT
-    if _is_listed(sale) and sale.before_the_change and sale.working.tax_with_indexation_paise is not None:
+    plain, indexed = sale.working.tax_without_indexation_paise, sale.working.tax_with_indexation_paise
+    if _is_listed(sale) and sale.before_the_change and plain is not None and indexed is not None:
         # The proviso to s.112(1): the lower of 10% without indexation and 20% with it. Where the second is lower, the proviso was not used.
-        return LISTED_LONG if sale.working.tax_without_indexation_paise <= sale.working.tax_with_indexation_paise else OTHER_LONG
+        return LISTED_LONG if plain <= indexed else OTHER_LONG
     return LISTED_LONG if _is_listed(sale) else OTHER_LONG
 
 
@@ -142,7 +148,7 @@ class _Sum:
 
     @property
     def improvement(self) -> int:
-        return sum(rupees(s.improvement_paise) for s in self.sales)
+        return sum(rupees(s.improvement_deducted_paise) for s in self.sales)
 
     @property
     def exempt(self) -> int:
@@ -191,31 +197,46 @@ def _section_48(sheet: Schedule, block: Block, at: Optional[str], added: _Sum, *
 
 def _land_costs(sheet: Schedule, block: Block, at: Optional[str], sale: Sale) -> int:
     """The deductions of one asset, in the row's own boxes. What they come to."""
-    paid, cost, improved = rupees(sale.paid_paise), rupees(sale.cost_paise), rupees(sale.improvement_paise)
+    paid, cost = rupees(sale.paid_paise), rupees(sale.cost_paise)
+    improved, deducted = rupees(sale.improvement_paise), rupees(sale.improvement_deducted_paise)
     sheet.put(block, at, "Cost of acquisition without indexation", "AquisitCost", paid if sale.is_indexed else cost)
     if sale.is_indexed:
         sheet.put(block, at, "Cost of acquisition with indexation", "AquisitCostIndex", cost)
     sheet.put(block, at, "Cost of improvement without indexation",
               ("ImproveCost", "CostOfImprovements.TotalImprovecost", "CostOfImprovements.ImproveCost"), improved)
-    sheet.put(block, at, "Total deductions", "TotalDedn", cost + improved)
-    return cost + improved
+    _improvements_by_year(sheet, block, at, sale)
+    sheet.put(block, at, "Total deductions", "TotalDedn", cost + deducted)
+    return cost + deducted
+
+
+def _improvements_by_year(sheet: Schedule, block: Block, at: Optional[str], sale: Sale) -> None:
+    """The form's table of improvements, where it has one and the year of each is known."""
+    rows = f"{at}.CostOfImprovements.CostOfImprovementsDtls[]"
+    made = [i for i in sale.working.improvements if i[1]]
+    if not at or not made or not sheet.leaf(rows) or any(year is None for year, _, _ in made):
+        return
+    for year, spent, _ in made:
+        sheet.word(block, rows, "Year of the improvement", "ImproveDate", {str(year): str(year)})
+        sheet.put(block, rows, f"Cost of the improvement of {year}", "ImproveCost", rupees(spent))
+    sheet.put(block, at, "Improvements with indexation", "CostOfImprovements.TotalindexImprovecost", sum(rupees(i) for _, _, i in made))
 
 
 def _second_proviso(sheet: Schedule, block: Block, at: Optional[str], sale: Sale, exempt: int, gain: int) -> int:
     """Items biia, biva, 1ca, 1ea, eiA, eiB and eii: 12.5% of the gain against 20% of the indexed one, for land bought before
     23-07-2024 and sold from it by a resident individual or HUF. What is ignored of the tax."""
-    if sale.improvement_paise:
-        block.says.append("The comparison with 20% on the indexed cost is not filled: the improvement has to be indexed from the year it was made, which the "
-                          "register does not hold.")
+    if not sale.working.indexed_cost_is_known:
+        block.says.append("The comparison with 20% on the indexed cost is not filled. It does not change the tax, but it needs the year each improvement was made "
+                          "and the Cost Inflation Index of the year of sale, and one of them is not recorded.")
         return 0
-    indexed_cost = rupees(sale.working.indexed_cost_paise)
-    balance = max(0, rupees(sale.price_paise) - indexed_cost)
+    indexed_improvement = rupees(sale.working.indexed_improvement_paise)
+    indexed_cost = rupees(sale.working.indexed_cost_paise - sale.working.indexed_improvement_paise)
+    balance = max(0, rupees(sale.price_paise) - indexed_cost - indexed_improvement)
     indexed_gain = max(0, balance - exempt)
     flat, on_index = part_of(max(0, gain), _FLAT_BPS), part_of(indexed_gain, _INDEXED_BPS)
     ignored = max(0, flat - on_index)
     for label, names, amount in (
         ("Cost of acquisition with indexation (for the comparison)", "AquisitCostIndex", indexed_cost),
-        ("Total deductions with indexation (for the comparison)", "TotalDednForEiB", indexed_cost),
+        ("Total deductions with indexation (for the comparison)", "TotalDednForEiB", indexed_cost + indexed_improvement),
         ("Balance with indexation (for the comparison)", "BalanceForEiB", balance),
         ("Gain with indexation (for the comparison)", ("LTCGonImmvblPrprtyBE", "CapgainonAssets_1ea"), indexed_gain),
         ("Tax at 12.5% of the gain", "TaxSec1121aiiB", flat),
@@ -372,6 +393,7 @@ def _share_row(sheet: Schedule, block: Block, sales: list[Sale], *, before_2018:
                {"BE": "Before"} if sales[0].before_the_change else {"AE": "On or after"})
     price = _Sum(sales).price
     paid = sum(rupees(s.paid_paise) for s in sales)
+    not_valued = before_2018 and any(s.fmv_31_01_2018_paise is None for s in sales)
     market = sum(rupees(s.fmv_31_01_2018_paise or 0) for s in sales) if before_2018 else 0
     lower = min(price, market)
     cost = max(paid, lower)
@@ -384,6 +406,8 @@ def _share_row(sheet: Schedule, block: Block, sales: list[Sale], *, before_2018:
         ("Total deductions", "TotalDeductions", cost),
         ("Balance", "Balance", price - cost),
     ):
+        if not_valued and "31 January 2018" in label:
+            continue
         sheet.put(block, at, label, names, amount)
     return price - cost
 
@@ -398,8 +422,8 @@ def _schedule_112a(form: str, assessment_year: str, sales: list[Sale]) -> tuple[
     for s in old:
         block = sheet.block(s.name)
         if s.fmv_31_01_2018_paise is None:
-            block.says.append("Its value on 31 January 2018 is not on the register, so the cost is what was paid. Section 55(2)(ac) may give a higher one: "
-                              "record the value.")
+            block.says.append("Its value on 31 January 2018 is not on the register. It does not change the gain, because the shares were sold for no more than was "
+                              "paid, but the form asks for it: key it in.")
         balances[s.before_the_change] += _share_row(sheet, block, [s], before_2018=True)
     splits = sheet.under("Schedule112ADtls[].ShareTransferredOnOrBefore") is not None
     rest = [s for s in sales if s.bought >= _GRANDFATHERED_BEFORE]

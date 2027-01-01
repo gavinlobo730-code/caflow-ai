@@ -33,7 +33,7 @@ import pytest
 
 from domain.income_tax import minimum_tax as mt
 from domain.income_tax.capital_gains_engine import (
-    CII_BY_FY, cii_for, cii_is_notified, compute_capital_gains,
+    CII_BY_FY, GainNotKnown, cii_for, cii_is_notified, compute_capital_gains,
 )
 from tests._split_screens import read_screen
 from tests import stores
@@ -135,29 +135,30 @@ def test_an_llp_is_surcharged_like_a_firm_and_not_like_an_individual():
 
 # ── IT-29: an estimated index says so ────────────────────────────────────────
 
-def test_a_notified_year_is_not_flagged():
-    r = compute_capital_gains("property", date(2015, 5, 1), date(2025, 5, 1),
-                              10_00_000_00, 30_00_000_00)
-    assert r.indexation_is_estimated is False
-    assert r.indexation_note == ""
+RESIDENT = {"assessee_type": "resident_individual_huf"}
 
 
-def test_an_unnotified_sale_year_is_flagged_and_named():
-    future = max(CII_BY_FY)
-    beyond = f"{int(future[:4]) + 2}"
-    r = compute_capital_gains("property", date(2015, 5, 1),
-                              date(int(beyond), 5, 1), 10_00_000_00, 30_00_000_00)
-    assert r.indexation_is_estimated is True
-    assert "not notified" in r.indexation_note
-    assert "overstates the gain" in r.indexation_note
+def _sold_in(year: int, **who):
+    return compute_capital_gains("property", date(2015, 5, 1), date(year, 5, 1), 10_00_000_00, 30_00_000_00, **who)
 
 
-def test_the_flag_is_a_different_fact_from_the_slab_estimate():
-    """`is_slab_rate_estimate` is about the RATE. This is about the INDEX. A
-    figure can be either, both or neither."""
-    r = compute_capital_gains("property", date(2015, 5, 1), date(2025, 5, 1),
-                              10_00_000_00, 30_00_000_00)
-    assert r.is_slab_rate_estimate is False and r.indexation_is_estimated is False
+def test_a_sale_indexed_on_a_year_with_no_notified_index_waits_for_it():
+    """The newest index held was used, with a sentence beside the figure, until POST-A-998: a smaller indexed cost, a larger gain, more tax."""
+    assert _sold_in(2025, **RESIDENT).indexed_cost_is_known is True
+    beyond = int(max(CII_BY_FY)[:4]) + 2
+    with pytest.raises(GainNotKnown) as asked:
+        _sold_in(beyond, **RESIDENT)
+    (why,) = asked.value.questions
+    assert f"Cost Inflation Index for {beyond}-" in why and "can itself be provisional" in why and "final one" in why
+
+
+def test_a_sale_whose_tax_does_not_turn_on_the_index_is_answered_without_it():
+    beyond = int(max(CII_BY_FY)[:4]) + 2
+    r = _sold_in(beyond, assessee_type="other")
+    assert r.tax_liability_paise == 2_50_000_00 and r.indexed_cost_is_known is False
+    from services.income_tax import gains_register
+    shown = gains_register._cg_response(r)
+    assert shown["indexed_cost_paise"] is shown["gain_with_indexation_paise"] is None
 
 
 def _with_2018_19_unread(monkeypatch):
@@ -169,17 +170,16 @@ def _with_2018_19_unread(monkeypatch):
 
 def test_an_index_held_but_not_read_off_its_notification_says_so(monkeypatch):
     """An answer indexed on a year entered before its own notification was read says which (POST-A-732). A held,
-    read year says nothing; a not-yet-notified year keeps its own provisional note."""
+    read year says nothing; a not-yet-notified year has no answer at all."""
     bought_in_2018_19 = ("property", date(2018, 5, 1), date(2025, 5, 1), 10_00_000_00, 30_00_000_00)
-    assert compute_capital_gains(*bought_in_2018_19).index_source_note == ""
+    assert compute_capital_gains(*bought_in_2018_19, **RESIDENT).index_source_note == ""
     _with_2018_19_unread(monkeypatch)
     unread = compute_capital_gains("property", date(2018, 5, 1), date(2025, 5, 1),
-                                   10_00_000_00, 30_00_000_00)
+                                   10_00_000_00, 30_00_000_00, **RESIDENT)
     assert unread.index_source_note.startswith("The Cost Inflation Index for 2018-19 is in this")
     assert "not been read off its CBDT notification" in unread.index_source_note
     assert "Every other year's has been." in unread.index_source_note
-    read = compute_capital_gains("property", date(2015, 5, 1), date(2025, 5, 1),
-                                 10_00_000_00, 30_00_000_00)
+    read = _sold_in(2025, **RESIDENT)
     assert read.index_source_note == ""
 
 
@@ -201,20 +201,13 @@ def test_every_index_marked_read_is_the_figure_its_stored_notification_prints():
     assert "(provisional)" not in (held / "cii-notification-39-2023.txt").read_text()
 
 
-def test_the_provisional_note_says_a_first_notification_can_be_provisional_too():
-    from domain.income_tax import capital_gains_engine as cg
-    beyond = str(int(max(cg.CII_BY_FY)[:4]) + 1)
-    note = compute_capital_gains("property", date(2015, 5, 1), date(int(beyond), 5, 1), 10_00_000_00, 30_00_000_00).indexation_note
-    assert "can itself be provisional" in note and "use the final one" in note
-
-
 def test_the_api_answer_carries_the_unread_index_sentence(monkeypatch):
     import routers.income_tax as it
     from models import income_tax_requests
     _with_2018_19_unread(monkeypatch)
     data = it.compute_capital_gains_endpoint(income_tax_requests.ComputeCapitalGainsRequest(
         asset_type="property", purchase_date=date(2018, 5, 1), sale_date=date(2025, 5, 1),
-        purchase_cost_paise=10_00_000_00, sale_value_paise=30_00_000_00),
+        purchase_cost_paise=10_00_000_00, sale_value_paise=30_00_000_00, **RESIDENT),
         {"firm_id": "f", "id": "u"})["data"]
     assert "2018-19" in data["index_source_note"]
 
@@ -225,20 +218,6 @@ def test_cii_is_notified_answers_what_cii_for_cannot():
     assert cii_is_notified("2025-26") is True
     assert cii_is_notified("2099-00") is False
     assert cii_for("2099-00") == CII_BY_FY[max(CII_BY_FY)]
-
-
-def test_the_register_stores_nothing_rather_than_a_provisional_index():
-    src = seams.text("routers/income_tax.py")
-    assert '"indexed_cost_paise": (None if result.indexation_is_estimated' in src, (
-        "nothing recomputes a stored row, so an index written from an "
-        "unnotified year is wrong the moment the notification lands — and "
-        "wrong in the direction that overstates the gain")
-
-
-def test_the_response_carries_the_flag_so_the_screen_can_say_so():
-    src = seams.text("routers/income_tax.py")
-    assert '"indexation_is_estimated": r.indexation_is_estimated' in src
-    assert '"indexation_note": r.indexation_note' in src
 
 
 # ── IT-30: the review endpoint is reachable, and the filing asks ─────────────

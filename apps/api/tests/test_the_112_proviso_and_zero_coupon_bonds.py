@@ -14,7 +14,9 @@ from __future__ import annotations
 from datetime import date
 
 
-from domain.income_tax.capital_gains_engine import compute_capital_gains
+import pytest
+
+from domain.income_tax.capital_gains_engine import GainNotKnown, compute_capital_gains
 
 ITS_CLIENTS = {"F1": ["c1"]}
 
@@ -76,10 +78,12 @@ def test_a_notified_zero_coupon_bond_is_long_term_after_twelve_months_listed_or_
         assert after.is_long_term is long_term
 
 
-def test_an_unrecorded_zero_coupon_bond_is_named_only_where_it_changes_the_answer():
-    unrecorded = compute_capital_gains("bonds", date(2023, 3, 1), date(2024, 6, 1), 10 * L, 12 * L, is_listed_security=False)
-    assert unrecorded.is_long_term is False
-    assert len(unrecorded.gaps) == 1 and "zero coupon bond" in unrecorded.gaps[0]
+def test_an_unrecorded_zero_coupon_bond_is_asked_only_where_it_changes_the_answer():
+    with pytest.raises(GainNotKnown) as asked:
+        compute_capital_gains("bonds", date(2023, 3, 1), date(2024, 6, 1), 10 * L, 12 * L, is_listed_security=False)
+    assert len(asked.value.questions) == 1 and "zero coupon bond" in asked.value.questions[0]
+    other = compute_capital_gains("other", date(2023, 3, 1), date(2024, 6, 1), 10 * L, 12 * L, is_listed_security=False)
+    assert other.is_long_term is False, "a bond is its own kind on the same list, so another asset is not asked whether it is one"
     long_held = compute_capital_gains("bonds", date(2015, 6, 1), date(2025, 9, 1), 10 * L, 12 * L, is_listed_security=False)
     assert long_held.gaps == (), "after the fork s.50AA reaches every unlisted bond, zero coupon or not"
 
@@ -109,7 +113,7 @@ def test_the_register_stores_the_fact_and_classifies_with_it():
                 sale_value_paise=12 * L, client_id="c1", asset_description="Bond", is_listed_security=False)
     zero = c.post("/api/income-tax/capital-gains", json={**base, "is_zero_coupon_bond": True}).json()
     plain = c.post("/api/income-tax/capital-gains", json={**base, "is_zero_coupon_bond": False}).json()
-    unrecorded = c.post("/api/income-tax/capital-gains", json=base).json()
+    unrecorded = c.post("/api/income-tax/capital-gains", json=base)
     assert zero["success"] and zero["data"]["is_zero_coupon_bond"] is True and zero["data"]["gain_type"] == "LTCG"
     assert plain["data"]["is_zero_coupon_bond"] is False and plain["data"]["gain_type"] == "STCG"
-    assert unrecorded["data"]["is_zero_coupon_bond"] is None and unrecorded["data"]["gain_type"] == "STCG"
+    assert unrecorded.status_code == 422 and "Say this first" in unrecorded.text and "zero coupon bond" in unrecorded.text

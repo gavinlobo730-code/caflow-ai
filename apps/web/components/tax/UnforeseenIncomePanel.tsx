@@ -112,7 +112,7 @@ export function UnforeseenIncomePanel({
     if (rows.some(r => r.register_id && r.register_id === c.register_id)) return;
     onChange([...rows, newUnforeseenRow({
       kind: c.kind, arose_on: c.arose_on, description: c.description,
-      tax_rs: (c.tax_paise / 100).toFixed(2), register_id: c.register_id,
+      tax_rs: c.tax_paise == null ? "" : (c.tax_paise / 100).toFixed(2), register_id: c.register_id,
     })]);
   }
 
@@ -164,7 +164,7 @@ export function UnforeseenIncomePanel({
                    className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span>
                   <strong>{c.description || "Transfer"}</strong> — arose {formatDate(c.arose_on)}, gain{" "}
-                  {formatPaise(c.gain_paise)}, tax about {formatPaise(c.tax_paise)}
+                  {formatPaise(c.gain_paise)}, {c.tax_paise == null ? "taxed at the client's own slab rate: include it and type the tax it adds" : `tax about ${formatPaise(c.tax_paise)}`}
                   {typeof c.surcharge_paise === "number" && c.surcharge_paise > 0 && (
                     <span> (including surcharge {formatPaise(c.surcharge_paise)})</span>
                   )}

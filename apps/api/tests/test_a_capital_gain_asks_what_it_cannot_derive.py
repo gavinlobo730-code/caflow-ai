@@ -23,14 +23,12 @@ WHAT WAS WRONG
      holding an Indian practice sees.
 
 WHAT IS PINNED HERE
-    Both rules, both REFUSALS and the DIRECTION of each refusal, because the
-    direction is the argument: an unrecorded listing takes the unlisted period
-    (more tax, never less) and an unrecorded fair market value leaves the actual
-    cost standing, which is limb (i)'s own floor and therefore an upper bound on
-    the gain. Also that a value the section does not reach is NAMED rather than
-    silently discarded, that `gaps` and `caveats` are different lists, and that
-    the browser's copy of the two "when to ask" constants still says what the
-    engine says.
+    Both rules, and that a fact nobody recorded is ASKED and leaves no figure
+    (POST-A-998). Until 2-1-2027 an unrecorded listing took the unlisted period
+    and an unrecorded fair market value left the actual cost standing, each with
+    a sentence beside the figure. Also that a value the section does not
+    reach is NAMED rather than silently discarded, and that the browser's copy
+    of the two "when to ask" constants still says what the engine says.
 
 ⚠️ EVERY DATE AND PERIOD HERE IS `[S]`-GRADED. Direct egress is refused at this
     environment's proxy, incometax.gov.in included, so none of it was read
@@ -44,9 +42,11 @@ import ast
 import inspect
 import re
 from datetime import date
+from itertools import product
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 
 import routers.income_tax as it
 from models import income_tax_requests
@@ -57,9 +57,9 @@ from domain.income_tax.capital_gains_engine import (
     FINANCE_NO2_ACT_2024,
     SECTION_55_2_AC_ACQUIRED_BEFORE,
     SECTION_55_2_AC_FMV_DATE,
+    GainNotKnown,
     compute_capital_gains,
     is_long_term,
-    listing_gap,
     long_term_threshold_months,
     section_55_2_ac_cost,
 )
@@ -119,7 +119,7 @@ def test_the_seventeen_month_listed_bond_the_probe_found():
         "bonds", date(2024, 1, 1), date(2025, 6, 2), 10 * L, 15 * L,
         is_listed_security=False)
     assert unlisted.is_long_term is False
-    assert unlisted.tax_rate_percent == 30.0
+    assert unlisted.is_at_slab_rate is True and unlisted.tax_rate_percent is None
 
 
 def test_the_boundary_is_exceeded_not_reached_for_a_listed_security_too():
@@ -157,50 +157,50 @@ def test_an_asset_type_that_already_answers_the_question_is_not_asked_again():
 
 # ══ the listing REFUSAL ══════════════════════════════════════════════════════
 
-def test_an_unrecorded_listing_takes_the_unlisted_period_and_says_so():
-    r = compute_capital_gains("bonds", date(2024, 1, 1), date(2025, 6, 2), 10 * L, 15 * L)
-    assert r.is_long_term is False, "unrecorded must not claim the shorter period"
-    assert len(r.gaps) == 1
-    gap = r.gaps[0]
-    assert "not recorded" in gap
-    assert "2(42A)" in gap
-    assert "12 months" in gap and "s.50AA" in gap
-    assert "over-states" in gap
+def _asked(*args, **kw) -> tuple[str, ...]:
+    """What a transfer waits for; nothing where it has an answer."""
+    try:
+        compute_capital_gains(*args, **kw)
+    except GainNotKnown as waits:
+        return waits.questions
+    return ()
 
 
-def test_the_gap_is_reported_only_where_the_answer_would_move_the_classification():
+def test_an_unrecorded_listing_is_asked_and_there_is_no_figure():
+    (question,) = _asked("bonds", date(2024, 1, 1), date(2025, 6, 2), 10 * L, 15 * L)
+    assert question.startswith("Is this bond or debenture listed on a recognised stock exchange in India?")
+    assert "2(42A)" in question and "12 months" in question and "s.50AA" in question
+
+
+def test_the_listing_is_asked_only_where_the_answer_would_move_the_tax():
     """The `hsn_digits` discipline: a sentence telling a CA to record something
     that decides nothing is how these sentences come to be ignored."""
     # Six years — long-term either way for an ordinary asset; for a BOND the answer decides it at any
     # length, because s.50AA deems an unlisted one short-term from 23-07-2024 (POST-A-732).
-    assert listing_gap("other", date(2019, 1, 1), date(2025, 6, 2), None) is None
-    assert listing_gap("bonds", date(2019, 1, 1), date(2025, 6, 2), None) is not None
-    # Six months — short-term either way.
-    assert listing_gap("bonds", date(2025, 1, 1), date(2025, 6, 2), None) is None
+    assert _asked("other", date(2019, 1, 1), date(2025, 6, 2), 10 * L, 15 * L) == ()
+    assert _asked("bonds", date(2019, 1, 1), date(2025, 6, 2), 10 * L, 15 * L)
+    # Six months — at the slab rate either way.
+    assert _asked("bonds", date(2025, 1, 1), date(2025, 6, 2), 10 * L, 15 * L) == ()
     # Seventeen months — the answer decides it.
-    assert listing_gap("bonds", date(2024, 1, 1), date(2025, 6, 2), None) is not None
+    assert _asked("other", date(2024, 1, 1), date(2025, 6, 2), 10 * L, 15 * L)
 
 
-def test_a_recorded_listing_reports_no_gap_either_way():
+def test_a_recorded_listing_is_not_asked_again():
     for flag in (True, False):
-        assert listing_gap("bonds", date(2024, 1, 1), date(2025, 6, 2), flag) is None
+        assert _asked("bonds", date(2024, 1, 1), date(2025, 6, 2), 10 * L, 15 * L, is_listed_security=flag) == ()
 
 
-def test_an_asset_that_is_never_asked_never_reports_the_listing_gap():
-    assert listing_gap("property", date(2024, 1, 1), date(2025, 6, 2), None) is None
-    assert listing_gap("equity", date(2024, 1, 1), date(2025, 6, 2), None) is None
+def test_an_asset_that_is_never_asked_never_waits_for_the_listing():
+    for asset_type in ("property", "equity", "gold", "unlisted", "vda"):
+        assert _asked(asset_type, date(2024, 1, 1), date(2025, 6, 2), 10 * L, 15 * L, assessee_type="other") == (), asset_type
 
 
-def test_the_zero_coupon_bond_limb_is_named_rather_than_modelled():
-    """s.2(42A) also reaches a notified zero coupon bond (s.2(48)) whatever its
-    listing. That is a THIRD fact nobody holds, so it is named on the gap and
-    the answer stays at the longer period — over-taxing, never under."""
-    gap = listing_gap("bonds", date(2022, 6, 1), date(2024, 1, 2), None)
-    assert gap is not None and "zero coupon bond" in gap and "2(48)" in gap
-    # From 23-07-2024 the shorter period reaches a LISTED bond only: s.50AA takes every unlisted one, a zero
-    # coupon bond included, so the sentence no longer sends a CA to record a fact that decides nothing.
-    after = listing_gap("bonds", date(2024, 1, 1), date(2025, 6, 2), None)
-    assert after is not None and "zero coupon" not in after and "50AA" in after
+def test_the_zero_coupon_bond_is_asked_before_the_fork_and_not_after_it():
+    """s.2(42A) also reaches a notified zero coupon bond (s.2(48)) whatever its listing. From 23-07-2024 the shorter period reaches a LISTED
+    bond only: s.50AA takes every unlisted one, a zero coupon bond included, so nobody is sent to record a fact that decides nothing."""
+    before = _asked("bonds", date(2022, 6, 1), date(2024, 1, 2), 10 * L, 15 * L)
+    assert ["2(48)" in q for q in before] == [False, True]
+    assert not any("zero coupon" in q for q in _asked("bonds", date(2024, 1, 1), date(2025, 6, 2), 10 * L, 15 * L))
 
 
 # ══ s.55(2)(ac) — the grandfathered cost ═════════════════════════════════════
@@ -218,7 +218,6 @@ def test_the_deemed_cost_is_the_higher_of_the_actual_and_the_lower_of_two():
     assert r.applied is True
     # lower of FMV 8L and consideration 11L = 8L; higher of actual 1L and 8L = 8L
     assert r.cost_paise == 8 * L
-    assert r.gaps == ()
 
 
 def test_limb_two_b_caps_the_substitution_at_the_consideration():
@@ -285,29 +284,18 @@ def test_the_section_reaches_only_a_long_term_s112a_asset():
 
 # ══ the fair-market-value REFUSAL ════════════════════════════════════════════
 
-def test_an_absent_fair_market_value_leaves_the_actual_cost_and_names_it():
-    r = _gf(fmv_31_01_2018_paise=None)
-    assert r.applied is False
-    assert r.cost_paise == 1 * L
-    assert len(r.gaps) == 1
-    gap = r.gaps[0]
-    assert "55(2)(ac)" in gap
-    assert "31-01-2018" in gap
-    assert "LARGEST" in gap
-    assert "WHOLE holding" in gap, "a per-share figure here is a hundredfold error"
+def test_an_absent_fair_market_value_is_asked_and_there_is_no_figure():
+    """The actual cost stood until POST-A-998, which is the LARGEST gain the section can give: five times the real one in the example above."""
+    (question,) = _asked("equity_shares", date(2012, 6, 1), date(2025, 6, 1), 1 * L, 11 * L)
+    assert "31 Jan 2018" in question and "55(2)(ac)" in question
+    assert "WHOLE holding" in question, "a per-share figure here is a hundredfold error"
 
 
-def test_the_absent_value_gives_an_upper_bound_rather_than_a_guess():
-    """Limb (i) makes the actual cost a FLOOR on the deemed cost, so the gain
-    reported without the substitution is the largest the section can produce.
-    That is what makes refusing safe rather than merely cautious."""
-    without = compute_capital_gains("equity_shares", date(2012, 6, 1), date(2025, 6, 1),
-                                    1 * L, 11 * L)
-    for fmv in (0, 1 * L, 5 * L, 8 * L, 20 * L):
-        with_fmv = compute_capital_gains("equity_shares", date(2012, 6, 1),
-                                         date(2025, 6, 1), 1 * L, 11 * L,
-                                         fmv_31_01_2018_paise=fmv)
-        assert with_fmv.gain_paise <= without.gain_paise
+def test_shares_sold_for_no_more_than_was_paid_are_not_asked_about():
+    """Limb (i) makes the actual cost a floor and limb (ii) stops at the sale value, so whatever they were worth the loss is the same."""
+    for value in (None, 0, 5 * L, 20 * L):
+        r = compute_capital_gains("equity_shares", date(2012, 6, 1), date(2025, 6, 1), 11 * L, 4 * L, fmv_31_01_2018_paise=value)
+        assert r.gain_paise == -7 * L
 
 
 def test_a_supplied_value_the_section_cannot_use_is_named_not_discarded():
@@ -328,7 +316,7 @@ def test_a_supplied_value_the_section_cannot_use_is_named_not_discarded():
 
 def test_nothing_is_said_where_no_value_was_supplied_and_none_was_wanted():
     r = _gf(asset_type="property", fmv_31_01_2018_paise=None)
-    assert r.gaps == () and r.caveats == ()
+    assert r.caveats == ()
 
 
 # ══ what the result carries ══════════════════════════════════════════════════
@@ -345,7 +333,7 @@ def test_the_result_reports_the_cost_the_gain_was_measured_against():
 
 def test_the_result_reports_the_actual_cost_where_nothing_was_substituted():
     r = compute_capital_gains("property", date(2012, 6, 1), date(2025, 6, 1),
-                              1 * L, 11 * L)
+                              1 * L, 11 * L, assessee_type="other")
     assert r.cost_of_acquisition_paise == 1 * L
     assert r.grandfathered_cost_is_applied is False
 
@@ -364,37 +352,48 @@ def test_indexation_still_runs_on_the_actual_cost():
     """s.112A allows no indexation, so the two never meet; taking the deemed
     cost here would put a figure on a line this transfer never reads."""
     plain = compute_capital_gains("equity_shares", date(2012, 6, 1), date(2025, 6, 1),
-                                  1 * L, 11 * L)
+                                  1 * L, 11 * L, fmv_31_01_2018_paise=0)
     substituted = compute_capital_gains("equity_shares", date(2012, 6, 1),
                                         date(2025, 6, 1), 1 * L, 11 * L,
                                         fmv_31_01_2018_paise=8 * L)
     assert substituted.indexed_cost_paise == plain.indexed_cost_paise
 
 
-def test_gaps_and_caveats_are_different_lists_and_both_can_be_empty():
+def test_a_choice_still_open_and_a_settled_reason_are_different_lists_and_both_can_be_empty():
     clean = compute_capital_gains("equity_shares", date(2020, 6, 1), date(2025, 6, 1),
                                   1 * L, 11 * L)
     assert clean.gaps == () and clean.caveats == ()
-    both = compute_capital_gains("bonds", date(2024, 1, 1), date(2025, 6, 2),
-                                 10 * L, 15 * L, fmv_31_01_2018_paise=1 * L)
+    both = compute_capital_gains("gold", date(1999, 1, 1), date(2025, 6, 2), 10 * L, 15 * L, fmv_31_01_2018_paise=1 * L)
     assert len(both.gaps) == 1 and len(both.caveats) == 1
-    assert both.gaps[0] != both.caveats[0]
+    assert "1 April 2001" in both.gaps[0] and "has NOT been used" in both.caveats[0]
 
 
-def test_neither_new_fact_disturbs_a_transfer_that_carries_neither():
-    """The regression that matters: every existing register entry passes None
-    for both, so nothing already computed may move."""
-    for asset_type in ("equity_shares", "mutual_funds", "property", "bonds",
-                       "other", "unlisted", "gold", "vda", "debt_mf"):
-        for sale in (BEFORE_FORK, ON_OR_AFTER_FORK, date(2025, 6, 1)):
-            r = compute_capital_gains(asset_type, date(2019, 1, 1), sale, 1 * L, 5 * L,
-                                      assessee_type=ASSESSEE_UNSPECIFIED)
-            baseline = cg._compute_capital_gains(
-                asset_type, date(2019, 1, 1), sale, 1 * L, 5 * L, 0,
-                ASSESSEE_UNSPECIFIED)
-            assert r.gain_paise == baseline.gain_paise
-            assert r.is_long_term == baseline.is_long_term
-            assert r.tax_liability_paise == baseline.tax_liability_paise
+_NOBODY_HAS_SAID = {"is_listed_security": None, "is_zero_coupon_bond": None, "fmv_31_01_2018_paise": None, "assessee_type": ASSESSEE_UNSPECIFIED}
+_ANSWERS = {"is_listed_security": (True, False), "is_zero_coupon_bond": (True, False), "fmv_31_01_2018_paise": (0, 2 * L, 4 * L, 9 * L),
+            "assessee_type": ("resident_individual_huf", "other")}
+
+
+@pytest.mark.parametrize("asset_type", ["equity_shares", "mutual_funds", "property", "bonds", "other", "unlisted", "gold", "debt_mf"])
+@pytest.mark.parametrize("bought", [date(2012, 6, 1), date(2019, 1, 1), date(2024, 1, 1)])
+@pytest.mark.parametrize("sale", [date(2024, 6, 1), ON_OR_AFTER_FORK, date(2025, 6, 2)])
+@pytest.mark.parametrize("price", [1 * L, 3 * L, 50 * L])
+def test_the_rule_an_answer_is_given_exactly_where_every_answer_gives_it(asset_type, bought, sale, price):
+    """THE RULE OF POST-A-998, stated on the results and not on the list of facts: with nothing said there is a figure where every combination of
+    answers gives that figure, and questions where two combinations give different ones; and the facts asked for are the ones that move it."""
+    def worked(said):
+        r = compute_capital_gains(asset_type, bought, sale, 2 * L, price, **said)
+        return r.is_long_term, r.gain_paise, r.tax_rate_percent, r.tax_liability_paise, cg.section_48_gain_paise(r, sale)
+    every = [dict(zip(_ANSWERS, picked, strict=True)) for picked in product(*_ANSWERS.values())]
+    found = {worked(said) for said in every}
+    asked = _asked(asset_type, bought, sale, 2 * L, price, **_NOBODY_HAS_SAID)
+    if len(found) == 1:
+        assert asked == () and worked(_NOBODY_HAS_SAID) in found
+    elif asset_type == "other" and not asked:
+        pytest.skip("another asset is not asked whether it is a zero coupon bond: a bond is its own kind on the same list")
+    else:
+        assert asked
+        for said in every:
+            assert _asked(asset_type, bought, sale, 2 * L, price, **said) == ()
 
 
 # ══ the register's own reader ════════════════════════════════════════════════
@@ -446,14 +445,20 @@ def test_the_response_carries_the_cost_the_working_and_both_lists():
     assert data["gaps"] == [] and data["caveats"] == []
 
 
-def test_an_unrecorded_fact_reaches_the_screen_as_a_gap():
-    body = it.compute_capital_gains_endpoint(
+def test_an_unrecorded_fact_reaches_the_screen_as_a_question_and_no_figure_goes_with_it():
+    data = it.compute_capital_gains_endpoint(
         income_tax_requests.ComputeCapitalGainsRequest(
             asset_type="bonds", purchase_date=date(2024, 1, 1),
             sale_date=date(2025, 6, 2), purchase_cost_paise=10 * L,
             sale_value_paise=15 * L),
-        current_user=CALLER)
-    assert len(body["data"]["gaps"]) == 1
+        current_user=CALLER)["data"]
+    assert len(data["questions"]) == 1 and data["holding_months"] == 17
+    worked = it.compute_capital_gains_endpoint(
+        income_tax_requests.ComputeCapitalGainsRequest(
+            asset_type="bonds", purchase_date=date(2024, 1, 1), sale_date=date(2025, 6, 2), purchase_cost_paise=10 * L,
+            sale_value_paise=15 * L, is_listed_security=True), current_user=CALLER)["data"]
+    assert set(data) == set(worked) and worked["questions"] == []
+    assert {k for k, v in data.items() if v not in (None, [])} == {"questions", "holding_months"}
 
 
 def test_the_create_path_persists_both_facts_and_neither_is_defaulted():
@@ -468,15 +473,36 @@ def test_the_create_path_persists_both_facts_and_neither_is_defaulted():
     assert payload["fmv_31_01_2018_paise"] is None
     assert payload["gain_type"] == "LTCG"
 
-    omitted = it.create_capital_gains(
+    with pytest.raises(HTTPException) as refused:
+        it.create_capital_gains(
+            income_tax_requests.CreateCapitalGainsRequest(
+                client_id="C1", asset_description="8.5% NCD 2029",
+                asset_type="bonds", purchase_date=date(2024, 1, 1),
+                sale_date=date(2025, 6, 2), purchase_cost_paise=10 * L,
+                sale_value_paise=15 * L),
+            current_user=CALLER)
+    assert refused.value.status_code == 422 and refused.value.detail.startswith("Say this first, because the tax on this sale depends on it.")
+
+
+def test_who_sold_and_the_year_of_each_improvement_are_kept_on_the_row(monkeypatch):
+    """The form asked who sold and the answer was dropped, so every later reading charged 12.5%; no year of an improvement was asked at all."""
+    saved = it.create_capital_gains(
         income_tax_requests.CreateCapitalGainsRequest(
-            client_id="C1", asset_description="8.5% NCD 2029",
-            asset_type="bonds", purchase_date=date(2024, 1, 1),
-            sale_date=date(2025, 6, 2), purchase_cost_paise=10 * L,
-            sale_value_paise=15 * L),
+            client_id="C1", asset_description="Plot", asset_type="property", purchase_date=date(2005, 6, 1), sale_date=date(2025, 6, 2),
+            purchase_cost_paise=20 * L, sale_value_paise=90 * L, assessee_type="resident_individual_huf",
+            improvements=[{"cost_paise": 5 * L, "financial_year": "2012-13"}]),
         current_user=CALLER)["data"]
-    assert omitted["is_listed_security"] is None
-    assert omitted["gain_type"] == "STCG"
+    assert saved["assessee_type"] == "resident_individual_huf" and saved["improvement_cost_paise"] == 5 * L
+    assert saved["improvements"] == [{"cost_paise": 5 * L, "financial_year": "2012-13"}]
+    again = cg.compute_register_entry(saved)
+    assert again.tax_liability_paise == saved["tax_liability_paise"] == again.tax_with_indexation_paise < again.tax_without_indexation_paise
+
+
+def test_improvements_that_do_not_add_up_are_refused():
+    with pytest.raises(ValidationError, match="do not add up"):
+        income_tax_requests.ComputeCapitalGainsRequest(
+            asset_type="property", purchase_date=date(2012, 6, 1), sale_date=date(2025, 6, 1), purchase_cost_paise=1 * L,
+            sale_value_paise=11 * L, improvement_cost_paise=3 * L, improvements=[{"cost_paise": 2 * L}])
 
 
 def test_a_negative_fair_market_value_is_refused_at_the_model():
@@ -507,7 +533,7 @@ def _statements(sql: str) -> str:
     return "\n".join(l for l in sql.splitlines() if not l.lstrip().startswith("--"))
 
 
-@pytest.mark.parametrize("column", ["is_listed_security", "fmv_31_01_2018_paise"])
+@pytest.mark.parametrize("column", ["is_listed_security", "fmv_31_01_2018_paise", "assessee_type", "improvements"])
 def test_the_column_is_nullable_with_no_default_and_no_backfill(column):
     """Nullable and undefaulted is the whole design — NULL is NOT RECORDED, and
     guessing is unsafe in both directions. A backfill would assert a fact about
@@ -619,7 +645,7 @@ def test_the_screen_records_both_facts_rather_than_only_computing_them():
     assert page.count("is_listed_security:") >= 2, "calculator AND register"
     assert page.count("fmv_31_01_2018_paise:") >= 2
     # And the two lists must be rendered, or the refusals reach nobody.
-    assert "gaps" in page and "caveats" in page
+    assert "questions" in page and "gaps" in page and "caveats" in page
 
 
 def test_the_screen_holds_no_second_copy_of_either_rule():

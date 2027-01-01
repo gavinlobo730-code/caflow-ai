@@ -2452,10 +2452,10 @@ function openNoteModal(side, opener) {
  * the claims that do not depend on the anchor.
  */
 /** What the capital-gains estimator answers: every key the register's preview and the calculator's panel read. A figure here is a stub's, not a tax claim. */
-const CG_RESULT = {
+export const CG_RESULT = {
   holding_months: 20, is_long_term: false, gain_type: "STCG", gain_paise: 1_000_00, indexed_cost_paise: 0, gain_with_indexation_paise: 0,
   tax_rate_percent: 20, tax_with_indexation_percent: null, tax_without_indexation_paise: 200_00, tax_with_indexation_paise: null,
-  tax_liability_paise: 200_00, section_ref: "stub", note: "", is_slab_rate_estimate: false, gaps: [], caveats: [],
+  tax_liability_paise: 200_00, section_ref: "stub", note: "", is_at_slab_rate: false, questions: [], gaps: [], caveats: [],
 };
 
 /** The capital-gains screen on its Register tab with a client chosen (the screen opens on the calculator, and the register is a client's). */

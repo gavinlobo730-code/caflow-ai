@@ -1240,6 +1240,7 @@ export type ComputeCapitalGainsRequest = {
   purchase_cost_paise: number;
   sale_value_paise: number;
   improvement_cost_paise?: number;
+  improvements?: ImprovementIn[];
   is_listed_security?: boolean | null;
   fmv_31_01_2018_paise?: number | null;
   is_zero_coupon_bond?: boolean | null;
@@ -1429,6 +1430,7 @@ export type CreateCapitalGainsRequest = {
   purchase_cost_paise: number;
   sale_value_paise: number;
   improvement_cost_paise?: number;
+  improvements?: ImprovementIn[];
   is_listed_security?: boolean | null;
   fmv_31_01_2018_paise?: number | null;
   is_zero_coupon_bond?: boolean | null;
@@ -3457,6 +3459,10 @@ export type ImportedIrn = {
   ack_number: string;
   ack_date: string;
   qr_data?: string | null;
+};
+export type ImprovementIn = {
+  cost_paise: number;
+  financial_year?: string | null;
 };
 export type InLieuIn = {
   kind: string;

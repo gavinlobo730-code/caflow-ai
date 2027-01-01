@@ -10,15 +10,15 @@
  *   India is long-term after 12 months where everything else needs 24 (IT-28),
  *   except that s.50AA(b) makes an UNLISTED bond or debenture transferred from
  *   23-07-2024 short-term however long it was held.
- *   The asset type cannot carry it, so it is its own tri-state field; blank is
- *   NOT RECORDED, takes the unlisted period — more tax, never less — and comes
- *   back as a named gap rather than a silent answer.
+ *   The asset type cannot carry it, so it is its own tri-state field.
  * Section 55(2)(ac): the s.112A grandfathered cost (IT-19) — for a holding
  *   acquired before 01-02-2018 the cost is deemed to be the higher of the
  *   actual cost and the lower of the 31-01-2018 fair market value and the sale
- *   value. That fair market value is a fact about one scrip on one day and
- *   nothing here can derive it, so it is an INPUT and blank is refused and
- *   named. This page renders the working and computes none of it.
+ *   value. That fair market value is a fact about one scrip on one day, so it
+ *   is an INPUT. This page renders the working and computes none of it.
+ * A FACT LEFT BLANK IS A QUESTION WHEREVER THE TAX TURNS ON IT (POST-A-998): the
+ *   server answers with `questions` and no gain, rate or tax, and this page shows
+ *   them in place of the figures. Nothing is taken for the person.
  * Section 54 / 54B / 54EC / 54F: reinvestment exemption (IT-19) — recorded
  *   per claim against a register entry and computed by
  *   domain/income_tax/reinvestment_exemption.py. This page renders the
@@ -72,6 +72,9 @@ import { Input, Select } from "@/components/ui/field";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { actWords, cited } from "@/lib/incomeTax/actWords";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { GainImprovements } from "@/components/tax/GainImprovements";
+import { GainQuestions } from "@/components/tax/GainQuestions";
+import { improvementsToSend, improvementTotalPaise, type ImprovementRow } from "@/lib/income-tax/improvements";
 import { useList } from "@/lib/table/useList";
 
 /** Anything the compute endpoint accepts. The calculator and the register
@@ -87,7 +90,7 @@ type AnyCapitalGainsAssetType = CapitalGainsAssetType | CapitalGainsRegisterAsse
 // decides it: listed is twelve months, and unlisted is short-term under s.50AA(b)
 // for a transfer from 23-07-2024.
 const ASSET_TYPES_CALC: { value: AnyCapitalGainsAssetType; label: string }[] = [
-  { value: "equity",     label: "Listed Equity / Equity MF" },
+  { value: "equity",     label: "Listed shares / equity mutual fund (STT paid)" },
   { value: "debt_mf",    label: cited("Debt mutual fund (s. 50AA if bought from 1 Apr 2023)") },
   { value: "bonds",      label: "Bonds / Debentures" },
   { value: "property",   label: "Immovable Property" },
@@ -98,7 +101,7 @@ const ASSET_TYPES_CALC: { value: AnyCapitalGainsAssetType; label: string }[] = [
 ];
 
 /** A tri-state on the wire: "" is NOT RECORDED and is sent as null, which the
- *  engine reads as unlisted AND reports as a named gap. It is not a "no". */
+ *  server asks about where it matters. It is not a "no". */
 function listedFromChoice(choice: string): boolean | null {
   if (choice === "listed") return true;
   if (choice === "unlisted") return false;
@@ -107,8 +110,8 @@ function listedFromChoice(choice: string): boolean | null {
 
 // Asset types for register (matches DB constraint)
 const ASSET_TYPES_REG: { value: CapitalGainsRegisterAssetType; label: string }[] = [
-  { value: "equity_shares", label: "Equity shares (listed)" },
-  { value: "mutual_funds",  label: "Equity mutual funds" },
+  { value: "equity_shares", label: "Listed shares (STT paid)" },
+  { value: "mutual_funds",  label: "Equity mutual funds (STT paid)" },
   { value: "property",      label: "Immovable Property" },
   { value: "bonds",         label: "Bonds" },
   { value: "debt_mf",       label: cited("Debt mutual fund (s. 50AA if bought from 1 Apr 2023)") },
@@ -117,6 +120,10 @@ const ASSET_TYPES_REG: { value: CapitalGainsRegisterAssetType; label: string }[]
   { value: "gold",          label: "Gold / Jewellery" },
   { value: "other",         label: "Other" },
 ];
+
+/** What choosing a share or an equity fund says: the rates of ss. 111A and 112A are for a sale on which securities transaction tax was paid. */
+const STT_TYPES: readonly string[] = ["equity", "equity_shares", "mutual_funds"];
+const STT_HINT = "Choosing this says securities transaction tax was paid on the sale, and for shares held more than 12 months on the purchase too, or that the purchase is of a kind the Government has exempted from that. Otherwise choose Other and mark it Listed.";
 
 // What was SOLD, in the vocabulary the s.54 family charges on (IT-19). The
 // four VALUES come from the server (`getReinvestmentSections`); only the
@@ -157,9 +164,8 @@ const BLANK_REG = {
   asset_type: "equity_shares" as CapitalGainsRegisterAssetType,
   assessee_type: "unspecified" as CapitalGainsAssesseeType,
   transferred_asset_nature: "" as "" | TransferredAssetNature,
-  // Both "" are a THIRD state, exactly as `other_houses` above: the engine
-  // reads them as NOT RECORDED, takes the answer that cannot under-tax, and
-  // names the gap. Neither is a "no".
+  // Both "" are a THIRD state, exactly as `other_houses` above: NOT RECORDED,
+  // which the server asks about where the tax turns on it. Neither is a "no".
   listed: "" as "" | "listed" | "unlisted",
   // POST-A-741 (migration 851): the register keeps whether a bond is a notified zero coupon bond, the same three states.
   zero_coupon: "" as "" | "yes" | "no",
@@ -167,7 +173,7 @@ const BLANK_REG = {
   purchase_date: "",
   sale_date: "",
   purchase_cost_rs: "",
-  improvement_cost_rs: "",
+  improvements: [] as ImprovementRow[],
   sale_value_rs: "",
 };
 
@@ -175,9 +181,13 @@ function rsToP(rs: string): number {
   return paiseFromRupeeInput(rs || "0") ?? 0;
 }
 
-function fmtRs(paise: number): string {
-  return "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 });
+/** A dash where there is no figure: one that waits for an answer is not nil. */
+function fmtRs(paise: number | null | undefined): string {
+  return paise == null ? "—" : "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 });
 }
+
+/** A gain at the client's own slab rate has no rate of its own. */
+const rateText = (percent: number | null | undefined): string => (percent == null ? "Slab rate" : `${percent}%`);
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
@@ -200,18 +210,15 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
   // WHO the assessee is. The second proviso to s.112(1)(a) gives a resident
   // individual or HUF the lower of 12.5% without indexation and 20% with it on
   // immovable property acquired before 23-07-2024; a company, an LLP or a
-  // non-resident never gets it. Defaults to "unspecified", which charges the
-  // flat 12.5% and says in the result why the option was withheld — an
-  // unanswered question, not a claim nobody was entitled to make.
+  // non-resident never gets it. Starts unsaid, and is asked for where it decides the tax.
   const [assesseeType, setAssesseeType] = useState<CapitalGainsAssesseeType>("unspecified");
   const [purchaseDate, setPurchaseDate] = useState("");
   const [purchaseRupees, setPurchaseRupees] = useState("");
   const [saleDate, setSaleDate] = useState("");
   const [saleRupees, setSaleRupees] = useState("");
-  const [improvementRupees, setImprovementRupees] = useState("");
+  const [improvements, setImprovements] = useState<ImprovementRow[]>([]);
   // IT-28 and IT-19. Two facts nothing in this product can derive. "" is NOT
-  // RECORDED in both cases and is sent as null, so the engine answers the way
-  // that cannot under-tax and says on the result which fact it was missing.
+  // RECORDED in both cases and is sent as null.
   const [listedChoice, setListedChoice] = useState<"" | "listed" | "unlisted">("");
   const [zeroCouponChoice, setZeroCouponChoice] = useState<"" | "yes" | "no">("");
   const [fmv2018Rupees, setFmv2018Rupees] = useState("");
@@ -226,7 +233,9 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
   // other one in full, taxed at whatever rate the holding period implies.
   const purchasePaise = paiseFromRupeeInput(purchaseRupees || "0");
   const salePaise = paiseFromRupeeInput(saleRupees || "0");
-  const improvementPaise = paiseFromRupeeInput(improvementRupees || "0");
+  const askImprovements = assetType === "property" || assetType === "gold";
+  const sentImprovements = askImprovements ? improvementsToSend(improvements) : [];
+  const improvementPaise = sentImprovements === null ? null : improvementTotalPaise(sentImprovements);
   const amountsUnreadable =
     purchasePaise === null || salePaise === null || improvementPaise === null
     // A fair market value that is not an amount must not read as "not
@@ -244,7 +253,8 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
   const calcDates = useDateProblems();
 
   // Server-side compute, debounced 400ms (matches the deductions page's
-  // pattern) so every keystroke doesn't fire a request.
+  // pattern) so every keystroke doesn't fire a request. The rows are compared by what they send.
+  const improvementsSent = JSON.stringify(sentImprovements);
   useEffect(() => {
     if (amountsUnreadable) {
       // Not silently nothing: a field that is not an amount has to say so,
@@ -278,12 +288,12 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
         sale_date: saleDate,
         purchase_cost_paise: purchasePaise as number,
         sale_value_paise: salePaise as number,
-        improvement_cost_paise: improvementPaise as number,
+        improvements: JSON.parse(improvementsSent),
         assessee_type: assesseeType,
         // Sent even where this form would not render the control, so the
         // SERVER decides whether either fact reaches the computation. A value
         // it does not use comes back named in `caveats` rather than silently
-        // discarded.
+        // discarded, and one it needs comes back in `questions`.
         is_listed_security: listedFromChoice(listedChoice),
         is_zero_coupon_bond: zeroCouponChoice === "" ? null : zeroCouponChoice === "yes",
         fmv_31_01_2018_paise: fmv2018Paise,
@@ -294,7 +304,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [assetType, assesseeType, purchaseDate, saleDate, purchasePaise, salePaise,
-      improvementPaise, amountsUnreadable, listedChoice, zeroCouponChoice, fmv2018Paise, calcDates.first]);
+      improvementsSent, amountsUnreadable, listedChoice, zeroCouponChoice, fmv2018Paise, calcDates.first]);
 
   const showIndexation = assetType === "property" && result?.is_long_term && result?.tax_with_indexation_percent != null;
   const showCII = assetType === "property";
@@ -464,6 +474,8 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
   }
 
   const [regPreview, setRegPreview] = useState<CapitalGainsComputeResult | null>(null);
+  const regImprovements = improvementsToSend(regForm.improvements);
+  const regImprovementsSent = JSON.stringify(regImprovements ?? []);
   useEffect(() => {
     if (!showModal || !regForm.purchase_date || !regForm.sale_date || !regForm.purchase_cost_rs || !regForm.sale_value_rs) {
       setRegPreview(null);
@@ -477,7 +489,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
         sale_date: regForm.sale_date,
         purchase_cost_paise: rsToP(regForm.purchase_cost_rs),
         sale_value_paise: rsToP(regForm.sale_value_rs),
-        improvement_cost_paise: rsToP(regForm.improvement_cost_rs),
+        improvements: JSON.parse(regImprovementsSent),
         // The preview must be computed on exactly what will be SAVED, or the
         // classification the CA approves is not the one persisted.
         is_listed_security: listedFromChoice(regForm.listed),
@@ -490,7 +502,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
     return () => clearTimeout(timer);
   }, [showModal, regForm.asset_type, regForm.purchase_date, regForm.sale_date,
       regForm.assessee_type, regForm.purchase_cost_rs, regForm.sale_value_rs,
-      regForm.improvement_cost_rs, regForm.listed, regForm.zero_coupon, regForm.fmv_31_01_2018_rs]);
+      regImprovementsSent, regForm.listed, regForm.zero_coupon, regForm.fmv_31_01_2018_rs]);
 
   async function handleSaveRecord() {
     if (!selectedClientId) return;
@@ -499,6 +511,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
       setRegError("Asset description, purchase date, and sale date are required");
       return;
     }
+    if (regImprovements === null) { setRegError("The cost of an improvement must be an amount in rupees."); return; }
     setSaving(true);
     setRegError(null);
     try {
@@ -511,8 +524,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
         // which section reaches this transfer by omission.
         transferred_asset_nature: regForm.transferred_asset_nature || null,
         // Same rule, two more facts (IT-28, IT-19). "" goes as null, which the
-        // register stores as NOT RECORDED and the engine reports as a gap —
-        // never as a "no".
+        // server refuses to save without where the tax turns on it, and never as a "no".
         is_listed_security: listedFromChoice(regForm.listed),
         is_zero_coupon_bond: regForm.zero_coupon === "" ? null : regForm.zero_coupon === "yes",
         fmv_31_01_2018_paise: regForm.fmv_31_01_2018_rs.trim()
@@ -521,7 +533,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
         purchase_date: regForm.purchase_date,
         sale_date: regForm.sale_date,
         purchase_cost_paise: rsToP(regForm.purchase_cost_rs),
-        improvement_cost_paise: rsToP(regForm.improvement_cost_rs),
+        improvements: regImprovements,
         sale_value_paise: rsToP(regForm.sale_value_rs),
       });
       setShowModal(false);
@@ -598,15 +610,14 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                 <Select aria-label="Asset Type" value={assetType} onChange={e => setAssetType(e.target.value as AnyCapitalGainsAssetType)}>
                   {ASSET_TYPES_CALC.map(a => <option key={a.value} value={a.value}>{say(a.label)}</option>)}
                 </Select>
+                {STT_TYPES.includes(assetType) && <p className="text-2xs text-ps-label mt-1">{STT_HINT}</p>}
               </div>
 
               {/* IT-28. The proviso to s.2(42A) gives a LISTED security (other
                   than a unit) twelve months where an unlisted asset needs
                   twenty-four, and the asset type cannot carry it — a debenture
                   is the same kind of asset either way. "Not recorded" is a
-                  real third answer: the engine then takes the unlisted period,
-                  which over-states the tax rather than under-stating it, and
-                  says so on the result. */}
+                  real third answer, and the server asks where it matters. */}
               {askListing && (
                 <div>
                   <label className="text-xs font-medium text-ps-body block mb-1">Listed on a recognised stock exchange in India?</label>
@@ -648,7 +659,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                          aria-label="Fair market value on 31 January 2018"
                          value={fmv2018Rupees} onChange={e => setFmv2018Rupees(e.target.value)} placeholder="Not recorded" />
                   <p className="text-2xs text-ps-label mt-1">
-                    {say("Section 55(2)(ac): acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. Enter the value of the WHOLE holding sold, not a per-share price. Left blank, the actual cost stands and the gain is over-stated by the whole of the appreciation up to 31 January 2018.")}
+                    {say("Section 55(2)(ac): acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. Enter the value of the WHOLE holding sold, not a per-share price.")}
                   </p>
                 </div>
               )}
@@ -656,9 +667,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
               {/* The second proviso to s.112(1)(a) — who the assessee is decides
                   whether the grandfathered 20%-with-indexation option is even
                   available on immovable property acquired before 23-07-2024.
-                  Left unspecified, the engine charges the flat 12.5% and says
-                  in its note why it withheld the option, rather than claiming
-                  a benefit nobody established a right to. */}
+                  Left unsaid, it is asked for where it decides the tax. */}
               <div>
                 <label className="text-xs font-medium text-ps-body block mb-1">Assessee</label>
                 <Select
@@ -695,12 +704,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                 </div>
               </div>
 
-              {(assetType === "property" || assetType === "gold") && (
-                <div>
-                  <label className="text-xs font-medium text-ps-body block mb-1">Improvement Costs (₹) — optional</label>
-                  <Input aria-label="Improvement Costs (₹) — optional" type="number" min="0" value={improvementRupees} onChange={e => setImprovementRupees(e.target.value)} placeholder="0.00" />
-                </div>
-              )}
+              {askImprovements && <GainImprovements rows={improvements} onChange={setImprovements} purchaseFY={purchaseFY} saleFY={saleFY} />}
 
               {showCII && purchaseFY && saleFY && (
                 <div className="bg-ps-bg rounded-lg px-3 py-2">
@@ -728,6 +732,8 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                     </div>
                   )}
                 </div>
+              ) : result.gain_paise == null ? (
+                <GainQuestions questions={result.questions} heldFor={result.holding_months} />
               ) : (
                 <div className="space-y-3">
                   <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
@@ -751,7 +757,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                       </div>
                       <div>
                         <p className="text-xs text-ps-hint">Applicable Rate</p>
-                        <p className="text-sm font-semibold text-ps-ink">{result.tax_rate_percent}%</p>
+                        <p className="text-sm font-semibold text-ps-ink">{rateText(result.tax_rate_percent)}</p>
                       </div>
                     </div>
                   </div>
@@ -794,12 +800,12 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                           <p className="text-xs font-medium text-ps-label mb-2">With Indexation ({result.tax_with_indexation_percent}%)</p>
                           <div className="flex justify-between text-sm">
                             <span className="text-ps-label">Indexed Cost (CII {result.cii_purchase ?? "—"} → {result.cii_sale ?? "—"})</span>
-                            <span>{formatPaise(result.indexed_cost_paise)}</span>
+                            <span>{fmtRs(result.indexed_cost_paise)}</span>
                           </div>
                           <div className="flex justify-between text-sm font-semibold mt-1">
                             <span className="text-ps-ink">Gain (indexed)</span>
-                            <span className={result.gain_with_indexation_paise >= 0 ? "text-state-ready" : "text-state-problem"}>
-                              {formatPaise(result.gain_with_indexation_paise)}
+                            <span className={(result.gain_with_indexation_paise ?? 0) >= 0 ? "text-state-ready" : "text-state-problem"}>
+                              {fmtRs(result.gain_with_indexation_paise)}
                             </span>
                           </div>
                           {result.index_source_note && (
@@ -811,7 +817,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   </div>
 
                   <div className="bg-brand-surface rounded-xl border border-brand-light p-4">
-                    <h3 className="text-xs font-semibold text-brand uppercase tracking-wide mb-3">Estimated Tax Liability</h3>
+                    <h3 className="text-xs font-semibold text-brand uppercase tracking-wide mb-3">Tax on this gain</h3>
                     {showIndexation ? (
                       <div className="space-y-2">
                         <div className="flex justify-between text-sm">
@@ -820,13 +826,15 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-ps-label">Tax with indexation ({result.tax_with_indexation_percent}%)</span>
-                          <span className="font-medium">{fmtRs(result.tax_with_indexation_paise ?? 0)}</span>
+                          <span className="font-medium">{fmtRs(result.tax_with_indexation_paise)}</span>
                         </div>
                         <div className="border-t border-brand-light pt-2 flex justify-between">
-                          <span className="text-sm font-semibold text-ps-ink">Recommended (lower)</span>
+                          <span className="text-sm font-semibold text-ps-ink">The lower of the two</span>
                           <span className="text-lg font-bold text-brand">{fmtRs(result.tax_liability_paise)}</span>
                         </div>
                       </div>
+                    ) : result.tax_liability_paise == null ? (
+                      <p className="text-sm text-ps-body">This gain is added to the client&apos;s other income and taxed at their own slab rate, so its tax is worked out in the computation of income.</p>
                     ) : (
                       <div className="flex justify-between items-center">
                         <span className="text-sm text-ps-label">Tax @ {result.tax_rate_percent}%</span>
@@ -835,28 +843,17 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                     )}
                   </div>
 
-                  {/* IT-19 / IT-28. `gaps` and `caveats` are NOT the same
-                      thing and are rendered differently on purpose: a gap is a
-                      fact nobody recorded and the CA has to go and find, a
-                      caveat is a settled reason a section does not reach this
-                      transfer. Collapsing them would turn "go and get this"
-                      into "nothing to do here". */}
-                  {result.indexation_is_estimated && (
-                    <div className="bg-state-attention-surface rounded-lg border border-state-attention-border p-3 flex gap-2">
-                      <AlertTriangle className="w-4 h-4 text-state-attention shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-xs font-semibold text-state-attention">Provisional index — this changes the figure above</p>
-                        {result.indexation_note && (
-                          <p className="text-xs text-state-attention mt-1">{result.indexation_note}</p>
-                        )}
-                      </div>
-                    </div>
-                  )}
+                  {/* `gaps` and `caveats` are NOT the same thing and are rendered
+                      differently on purpose: a gap is a choice the seller still
+                      has and the CA has to settle, a caveat is a settled reason
+                      a section does not reach this transfer. A fact the tax
+                      turns on is in neither: it is a question, and there is no
+                      figure to put it beside. */}
                   {(result.gaps?.length ?? 0) > 0 && (
                     <div className="bg-state-attention-surface rounded-lg border border-state-attention-border p-3 flex gap-2">
                       <AlertTriangle className="w-4 h-4 text-state-attention shrink-0 mt-0.5" />
                       <div>
-                        <p className="text-xs font-semibold text-state-attention">Not recorded — this changes the figure above</p>
+                        <p className="text-xs font-semibold text-state-attention">Still to settle — this can change the figure above</p>
                         <ul className="mt-1 space-y-1">
                           {result.gaps!.map((g, i) => (
                             <li key={i} className="text-xs text-state-attention">{g}</li>
@@ -891,10 +888,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                       <p className="text-xs text-state-attention font-medium">{result.section_ref}</p>
                       <p className="text-xs text-state-attention mt-0.5">{result.note}</p>
                       <p className="text-3xs text-state-attention mt-1">
-                        {result.is_slab_rate_estimate
-                          ? "This rate is an ESTIMATE at the highest slab — your actual liability depends on your own income slab. "
-                          : ""}
-                        This is an estimate. Add to ITR filing and consult CA for final computation. Surcharge and cess apply.
+                        Surcharge and cess come on top.
                       </p>
                     </div>
                   </div>
@@ -978,6 +972,15 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
             ) : (
               <div role="region" aria-label="Capital gains register" tabIndex={0} className="overflow-x-auto focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
                 <ListSearch list={list} label="Search the sales of this register" of={selectedClientId} />
+                {records.some(r => r.questions?.length) && (
+                  <div className="px-4 pb-3">
+                    <Callout tone="attention" title="These sales have no gain yet. Delete each one and add it again with the answer.">
+                      <ul className="space-y-1">
+                        {records.filter(r => r.questions?.length).map(r => <li key={r.id}>{r.asset_description}: {r.questions!.join(" ")}</li>)}
+                      </ul>
+                    </Callout>
+                  </div>
+                )}
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-ps-bg text-xs text-ps-label uppercase tracking-wide">
@@ -1011,7 +1014,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                               {r.gain_type ?? "—"}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-right text-ps-body">{r.tax_rate_percent != null ? `${r.tax_rate_percent}%` : "—"}</td>
+                          <td className="px-4 py-3 text-right text-ps-body">{r.gain_type == null ? "—" : rateText(r.tax_rate_percent)}</td>
                           <td className="px-4 py-3 text-center">
                             <button onClick={() => openExemption(r)}
                                     className="text-xs px-2 py-1 rounded-lg border border-state-ready-border text-state-ready hover:bg-state-ready-surface transition-colors whitespace-nowrap">
@@ -1020,7 +1023,9 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex flex-col items-end gap-1">
-                              {gain == null ? <span className="text-xs text-ps-hint">—</span> : (
+                              {gain == null ? (
+                                <span className="text-xs text-ps-hint" title={r.questions?.join(" ")}>{r.questions?.length ? "Needs an answer" : "—"}</span>
+                              ) : (
                                 <span className={`text-xs font-semibold ${gain >= 0 ? "text-state-ready" : "text-state-problem"}`}>{gain >= 0 ? "+" : ""}{fmtRs(gain)}</span>
                               )}
                               <Button variant="plain" size="none" onClick={() => handleDeleteRecord(r.id)} aria-label={`Delete ${r.asset_description}`} className="text-ps-hint hover:text-state-problem transition-colors">
@@ -1279,6 +1284,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                     <Select aria-label="Asset Type" value={regForm.asset_type} onChange={e => setRegForm(f => ({ ...f, asset_type: e.target.value as CapitalGainsRegisterAssetType }))}>
                       {ASSET_TYPES_REG.map(a => <option key={a.value} value={a.value}>{sayRegister(a.label)}</option>)}
                     </Select>
+                    {STT_TYPES.includes(regForm.asset_type) && <p className="text-2xs text-ps-label mt-1">{STT_HINT}</p>}
                   </div>
 
                   <div>
@@ -1298,8 +1304,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   </div>
 
                   {/* IT-28. Same third state as "Sold as" above: unrecorded is
-                      not "no". The engine takes the unlisted period, which
-                      over-states the tax, and names the gap on the preview. */}
+                      not "no", and the preview asks where the tax turns on it. */}
                   {listingIsAsked(regForm.asset_type) && (
                     <div>
                       <label className="text-xs font-medium text-ps-body block mb-1">Listed on a recognised stock exchange in India?</label>
@@ -1370,7 +1375,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                              onChange={e => setRegForm(f => ({ ...f, fmv_31_01_2018_rs: e.target.value }))}
                              placeholder="Not recorded" />
                       <p className="text-2xs text-ps-label mt-1">
-                        {sayRegister("Section 55(2)(ac) — acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. The WHOLE holding, not a per-share price. Left blank, the actual cost stands and the gain is over-stated by the whole of the appreciation up to 31 January 2018.")}
+                        {sayRegister("Section 55(2)(ac) — acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. The WHOLE holding, not a per-share price.")}
                       </p>
                     </div>
                   )}
@@ -1386,13 +1391,12 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                     </div>
                   </div>
 
-                  <div>
-                    <label className="text-xs font-medium text-ps-body block mb-1">Improvement Cost (₹) — optional</label>
-                    <Input aria-label="Improvement Cost (₹) — optional" type="number" min="0" value={regForm.improvement_cost_rs} onChange={e => setRegForm(f => ({ ...f, improvement_cost_rs: e.target.value }))} placeholder="0" />
-                  </div>
+                  <GainImprovements rows={regForm.improvements} onChange={rows => setRegForm(f => ({ ...f, improvements: rows }))} label="Register "
+                    purchaseFY={regForm.purchase_date ? getFYFromDate(regForm.purchase_date) : ""} saleFY={regForm.sale_date ? getFYFromDate(regForm.sale_date) : ""} />
 
                   {/* Server-computed preview (STCG/LTCG, rate, indexed cost) */}
-                  {regPreview && (
+                  {regPreview && <GainQuestions questions={regPreview.questions} heldFor={regPreview.holding_months} />}
+                  {regPreview && regPreview.gain_paise != null && (
                     <div className="bg-brand-surface rounded-lg px-4 py-3 space-y-1">
                       <div className="flex justify-between text-xs">
                         <span className="text-ps-label">Holding Period</span>
@@ -1404,7 +1408,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                       </div>
                       <div className="flex justify-between text-xs">
                         <span className="text-ps-label">Tax Rate</span>
-                        <span className="font-medium text-ps-ink">{regPreview.tax_rate_percent}%</span>
+                        <span className="font-medium text-ps-ink">{rateText(regPreview.tax_rate_percent)}</span>
                       </div>
                       {regPreview.grandfathered_cost_is_applied && (
                         <div className="flex justify-between text-xs">
@@ -1414,7 +1418,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                       )}
                       {regForm.asset_type === "property" && (
                         <div className="flex justify-between text-xs">
-                          <span className="text-ps-label">Indexed Cost{regPreview.indexation_is_estimated ? " (provisional)" : ""}</span>
+                          <span className="text-ps-label">Indexed Cost</span>
                           <span className="font-medium text-ps-ink">{fmtRs(regPreview.indexed_cost_paise)}</span>
                         </div>
                       )}
@@ -1428,17 +1432,9 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                       PERSISTED, so a fact that would move either has to be
                       said before the CA presses Save — not afterwards on the
                       calculator tab. */}
-                  {regPreview?.indexation_is_estimated && (
-                    <div className="bg-state-attention-surface rounded-lg border border-state-attention-border px-4 py-3">
-                      <p className="text-xs font-semibold text-state-attention">Provisional index — the indexed cost is saved as blank</p>
-                      {regPreview.indexation_note && (
-                        <p className="text-xs text-state-attention mt-1">{regPreview.indexation_note}</p>
-                      )}
-                    </div>
-                  )}
                   {(regPreview?.gaps?.length ?? 0) > 0 && (
                     <div className="bg-state-attention-surface rounded-lg border border-state-attention-border px-4 py-3">
-                      <p className="text-xs font-semibold text-state-attention">Not recorded — this changes what is saved</p>
+                      <p className="text-xs font-semibold text-state-attention">Still to settle — this can change what is saved</p>
                       <ul className="mt-1 space-y-1">
                         {regPreview!.gaps!.map((g, i) => (
                           <li key={i} className="text-xs text-state-attention">{g}</li>
