@@ -3360,6 +3360,8 @@ export type AgeingDetail<K extends "invoices" | "bills"> = {
   as_of: string | null;
   buckets: Record<string, number>;
   total_outstanding_paise: number;
+  /** Where a document has no due date: its days are counted from its own date. Null where every one has. */
+  no_due_date_note?: string | null;
   advances: AgeingAdvance[];
   advance_buckets: Record<string, number>;
   total_advances_paise: number;

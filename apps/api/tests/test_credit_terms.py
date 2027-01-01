@@ -19,8 +19,10 @@ def test_resolve_explicit_due_date_wins_and_derives_credit_days():
     assert resolve_credit_terms("2026-04-10", "2026-06-01", None, 15) == ("2026-06-01", 52)
 
 
-def test_resolve_falls_back_to_30_when_nothing_specified():
-    assert resolve_credit_terms("2026-04-10", None, None, None) == ("2026-05-10", 30)
+def test_no_terms_anywhere_is_no_due_date_and_not_thirty_days():
+    """The notes to Schedule III age from the date of the transaction "where no due date of payment is specified": an invented one moved the disclosure by a
+    month, and made an invoice overdue on nobody's word (POST-A-998)."""
+    assert resolve_credit_terms("2026-04-10", None, None, None) == (None, None)
 
 
 def test_resolve_zero_credit_days_due_on_doc_date():

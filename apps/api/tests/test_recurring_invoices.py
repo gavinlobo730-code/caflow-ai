@@ -86,10 +86,10 @@ def test_preview_occurrences_respects_end_date():
 
 # ── Due date (Decision 4) ────────────────────────────────────────────────────
 
-def test_due_date_uses_customer_credit_days_then_firm_default():
+def test_due_date_uses_customer_credit_days_and_is_none_where_none_are_recorded():
     assert rec.due_date_for("2026-06-01", {"credit_days": 15}) == "2026-06-16"
-    assert rec.due_date_for("2026-06-01", {}) == "2026-07-01"          # firm default 30
-    assert rec.due_date_for("2026-06-01", {"credit_days": None}) == "2026-07-01"
+    assert rec.due_date_for("2026-06-01", {"credit_days": 0}) == "2026-06-01"
+    assert rec.due_date_for("2026-06-01", {}) is None and rec.due_date_for("2026-06-01", {"credit_days": None}) is None
 
 
 # ── DRAFT generation through the existing engine ─────────────────────────────
@@ -112,7 +112,7 @@ def test_generation_creates_draft_with_reused_gst():
     assert inv["recurring_template_id"] == t["id"]
     assert inv["recurring_occurrence"] == "2026-06-01"
     assert inv["invoice_date"] == "2026-06-01"
-    assert inv["due_date"] == "2026-07-01"        # occurrence + firm default 30
+    assert inv["due_date"] is None        # the customer has no terms recorded, and thirty days are not put in their place (POST-A-998)
 
 
 def test_generation_posts_no_journal_even_if_poster_would_fire(monkeypatch):

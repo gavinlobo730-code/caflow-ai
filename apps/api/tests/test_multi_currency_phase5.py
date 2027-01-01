@@ -318,7 +318,7 @@ def test_inr_only_ar_aging_has_no_currency_block():
     # document, not of its currency.
     assert ag["invoices"][0].keys() == {
         "invoice_id", "invoice_no", "customer_id", "customer_name",
-        "invoice_date", "outstanding_paise", "days_overdue", "aging_bucket", "credit_risk",
+        "invoice_date", "outstanding_paise", "days_overdue", "aging_bucket", "credit_risk", "no_due_date",
         "is_disputed", "considered_doubtful"}
 
 

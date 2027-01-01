@@ -176,10 +176,11 @@ export default function MonthSummary({ clientId }: { clientId: string }) {
               )}
             </Part>
             <Part title="What customers owe">
-              {!page.receivables.total_paise ? <p className="text-sm text-ps-label">No customer owes anything on {formatDate(page.receivables.as_on)}.</p> : (
+              {!page.receivables.total_paise ? <p className="text-sm text-ps-label">No customer owes anything on {formatDate(page.receivables.as_on)}.</p> : (<>
                 <Rows rows={[...(page.receivables.rows ?? []).map((r) => ({ name: r.age, said: formatPaise(r.paise) })),
                   { name: `In all, on ${formatDate(page.receivables.as_on)}`, said: formatPaise(page.receivables.total_paise), strong: true }]} />
-              )}
+                {page.receivables.note && <p className="text-2xs text-ps-label">{page.receivables.note}</p>}
+              </>)}
             </Part>
           </div>
           {mayWrite && (

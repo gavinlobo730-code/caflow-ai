@@ -910,7 +910,7 @@ def _import_single_item(
             "state": data.get("state") or None,
             "state_code": party_identifiers.state_code_for(data.get("state"), resolved.gstin, data.get("country"))[0],
             "pincode": data.get("pincode") or None,
-            "credit_days": 30 if data.get("credit_days") is None else data["credit_days"],
+            "credit_days": data.get("credit_days"),
         }).execute()
         return (res.data[0]["id"] if res.data else None), "customers"
 

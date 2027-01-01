@@ -265,6 +265,7 @@ export default function ClientAgeingSchedulePage() {
         journals: arrayOrEmpty(ar.data.journals_on_account),
         total_journals_paise: ar.data.total_journals_on_account_paise ?? 0,
         net_paise: ar.data.net_receivable_paise ?? ar.data.total_outstanding_paise ?? 0,
+        noDueDate: ar.data.no_due_date_note ?? null,
         gaps: ar.data.advance_gaps ?? [],
         byCurrency: ar.data.advances_by_currency ?? [],
       } : null);
@@ -275,6 +276,7 @@ export default function ClientAgeingSchedulePage() {
         journals: arrayOrEmpty(ap.data.journals_on_account),
         total_journals_paise: ap.data.total_journals_on_account_paise ?? 0,
         net_paise: ap.data.net_payable_paise ?? ap.data.total_outstanding_paise ?? 0,
+        noDueDate: ap.data.no_due_date_note ?? null,
         gaps: ap.data.advance_gaps ?? [],
         byCurrency: ap.data.advances_by_currency ?? [],
       } : null);
@@ -557,6 +559,9 @@ export default function ClientAgeingSchedulePage() {
                 kind={tab}
                 section={tab === "receivables" ? arAdvances : apAdvances}
               />
+              {(tab === "receivables" ? arAdvances : apAdvances)?.noDueDate && (
+                <p className="text-2xs text-ps-label">{(tab === "receivables" ? arAdvances : apAdvances)?.noDueDate}</p>
+              )}
               <div role="group" aria-label="Read the ageing" className="flex w-fit overflow-hidden rounded border border-ps-border text-xs">
                 <button type="button" aria-pressed={!byParty} onClick={() => readBy(false)}
                   className={`px-3 py-1 font-medium ${!byParty ? "bg-brand-dark text-white" : "bg-white text-ps-label hover:bg-ps-bg"}`}>
@@ -682,6 +687,8 @@ type AdvanceSection = {
   /** Documents outstanding less the advances — the tie-up figure, computed
    *  server-side (CLAUDE.md: zero business logic in the frontend). */
   net_paise: number;
+  /** What the report says about the documents with no due date, or null. */
+  noDueDate: string | null;
   gaps: string[];
   /** What is left in each currency, only where an advance is in a foreign one. */
   byCurrency: AdvanceCurrencyLine[];

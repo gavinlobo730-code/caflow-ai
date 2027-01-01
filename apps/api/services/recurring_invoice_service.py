@@ -19,7 +19,7 @@ billing); the two only share cadence-style helper code.
 All functions accept an injectable `db`.
 """
 import logging
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import HTTPException
@@ -33,6 +33,7 @@ from domain.gst import goods_or_services
 from models.invoices import SalesInvoiceIn, SalesInvoiceLineIn
 from services.numbering import draft_placeholder_invoice_no
 from services import named_row_ownership
+from services.credit_terms import resolve_credit_terms
 from services.line_item_ownership import assert_items_are_the_clients
 from core import db_provider
 from core.exceptions import failure_sentence
@@ -40,7 +41,6 @@ from core.db_provider import privileged_for
 
 _logger = logging.getLogger("caflow.recurring")
 
-DEFAULT_CREDIT_DAYS = 30          # firm default when customer.credit_days is absent (Decision 4)
 MAX_CATCHUP_PER_RUN = _rec.MAX_CATCHUP_PER_RUN   # safety bound on back-dated catch-up
 # GSTR-1 classification vocabularies. Kept identical to migration 270's CHECK
 # constraints, which are identical to migration 268's on client_sales_invoices.
@@ -87,12 +87,10 @@ from core.observability import capture_soft_failure
 
 # ── Due date (Decision 4) ────────────────────────────────────────────────────
 
-def due_date_for(occurrence_date, customer: dict) -> str:
-    """invoice_date == occurrence_date; due_date = occurrence + customer.credit_days,
-    falling back to the firm default when credit_days is missing."""
-    days = customer.get("credit_days") if customer else None
-    days = int(days) if days is not None else DEFAULT_CREDIT_DAYS
-    return (_d(occurrence_date) + timedelta(days=days)).isoformat()
+def due_date_for(occurrence_date, customer: dict) -> Optional[str]:
+    """invoice_date == occurrence_date; due_date = occurrence + the customer's credit_days, and none where no terms are recorded for the customer: the
+    draft then has no due date, as an invoice typed by hand has none (POST-A-998)."""
+    return resolve_credit_terms(str(occurrence_date), None, None, (customer or {}).get("credit_days"))[0]
 
 
 # ── Template CRUD ────────────────────────────────────────────────────────────
@@ -392,7 +390,7 @@ def _generate_one(firm_id: str, template: dict, actor: dict, occurrence_iso: str
         # the real invoice number before Issue. See draft_placeholder_invoice_no.
         invoice_no=draft_placeholder_invoice_no(),
         invoice_date=occurrence_iso,                     # Decision 4: invoice_date == occurrence
-        due_date=due_date_for(occurrence_iso, customer),  # Decision 4: + credit_days (firm default fallback)
+        due_date=due_date_for(occurrence_iso, customer),
         lines=lines,
         is_inter_state=bool(template.get("is_inter_state", False)),
         # GSTR-1 classification (task #160). Without this the generated invoice

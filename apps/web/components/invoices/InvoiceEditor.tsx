@@ -743,10 +743,10 @@ export function InvoiceEditor({
     if (isEdit) return;
     const cust = customers.find((c) => c.id === id);
     if (!cust) return;
-    if (cust.credit_days != null) {
-      setCreditDays(String(cust.credit_days));
-      setTermCustom(termLabelForDays(cust.credit_days) === CUSTOM_TERM);
-      setDueDate(addDaysISO(invoiceDate, cust.credit_days));
+    // The terms the last customer filled in are not this one's: where none are recorded for this one, they go (POST-A-998).
+    const before = customers.find((c) => c.id === customerId)?.credit_days, days = cust.credit_days;
+    if (days != null || (before != null && creditDays === String(before))) {
+      setCreditDays(days == null ? "" : String(days)); setTermCustom(days != null && termLabelForDays(days) === CUSTOM_TERM); setDueDate(days == null ? "" : addDaysISO(invoiceDate, days));
     }
     const custState = customerStateCode(cust);
     if (custState) {
@@ -1428,7 +1428,7 @@ export function InvoiceEditor({
               <DateInput id="inv-due-date" value={dueDate ?? ""} onChange={onDueDateChange} onStateChange={dates.watch("dueDate", "Due date")}
                 anchor={dueDate || invoiceDate} notBefore={invoiceDate}
                 size="sm" />
-              <p className="mt-1 text-3xs text-ps-hint">Auto-set from terms; edit for a custom date.</p>
+              <p className="mt-1 text-3xs text-ps-hint">{dueDate ? "Auto-set from terms; edit for a custom date." : "With no due date, the invoice is never overdue and its age is counted from its own date."}</p>
             </div>
             <DocumentRegistrationField id="inv-registration" registrations={registrations} stored={storedRegistration}
               value={chosenRegistration} onChange={onRegistrationChange} disabled={isLocked}

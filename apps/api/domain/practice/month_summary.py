@@ -121,7 +121,7 @@ def top_expenses(this_month: Mapping[str, Any], month_before_it: Mapping[str, An
 def receivables(ageing: Mapping[str, Any], today: date) -> dict:
     buckets = ageing.get("buckets") or {}
     return {"as_on": today.isoformat(), "rows": [{"age": words, "paise": int(buckets.get(key) or 0)} for key, words in AGE_WORDS.items()],
-            "total_paise": int(ageing.get("total_outstanding_paise") or 0)}
+            "total_paise": int(ageing.get("total_outstanding_paise") or 0), "note": ageing.get("no_due_date_note")}
 
 
 def _largest_old_customer(ageing: Mapping[str, Any]) -> tuple[int, str, int]:

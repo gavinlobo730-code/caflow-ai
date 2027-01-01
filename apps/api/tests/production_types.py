@@ -85,11 +85,13 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
 }
 
 
-#: Columns the snapshot says may not be empty and a later migration lets be. Removable the way the list above is.
-_MAY_BE_EMPTY_SINCE: dict[tuple[str, str], str] = {}
+#: Columns the snapshot says may not be empty and a later migration lets be, with no value of their own when none is sent. Removable the way the list above is.
+_MAY_BE_EMPTY_SINCE: dict[tuple[str, str], str] = {
+    ("customers", "credit_days"): "migration 1022 (POST-A-998): no payment terms agreed is not thirty days",
+}
 for (_table, _column), _why in _MAY_BE_EMPTY_SINCE.items():
     if _column in _SCHEMA.get(_table, {}):
-        _SCHEMA[_table][_column] = {**_SCHEMA[_table][_column], "nullable": "YES"}
+        _SCHEMA[_table][_column] = {**_SCHEMA[_table][_column], "nullable": "YES", "default": None}
 
 
 def known_table(table: str) -> bool:

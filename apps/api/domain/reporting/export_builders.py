@@ -677,6 +677,8 @@ def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
                     for j in by_journal), Row(("Total", "", "", journal_total), EMPHASIS)),
         ))
         notes.append(f"A manual journal that names a {party_label.lower()} and no {doc_label.lower()} is on their account: it is in the ledger balance and in no bucket.")
+    if ageing.get("no_due_date_note"):
+        notes.append(str(ageing["no_due_date_note"]))
     for gap in ageing.get("advance_gaps") or []:
         notes.append(str(gap))
     if ageing.get("by_currency"):

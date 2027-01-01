@@ -115,9 +115,10 @@ def test_aging_bucket_boundaries():
     assert coll.aging_bucket(91) == "90+"
 
 
-def test_due_date_fallback_uses_credit_days():
-    inv = {"invoice_date": "2026-06-01"}  # no due_date
-    assert coll.reference_due_date(inv, credit_days=30) == date(2026, 7, 1)
+def test_an_invoice_is_due_by_its_own_date_or_its_own_terms_and_by_nothing_else():
+    assert coll.reference_due_date({"invoice_date": "2026-06-01", "credit_days": 30}) == date(2026, 7, 1)
+    assert coll.reference_due_date({"invoice_date": "2026-06-01", "credit_days": 0}) == date(2026, 6, 1), "due on receipt is a term, not the absence of one"
+    assert coll.reference_due_date({"invoice_date": "2026-06-01"}) is None, "terms nobody recorded are not thirty days (POST-A-998)"
 
 
 def test_partner_only_collections():

@@ -409,7 +409,7 @@ SETTING_MODELS = [
 MASTER_DAYS_WHOSE_NULL_IS_AN_ANSWER = {"pan_inoperative_from", "gst_registration_ended_on"}
 MASTER_FIGURES_WHOSE_NULL_IS_AN_ANSWER = {
     "credit_limit_paise",  # "no limit recorded", against 0 which is cash only (migrations 378 and 414)
-    "credit_days",         # on a vendor: "no payment terms confirmed", against 0 which is due on receipt (migration 202); NOT NULL on a customer
+    "credit_days",         # "no payment terms confirmed", against 0 which is due on receipt (a vendor: migration 202; a customer: 1022)
     "treaty_rate_bps",     # unset: the s.195 engine refuses rather than assume a rate
     "purchase_price_paise",  # on a product or service: "no purchase price recorded", so a bill line picked from it starts blank (a hint, never a posting)
     "pt_half_yearly_income_paise",  # Greater Chennai: "the payslips here say what was earned last year", against a figure the CA typed (POST-A-885)
@@ -431,6 +431,7 @@ _NULLABLE_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
         "migration 913 adds it without NOT NULL and test_911_to_915_..._pg.py keeps a bill with neither",
     ("purchase_bills", "supplier_invoice_date"):
         "migration 975 adds it without NOT NULL and test_975_..._pg.py keeps a bill with none",
+    ("customers", "credit_days"): "migration 1022 lets it be empty and test_1022_..._pg.py keeps a customer with no terms",
     ("vendors", "pan_inoperative_from"): "migration 845 adds it without NOT NULL and test_845_..._pg.py keeps a supplier with none",
     **{("bills_of_entry", column): "migration 969 adds it without NOT NULL and test_969_..._pg.py keeps a document with none"
        for column in ("deferral_class", "returned_for_payment_on", "duty_due_on", "tax_waiting_account_id")},

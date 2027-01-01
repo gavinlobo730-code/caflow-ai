@@ -340,7 +340,7 @@ class VendorStatementService:
                 "bill_id": b.get("id"), "bill_no": b.get("bill_no"),
                 "vendor_id": b.get("vendor_id"), "vendor_name": vnames.get(b.get("vendor_id")),
                 "bill_date": _d(supplier_date.document_day(b)), "outstanding_paise": outstanding,
-                "days_overdue": max(days, 0), "aging_bucket": bucket,
+                "days_overdue": max(days, 0), "aging_bucket": bucket, "no_due_date": not b.get("due_date"),
                 # The Schedule III mark (migration 303). "Considered doubtful"
                 # has no counterpart here: the payables table splits on
                 # MSME/Others, which is a property of the VENDOR, not the bill.
@@ -374,9 +374,10 @@ class VendorStatementService:
         # What a manual journal put on somebody's account against no document (POST-B-180): in the control account and on the statement, so in the tie-up.
         by_journal = journal_party_service.on_account_of(db, firm_id, client_id, "vendor", vnames, today.isoformat())
 
-        from domain.reporting.party_ageing import by_party
+        from domain.reporting.party_ageing import by_party, counted_from_its_own_date
         out = {"as_of": today.isoformat(), "buckets": buckets,
                "total_outstanding_paise": total, "bills": rows,
+               "no_due_date_note": counted_from_its_own_date(rows, payable=True),
                # One line per supplier, the same buckets added up (POST-A-707).
                "by_vendor": by_party(rows, id_key="vendor_id", name_key="vendor_name"),
                "advances": advances.advances,

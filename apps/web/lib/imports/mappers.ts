@@ -89,7 +89,7 @@ export interface BuiltCustomer {
   city?: string;
   state?: string;
   opening_balance_paise: number;
-  credit_days: number;
+  credit_days?: number;
 }
 
 export const CUSTOMER_IMPORT_COLUMNS: ImportColumn[] = [
@@ -102,7 +102,7 @@ export const CUSTOMER_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "city", label: "City", required: false, hint: "City (optional)" },
   { key: "state", label: "State", required: false, hint: "State name (optional)" },
   { key: "opening_balance", label: "Opening Balance (₹)", required: false, hint: "Opening receivable in rupees, e.g. 0" },
-  { key: "credit_days", label: "Credit Days", required: false, hint: "Defaults to 30 if blank" },
+  { key: "credit_days", label: "Credit Days", required: false, hint: "Blank where no payment terms are agreed: the invoices then have no due date" },
 ];
 
 export function buildCustomers(rows: Record<string, string>[], clientId: string): { records: BuiltCustomer[]; errors: string[] } {
@@ -125,8 +125,8 @@ export function buildCustomers(rows: Record<string, string>[], clientId: string)
 
     const stateCode = str(r.state_code) || (gstin ? gstin.slice(0, 2) : undefined);
     const creditDaysRaw = str(r.credit_days);
-    const creditDays = creditDaysRaw ? parseInt(creditDaysRaw, 10) : 30;
-    if (creditDaysRaw && (!Number.isFinite(creditDays) || creditDays < 0)) {
+    const creditDays = creditDaysRaw ? parseInt(creditDaysRaw, 10) : undefined;
+    if (creditDays !== undefined && (!Number.isFinite(creditDays) || creditDays < 0)) {
       errors.push(`Row ${rowNo}: credit_days must be a non-negative whole number`); return;
     }
     // A blank/absent opening_balance must map to 0, not NaN — toPaise("") is

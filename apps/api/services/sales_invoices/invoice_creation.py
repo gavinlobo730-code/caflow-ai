@@ -23,11 +23,12 @@ from services import period_lock_service
 from services.timeline_service import timeline_service
 from core.exceptions import validation_sentence
 from services import sales_numbering_service
+from services.credit_terms import resolve_credit_terms
 from services.line_item_ownership import assert_items_are_the_clients
 from domain.money_sentence import rupee_whole_text
 from services import idempotency
 from models.sales_invoice_requests import _BulkInvoicesIn
-from services.sales_invoices import credit_terms, invoice_numbers, invoice_pricing, invoice_scope, line_memory, supply_treatment, tcs_on_invoice
+from services.sales_invoices import invoice_numbers, invoice_pricing, invoice_scope, line_memory, supply_treatment, tcs_on_invoice
 
 _logger = logging.getLogger("caflow.sales_invoices")
 
@@ -397,7 +398,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     # DEFAULT; an explicit due_date or credit_days on the request overrides it.
     # Storing the resolved values here means later edits to the customer's
     # Credit Days never change this (or any existing) invoice.
-    eff_due_date, eff_credit_days = credit_terms._resolve_credit_terms(
+    eff_due_date, eff_credit_days = resolve_credit_terms(
         data["invoice_date"], data.get("due_date"), data.get("credit_days"),
         customer.get("credit_days"),
     )

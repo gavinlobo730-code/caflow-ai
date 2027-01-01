@@ -358,3 +358,14 @@ over 68 files is the shape that gets raised until it means nothing.
   **A CASH FORECAST STARTS FROM A RECORDED BALANCE OR SHOWS NONE** (POST-A-998, 2-1-2027; no migration). `services/cash_flow_service` added up the bank and cash ledgers
   and read a client with no entry on any of them as holding nil, so the whole forecast ran below its true level by whatever the bank held. With no such entry the
   balance is null, each day shows what is expected in and out, and the answer says to record the bank's opening balance or import its statement.
+
+  **A DOCUMENT NOBODY AGREED A DUE DATE FOR HAS NONE, AND AN AGEING COUNTS IT FROM ITS OWN DATE AND SAYS SO** (POST-A-998, 2-1-2027; migration 1022).
+  **WHAT WAS WRONG.** Thirty days stood where no payment terms were recorded: the customer's column default (migration 049), `services/credit_terms`, a new invoice, a
+  recurring one, the practice's own collections, the customer form, the CSV import and the Tally import. The notes to Schedule III (G.S.R. 207(E) of 24-03-2021) age a
+  receivable and a payable from the due date of payment, and "where no due date of payment is specified" from the date of the transaction, so such a document aged
+  a month younger than the note asks, and could be called overdue on nobody's word. The customer form also saved "due on receipt" (0) as 30. **WHAT IT DOES.** With no
+  due date typed and no terms on the document or its party, `resolve_credit_terms` gives neither; `customers.credit_days` takes NULL, as a supplier's has since
+  migration 202, and no stored row is changed, because which of the thirties were agreed cannot be told. Schedule III's own function already counted from the
+  document's date. The ageing by document counts the same way, and `party_ageing.counted_from_its_own_date` is the one sentence that says such days are its age
+  and not its lateness, on the screen, in the file and on the client's monthly page. The practice's own receivables hold them in a bucket of their own ("no due date"),
+  and a reminder is not sent for one.

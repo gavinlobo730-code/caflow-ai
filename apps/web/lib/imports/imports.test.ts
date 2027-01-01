@@ -16,14 +16,14 @@ import {
 const row = (o: Record<string, string>) => o;
 
 // ── Customers ────────────────────────────────────────────────────────────────
-test("customers: rupees → paise, GSTIN derives state code, defaults credit_days", () => {
+test("customers: rupees → paise, GSTIN derives state code, and terms the file does not give are not recorded", () => {
   const { records, errors } = buildCustomers([
     row({ name: "Acme Pvt Ltd", gstin: "27AABCU9603R1ZN", opening_balance: "1500.50" }),
   ], "client-1");
   assert.equal(errors.length, 0);
   assert.equal(records[0].opening_balance_paise, 150050);
   assert.equal(records[0].state_code, "27");
-  assert.equal(records[0].credit_days, 30);
+  assert.equal(records[0].credit_days, undefined, "left out of the request, and stored as not recorded");
   assert.equal(records[0].client_id, "client-1");
 });
 

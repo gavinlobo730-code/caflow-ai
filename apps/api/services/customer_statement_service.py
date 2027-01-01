@@ -378,7 +378,7 @@ class CustomerStatementService:
                 "invoice_id": inv.get("id"), "invoice_no": inv.get("invoice_no"),
                 "customer_id": inv.get("customer_id"), "customer_name": cnames.get(inv.get("customer_id")),
                 "invoice_date": _d(inv.get("invoice_date")), "outstanding_paise": outstanding,
-                "days_overdue": max(days, 0), "aging_bucket": bucket,
+                "days_overdue": max(days, 0), "aging_bucket": bucket, "no_due_date": not inv.get("due_date"),
                 # The Schedule III marks (migration 303), carried so the ageing
                 # screen can show what is already marked rather than offer a
                 # one-way button. They change which ROW of the statutory note
@@ -412,9 +412,10 @@ class CustomerStatementService:
         # What a manual journal put on somebody's account against no document (POST-B-180): in the control account and on the statement, so in the tie-up.
         by_journal = journal_party_service.on_account_of(db, firm_id, client_id, "customer", cnames, today.isoformat())
 
-        from domain.reporting.party_ageing import by_party
+        from domain.reporting.party_ageing import by_party, counted_from_its_own_date
         out = {"as_of": today.isoformat(), "buckets": buckets,
                "total_outstanding_paise": total, "invoices": rows,
+               "no_due_date_note": counted_from_its_own_date(rows, payable=False),
                # One line per customer, the same buckets added up (POST-A-707): what a CA chases from.
                "by_customer": by_party(rows, id_key="customer_id", name_key="customer_name"),
                "advances": advances.advances,

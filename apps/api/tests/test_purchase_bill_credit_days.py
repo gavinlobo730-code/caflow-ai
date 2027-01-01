@@ -84,13 +84,12 @@ def test_new_bill_explicit_due_date_override(monkeypatch):
     assert bill["credit_days"] == 52   # Apr 10 -> Jun 01
 
 
-def test_new_bill_falls_back_to_30_when_vendor_has_no_credit_days(monkeypatch):
+def test_a_bill_from_a_vendor_with_no_credit_days_has_no_due_date(monkeypatch):
     db = _setup(monkeypatch, credit_days=15)
     for v in db.rows("vendors"):
         v["credit_days"] = None
     bill = bill_creation.create_purchase_bill(_bill(), CALLER)["data"]
-    assert bill["credit_days"] == 30
-    assert bill["due_date"] == "2026-05-10"
+    assert (bill.get("credit_days"), bill.get("due_date")) == (None, None), "thirty days nobody agreed were put on the bill (POST-A-998)"
 
 
 def test_existing_bill_unaffected_by_vendor_credit_days_change(monkeypatch):
