@@ -237,3 +237,18 @@ On 1 January 2027 (IST) the owner asked for the tips he sends from Instagram to 
 | 8 | Big data in IndexedDB | not needed |  |
 | 9 | A summary on every chart | not needed | Almost no charts |
 | 10 | Autofill in forms | already there | On sign-in; off elsewhere so a CA's own details do not enter a client's books |
+
+### Screen designs (two screen recordings, 2 January 2027)
+
+| # | Tip | Answer | Where it stands |
+|---:|---|---|---|
+| 1 | A white glass dashboard with charts that draw themselves | to do | POST-A-1010 |
+| 2 | A code that says "checking", "didn't match", then a tick | to do | POST-A-1010 |
+| 3 | Password dots that draw the code boxes | to do | POST-A-1010, the one the owner chose |
+| 4 | A blue wave that moves across the sign-in card | not needed | The owner chose the dots |
+| 5 | An upload with progress on each file and a Retry | to do | POST-A-1010 |
+| 6 | A password strength bar | to do | POST-A-1010 |
+| 7 | A sign-up with a live preview beside it | to do | POST-A-1010 |
+| 8 | A dark glass dashboard | not needed | Dark mode was left out by decision, September 2026 |
+| 9 | A soft grey sign-in whose buttons barely stand out | not needed | Hard to see |
+| 10 | Dominoes, a vault door and a cake shop | not needed | Slow every morning, and not for clients' money |
