@@ -19,13 +19,14 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { AmountOrFormula, PayHeadFormulaForm, PayHeadFormulas } from "@/components/payroll/PayHeadFormula";
 import { payHeadFormulaApi } from "@/lib/api/payHeadFormula";
+import { AskYesNo } from "@/components/ui/ask-yes-no";
 
 const LABEL = "text-2xs text-ps-label block";
 const LINK = "text-2xs text-link hover:underline disabled:opacity-40";
 
 type Draft = Omit<PayHeadInput, "client_id">;
 type Side = "earning" | "deduction";
-const EMPTY: Draft = { name: "", side: "earning", nature: "", pf_wages: false, esi_wages: false, taxable: true, follows_attendance: true, carries_forward: true };
+const EMPTY: Draft = { name: "", side: "earning", nature: "", pf_wages: false, esi_wages: false, taxable: true, follows_attendance: null, carries_forward: null };
 
 const draftOf = (h: PayHead): Draft => ({
   name: h.name, side: h.side, nature: h.nature, pf_wages: h.pf_wages, esi_wages: h.esi_wages, taxable: h.taxable, follows_attendance: h.follows_attendance,
@@ -156,11 +157,13 @@ function HeadForm({ list, start, isNew, busy, onSave, onCancel }: {
     const n = natures.find((x) => x.key === key);
     set({ nature: key, pf_wages: n?.pf_wages ?? false, esi_wages: n?.esi_wages ?? false, taxable: n?.taxable ?? true });
   };
-  const tick = (label: string, key: "pf_wages" | "esi_wages" | "taxable" | "follows_attendance" | "carries_forward") => (
+  const tick = (label: string, key: "pf_wages" | "esi_wages" | "taxable") => (
     <label className="flex items-start gap-2 text-xs text-ps-body">
       <input type="checkbox" checked={d[key]} onChange={(e) => set({ [key]: e.target.checked })} className="mt-0.5" /> {label}
     </label>
   );
+  /** The client's own rule, and nobody has said it yet (POST-A-998). */
+  const unsaid = (d.side === "earning" ? d.follows_attendance : d.carries_forward) === null;
   return (
     <fieldset disabled={busy} className="rounded-xl border border-ps-border p-3 space-y-3">
       <legend className="px-1 text-2xs font-semibold text-ps-ink">{isNew ? "Add a pay head" : `Change ${start.name}`}</legend>
@@ -189,18 +192,20 @@ function HeadForm({ list, start, isNew, busy, onSave, onCancel }: {
           {tick("It is wages for provident fund", "pf_wages")}
           {tick("It is wages for ESI", "esi_wages")}
           {(chosen.key === "special_expenses" || !d.taxable) && tick("It is salary for income tax. Clear this only where it is no more than what the person spent on the job", "taxable")}
-          {tick("Cut it by unpaid days, like the rest of the pay", "follows_attendance")}
+          <AskYesNo label="Is it cut by unpaid days?" value={d.follows_attendance} onFile={!isNew} yes="Yes, like the rest of the pay" no="No, it is paid whole"
+            onChange={(v) => set({ follows_attendance: v })} />
         </div>
       )}
       {chosen && d.side === "deduction" && (
         <div className="space-y-1.5">
-          {tick("Add what a month cannot take to the next month", "carries_forward")}
+          <AskYesNo label="What a month cannot take" value={d.carries_forward} onFile={!isNew} yes="Is added to the next month" no="Is not carried on"
+            onChange={(v) => set({ carries_forward: v })} />
           <p className="text-2xs text-ps-label">{list.carry_note} {list.deduction_note}</p>
         </div>
       )}
       {d.side === "deduction" && <p className="text-2xs text-ps-label">{list.not_a_head}</p>}
       <div className="flex items-center gap-3">
-        <Button size="sm" flight={flight} disabled={busy || !d.name.trim() || !d.nature} onClick={() => onSave(d)}>{busy ? "Saving…" : "Save"}</Button>
+        <Button size="sm" flight={flight} disabled={busy || !d.name.trim() || !d.nature || unsaid} onClick={() => onSave(d)}>{busy ? "Saving…" : "Save"}</Button>
         <button type="button" onClick={onCancel} className="text-2xs text-ps-body hover:underline">Cancel</button>
       </div>
     </fieldset>

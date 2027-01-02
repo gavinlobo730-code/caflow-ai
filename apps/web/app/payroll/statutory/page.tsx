@@ -147,7 +147,7 @@ export default function StatutoryPage() {
       (r.esi_employee_paise / 100).toFixed(2),
       (r.esi_employer_paise / 100).toFixed(2),
       r.gratuity_wages_paise === undefined ? "" : (r.gratuity_wages_paise / 100).toFixed(2),
-      (r.gratuity_payable_paise / 100).toFixed(2),
+      r.gratuity_payable_paise === null ? "" : (r.gratuity_payable_paise / 100).toFixed(2),
       r.gratuity_years,
     ]);
     // The `#` preamble is not CSV — it is a note to the CA reading the file —
@@ -367,7 +367,7 @@ export default function StatutoryPage() {
                                 {formatPaise(r.pf_voluntary_paise)} voluntary
                               </span>
                             )}
-                            {r.pf_applicable && !r.eps_eligible && (
+                            {r.pf_applicable && r.eps_eligible === false && (
                               <span className="text-3xs px-1.5 py-0.5 rounded bg-ps-muted text-ps-label"
                                     title="Not a member of the Employees' Pension Scheme — the whole employer share goes to EPF">
                                 No EPS
@@ -390,7 +390,9 @@ export default function StatutoryPage() {
                           {r.esi_employer_paise > 0 ? formatPaise(r.esi_employer_paise) : <span className="text-ps-hint">—</span>}
                         </td>
                         <td className="py-3 px-3 text-right font-mono text-xs text-ps-body">
-                          {r.gratuity_payable_paise > 0
+                          {r.gratuity_payable_paise === null
+                            ? <span className="text-ps-label" title="Whether the gratuity law reaches this employer is not recorded, and the figure turns on it.">not recorded</span>
+                            : r.gratuity_payable_paise > 0
                             ? <>
                                 {formatPaise(r.gratuity_payable_paise)}
                                 {r.gratuity_wages_paise !== undefined && r.gratuity_wages_paise !== r.basic_paise + r.da_paise && (

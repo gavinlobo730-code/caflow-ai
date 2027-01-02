@@ -37,6 +37,7 @@ import type {
 import { paiseFromRupeeInput, bpsFromPercentInput, parseQuantity, AMOUNT_MAY_LOOK_LIKE, unreadableBoxesSentence } from "@/lib/money/rupeeInput";
 import { financialYearOfMonth } from "@/lib/dates/periods";
 import { AskYesNo } from "@/components/ui/ask-yes-no";
+import { NO_BOXES, revisionQuestion, revisionStart, type RevisionBoxes } from "@/lib/payroll/revisionStart";
 import { Callout, GapList } from "@/components/ui/callout";
 import { YearPicker } from "@/components/ui/year-picker";
 import { formatPaise } from "@/lib/money/format";
@@ -90,6 +91,10 @@ export type DrawerEmployee = {
   bank_ifsc?: string | null;
   hra_percent?: number | null;
   da_percent?: number | null;
+  lta_paise?: number | null;
+  medical_paise?: number | null;
+  special_allowance_paise?: number | null;
+  other_allowances_paise?: number | null;
   cost_centre_id?: string | null;
   // Fixed-term employment (POST-A-526, migration 770): returned by the API with the rest of the row and read here only to decide whether
   // the settlement asks if the term has expired.
@@ -800,30 +805,32 @@ function RevisionsSection({ employee, clientId, onSaved, onDirtyChange }: {
   const [rows, setRows] = useState<SalaryRevisionRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [effectiveFrom, setEffectiveFrom] = useState("");
-  const [basic, setBasic] = useState("");
-  const [hraPercent, setHraPercent] = useState("40");
-  const [daPercent, setDaPercent] = useState("0");
-  const [lta, setLta] = useState("");
-  const [medical, setMedical] = useState("");
-  const [special, setSpecial] = useState("");
-  const [other, setOther] = useState("");
+  const [pay, setPay] = useState<RevisionBoxes>(NO_BOXES);
+  const { basic, hraPercent, daPercent, lta, medical, special, other } = pay;
+  const box = (key: keyof RevisionBoxes) => (value: string) => setPay((was) => ({ ...was, [key]: value }));
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [unread, setUnread] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   // The date a new salary applies from: text that is not a date reads as blank (frontend_ux-19).
   const dates = useDateProblems();
-  const { dirty, markSaved } = useDirtyFields({
-    effectiveFrom, basic, hraPercent, daPercent, lta, medical, special, other, reason,
-  });
+  const { dirty, markSaved } = useDirtyFields({ effectiveFrom, pay, reason });
   useReportDirty(onDirtyChange, dirty);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api.payroll.listSalaryRevisions(employee.id, clientId);
-      setRows(res?.data?.revisions ?? []);
-    } catch { setRows([]); } finally { setLoading(false); }
-  }, [employee.id, clientId]);
+      const revisions = res?.data?.revisions;
+      if (!revisions) throw new Error("unread");
+      setRows(revisions);
+      setUnread(false);
+      // The server sends the newest first. A box already typed in is left alone.
+      const start = revisionStart(revisions[0] ?? employee);
+      setPay((was) => ({ ...start, ...Object.fromEntries(Object.entries(was).filter(([, typed]) => typed !== "")) }));
+      markSaved();
+    } catch { setRows([]); setUnread(true); } finally { setLoading(false); }
+  }, [employee, clientId, markSaved]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -835,7 +842,8 @@ function RevisionsSection({ employee, clientId, onSaved, onDirtyChange }: {
       ["Basic", basic], ["HRA %", hraPercent, "percent"], ["DA %", daPercent, "percent"], ["LTA", lta], ["Medical", medical],
       ["Special allowance", special], ["Other allowances", other],
     ]);
-    if (unreadable) { setErr(unreadable); return; }
+    const unsaid = unreadable ?? revisionQuestion(pay);
+    if (unsaid) { setErr(unsaid); return; }
     setBusy(true); setErr(null);
     try {
       const res = await api.payroll.addSalaryRevision(employee.id, {
@@ -855,7 +863,7 @@ function RevisionsSection({ employee, clientId, onSaved, onDirtyChange }: {
       if ((res as { success?: boolean })?.success === false) {
         throw new Error((res as { error?: string })?.error ?? "That did not save.");
       }
-      setEffectiveFrom(""); setBasic(""); setReason("");
+      setEffectiveFrom(""); setPay(NO_BOXES); setReason("");
       markSaved();
       await load();
       onSaved();
@@ -871,26 +879,27 @@ function RevisionsSection({ employee, clientId, onSaved, onDirtyChange }: {
         <p className="text-3xs text-ps-hint mt-1">
           The WHOLE component set as at the date, not a change to it. Months already
           finalised keep the figures they were paid on; a backdated revision creates a
-          difference, and settling it is a separate decision — see §89 relief.
+          difference, and settling it is a separate decision — see §89 relief. The boxes
+          start at the pay on file now, so type over only what changes.
         </p>
         <div className="grid grid-cols-2 gap-3 mt-3 max-sm:grid-cols-1">
           <label className={LABEL}>Effective from
             <DateInput id="drawer-revision-effective-from" value={effectiveFrom} onChange={setEffectiveFrom} onStateChange={dates.watch("effectiveFrom", "Effective from")}
               size="sm" className="mt-1" />
           </label>
-          <Money label="Basic" value={basic} onChange={setBasic} />
+          <Money label="Basic" value={basic} onChange={box("basic")} />
           <label className={LABEL}>HRA %
-            <Input value={hraPercent} onChange={(e) => setHraPercent(e.target.value)}
+            <Input value={hraPercent} onChange={(e) => box("hraPercent")(e.target.value)}
               type="text" inputMode="decimal" size="sm" className="mt-1" />
           </label>
           <label className={LABEL}>DA %
-            <Input value={daPercent} onChange={(e) => setDaPercent(e.target.value)}
+            <Input value={daPercent} onChange={(e) => box("daPercent")(e.target.value)}
               type="text" inputMode="decimal" size="sm" className="mt-1" />
           </label>
-          <Money label="LTA" value={lta} onChange={setLta} />
-          <Money label="Medical" value={medical} onChange={setMedical} />
-          <Money label="Special allowance" value={special} onChange={setSpecial} />
-          <Money label="Other allowances" value={other} onChange={setOther} />
+          <Money label="LTA" value={lta} onChange={box("lta")} />
+          <Money label="Medical" value={medical} onChange={box("medical")} />
+          <Money label="Special allowance" value={special} onChange={box("special")} />
+          <Money label="Other allowances" value={other} onChange={box("other")} />
           <label className={`${LABEL} col-span-2 max-sm:col-span-1`}>Reason
             <Input value={reason} onChange={(e) => setReason(e.target.value)}
               placeholder="Annual increment, promotion, correction…"
@@ -907,6 +916,7 @@ function RevisionsSection({ employee, clientId, onSaved, onDirtyChange }: {
       </div>
 
       {loading ? <LoadingRegion label="Loading the salary revisions"><SkeletonText lines={3} /></LoadingRegion>
+        : unread ? <Callout tone="problem">The salary revisions could not be read, so whether there are any is not known and the boxes above do not start from them.</Callout>
         : rows.length === 0
           ? <EmptyState className="py-4" title="No revisions recorded" description="The employee master's own figures apply. Record a revision with the form above when the pay changes from a date." />
           : (
@@ -948,7 +958,9 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
   const [loading, setLoading] = useState(true);
   const [principal, setPrincipal] = useState("");
   const [instalment, setInstalment] = useState("");
-  const [ratePercent, setRatePercent] = useState("0");
+  // Blank, never nought: an interest-free loan is a taxed benefit (Rule 3(7)(i)), so it is the CA who says it is one (POST-A-998).
+  const [ratePercent, setRatePercent] = useState("");
+  const [unread, setUnread] = useState(false);
   const [purpose, setPurpose] = useState("");
   const [startedOn, setStartedOn] = useState("");
   const [busy, setBusy] = useState(false);
@@ -963,8 +975,11 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
     setLoading(true);
     try {
       const res = await api.payroll.listEmployeeLoans(employee.id, clientId);
-      setRows(res?.data?.loans ?? []);
-    } catch { setRows([]); } finally { setLoading(false); }
+      const loans = res?.data?.loans;
+      if (!loans) throw new Error("unread");
+      setRows(loans);
+      setUnread(false);
+    } catch { setRows([]); setUnread(true); } finally { setLoading(false); }
   }, [employee.id, clientId]);
 
   useEffect(() => { load(); }, [load]);
@@ -974,7 +989,8 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
     const unreadable = unreadableBoxesSentence([
       ["Principal", principal], ["Monthly instalment", instalment], ["Interest rate", ratePercent, "percent"],
     ]);
-    if (unreadable) { setErr(unreadable); return; }
+    const unsaid = unreadable ?? (ratePercent.trim() ? null : "Give the interest rate, 0 where the loan is interest-free.");
+    if (unsaid) { setErr(unsaid); return; }
     setBusy(true); setErr(null); setNotes([]);
     try {
       const res = await api.payroll.addEmployeeLoan(employee.id, {
@@ -987,7 +1003,7 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
       });
       if (!res?.success) throw new Error(res?.error ?? "That did not save.");
       setNotes(res.data?.notes ?? []);
-      setPrincipal(""); setInstalment(""); setPurpose("");
+      setPrincipal(""); setInstalment(""); setRatePercent(""); setPurpose("");
       markSaved();
       await load();
     } catch (e) {
@@ -1038,6 +1054,7 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
       </div>
 
       {loading ? <LoadingRegion label="Loading the loans and advances"><SkeletonText lines={3} /></LoadingRegion>
+        : unread ? <Callout tone="problem">The loans and advances could not be read, so whether there are any is not known.</Callout>
         : rows.length === 0
           ? <EmptyState className="py-4" title="No loans or advances recorded" description="Record a loan or salary advance with the form above; its recovery is then deducted from the payslips." />
           : (
@@ -1394,7 +1411,7 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
 
 // ─── §89(1) relief on arrears ────────────────────────────────────────────────
 
-/** One earlier year. `regime` is that year's own: "" is not stated, and the server then uses the receipt year's and says so. */
+/** One earlier year. `regime` is that year's own: "" is not stated, and the server then asks for it (POST-A-998). */
 type ArrearYear = { fy: string; amount: string; income: string; regime: "" | "new" | "old" };
 const NEW_ARREAR_YEAR: ArrearYear = { fy: "", amount: "", income: "", regime: "" };
 
@@ -1403,7 +1420,7 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
 }) {
   const [receiptFy, setReceiptFy] = useState(() => financialYearOfMonth(null));
   const [totalIncome, setTotalIncome] = useState("");
-  const [useNewRegime, setUseNewRegime] = useState(true);
+  const [useNewRegime, setUseNewRegime] = useState<boolean | null>(null);
   const [form10e, setForm10e] = useState("");
   const [slices, setSlices] = useState<ArrearYear[]>([NEW_ARREAR_YEAR]);
   const [result, setResult] = useState<ArrearsReliefResult | null>(null);
@@ -1425,12 +1442,16 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
       ]),
     ]);
     if (unreadable) { setResult(null); setErr(unreadable); return; }
+    // A year with a box filled and its name or its arrears left out used to be dropped without a word, and the relief worked on the others.
+    const half = slices.findIndex((s) => (s.fy.trim() || s.amount.trim() || s.income.trim()) && !(s.fy.trim() && s.amount.trim()));
+    if (half >= 0) { setResult(null); setErr(`Year ${half + 1}: give the financial year and the arrears that belong to it, or clear its boxes.`); return; }
     setBusy(true); setErr(null);
     try {
       const res = await api.payroll.arrearsRelief(employee.id, {
         client_id: clientId,
         receipt_fy: receiptFy,
-        total_income_receipt_year_paise: paiseFromRupeeInput(totalIncome) ?? 0,
+        // A blank is "not said", which the server asks for. The reader turns it into nought.
+        total_income_receipt_year_paise: totalIncome.trim() ? paiseFromRupeeInput(totalIncome) : null,
         use_new_regime: useNewRegime,
         // Absent, not empty string: an employer gives the relief on the form
         // (§192(2A) with Rule 21AA), and the server says so rather than
@@ -1441,7 +1462,7 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
           .map((s) => ({
             fy: s.fy.trim(),
             amount_paise: paiseFromRupeeInput(s.amount) ?? 0,
-            total_income_that_year_paise: paiseFromRupeeInput(s.income),
+            total_income_that_year_paise: s.income.trim() ? paiseFromRupeeInput(s.income) : null,
             use_new_regime: s.regime === "" ? null : s.regime === "new",
           })),
       });
@@ -1477,11 +1498,7 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
             files it.
           </span>
         </label>
-        <label className="text-2xs text-ps-label flex items-center gap-1.5 mt-5">
-          <input type="checkbox" checked={useNewRegime}
-            onChange={(e) => setUseNewRegime(e.target.checked)} />
-          New regime (§115BAC) in the year of receipt
-        </label>
+        <AskYesNo label="Regime in the year of receipt (§115BAC)" value={useNewRegime} onChange={setUseNewRegime} yes="New regime" no="Old regime" />
       </div>
 
       <div className="rounded-xl border border-ps-border p-3">

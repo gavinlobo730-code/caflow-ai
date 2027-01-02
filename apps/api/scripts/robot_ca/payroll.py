@@ -138,7 +138,8 @@ class Payroll:
                 have[e.code] = id_of(self.api.post("/api/payroll/employees", {
                     "client_id": self.client, "name": e.name, "employee_code": e.code, "designation": e.designation,
                     "pan": e.pan, "uan": e.uan, "joining_date": co.START.isoformat(), "basic_paise": e.basic_paise,
-                    "hra_percent": e.hra_percent, "special_allowance_paise": e.special_paise,
+                    "hra_percent": e.hra_percent, "da_percent": 0, "special_allowance_paise": e.special_paise,
+                    "pf_applicable": True, "eps_eligible": True, "gratuity_act_covered": True,
                     "bank_account_no": f"0000{e.uan[-8:]}", "bank_ifsc": co.DEMO_IFSC, "bank_name": co.DEMO_BANK_NAME,
                     "pt_applicable": True, "pt_state": co.PT_STATE, "esi_applicable": e.esi,
                     **({"lwf_left_out_as": "manager"} if e.manager else {}),

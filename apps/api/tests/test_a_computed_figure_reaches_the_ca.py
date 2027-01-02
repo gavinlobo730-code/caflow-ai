@@ -48,6 +48,7 @@ import pytest
 # IT §2b — the capital-gains working, and the docstring's own worked example.
 # ---------------------------------------------------------------------------
 from domain.income_tax.itr_engine import ITRComputeRequest, itr_engine   # noqa: E402
+from tests.staff_file import SAID_OF_SOMEBODY_NEW
 
 USER = {"id": "u1", "firm_id": "F1", "role": "Partner", "auth_user_id": "a1"}
 
@@ -229,18 +230,19 @@ def test_false_survives_the_update_dump(field):
 
 @pytest.mark.parametrize("field", ["eps_eligible", "gratuity_act_covered"])
 def test_a_file_that_says_no_records_the_exception(field):
-    rows = [{"name": "A", "basic": "50000", field: "no"}]
+    rows = [{**SAID_OF_SOMEBODY_NEW, "name": "A", "basic": "50000", field: "no"}]
     out = employee_import.validate(rows, existing_by_code={})
     assert out.ok, out.problems
     assert out.to_create[0][field] is False
 
 
-@pytest.mark.parametrize("field", ["eps_eligible", "gratuity_act_covered"])
-def test_a_file_that_omits_the_column_means_what_it_always_meant(field):
-    out = employee_import.validate([{"name": "A", "basic": "50000"}],
-                                   existing_by_code={})
-    assert out.ok, out.problems
-    assert out.to_create[0][field] is True
+def test_a_file_that_omits_the_columns_says_nothing_and_is_read_as_saying_nothing():
+    """Both were stored as yes (POST-A-998). The pension scheme is asked of a member of the provident fund; gratuity is stored as not recorded."""
+    said = {k: v for k, v in SAID_OF_SOMEBODY_NEW.items() if k != "eps_eligible"}
+    out = employee_import.validate([{**said, "name": "A", "basic": "50000"}], existing_by_code={})
+    assert len(out.problems) == 1 and "eps_eligible" in out.problems[0], out.problems
+    out = employee_import.validate([{**SAID_OF_SOMEBODY_NEW, "name": "A", "basic": "50000"}], existing_by_code={})
+    assert out.ok and out.to_create[0]["gratuity_act_covered"] is None
 
 
 def test_the_engine_reads_what_the_form_can_now_write():

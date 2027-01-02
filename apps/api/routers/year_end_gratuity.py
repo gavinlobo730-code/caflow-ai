@@ -55,9 +55,12 @@ def earned_by_the_staff(db, current_user: dict, client_id: str, financial_year: 
             out.gaps.append(f"{name}: no joining date is recorded, so their service cannot be counted and nothing is included for them.")
             continue
         facts = dict(**contributions._gratuity_wages(emp, year_end, client_pf), joining=date.fromisoformat(str(joined)[:10]), leaving=year_end,
-                     covered_by_the_act=bool(emp.get("gratuity_act_covered", True)), **leaver_settlement._fixed_term_for_gratuity(emp, year_end))
+                     reached=emp.get("gratuity_act_covered", True), **leaver_settlement._fixed_term_for_gratuity(emp, year_end))
         # Death or disablement waives the five years, so it is the formula on the service rendered, whatever its length: AS 15 paragraph 70.
-        earned, now = gratuity.compute(**facts, on_death_or_disablement=True), gratuity.compute(**facts)
+        earned, now = gratuity.for_an_employer(**facts, on_death_or_disablement=True), gratuity.for_an_employer(**facts)
+        if earned.payable_is_asked:
+            out.gaps.append(f"{name}: {' '.join(earned.questions)} Nothing is included for them until it is.")
+            continue
         if earned.wages_paise <= 0:
             out.gaps.append(f"{name}: no pay is recorded for March, so nothing is included for them.")
         out.people.append(G.Person(str(emp["id"]), name, earned.completed_years, earned.wages_paise, earned.payable_paise, now.payable_paise))

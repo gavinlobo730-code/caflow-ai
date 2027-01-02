@@ -195,11 +195,11 @@ def statutory_position(*, client_id: str, month: MonthLabel, current_user: dict)
                 month=month, fy=fy or current_fy(as_at), gaps=gaps, reduced=client_pf.reduced)
 
         joining = emp.get("joining_date")
-        grat = gratuity_domain.compute(
+        grat = gratuity_domain.for_an_employer(
             **contributions._gratuity_wages(emp, as_at, client_pf),
             joining=date.fromisoformat(str(joining)) if joining else None,
             leaving=as_at,
-            covered_by_the_act=bool(emp.get("gratuity_act_covered", True)),
+            reached=emp.get("gratuity_act_covered", True),
             **leaver_settlement._fixed_term_for_gratuity(emp, as_at),
         )
         for r in grat.reasons:
@@ -208,6 +208,8 @@ def statutory_position(*, client_id: str, month: MonthLabel, current_user: dict)
             # joining date is, because it is the one that looks identical.
             if not joining:
                 gaps.append(f"{emp.get('name') or emp['id']}: {r}")
+
+        gaps.extend(f"{emp.get('name') or emp['id']}: {q}" for q in grat.questions if grat.payable_is_asked)
 
         rows.append({
             "employee_id": emp["id"],
@@ -238,11 +240,12 @@ def statutory_position(*, client_id: str, month: MonthLabel, current_user: dict)
             "pf_employer_epf_paise": pf["employer_epf"],
             "edli_paise": pf["edli"],
             "pf_admin_paise": pf["admin"],
-            "eps_eligible": bool(emp.get("eps_eligible", True)),
+            "eps_eligible": emp.get("eps_eligible", True),
             "esi_employee_paise": esi["employee"],
             "esi_employer_paise": esi["employer"],
             "joining_date": joining,
-            "gratuity_payable_paise": grat.payable_paise,
+            # None: what is payable turns on whether the gratuity law reaches the employer, which is not recorded and is asked in the gaps (POST-A-998).
+            "gratuity_payable_paise": None if grat.payable_is_asked else grat.payable_paise,
             "gratuity_eligible": grat.eligible,
             # The monthly wage the figure is on (section 2(88)'s from 21-11-2025), which is not this month's basic and DA (POST-C-132).
             "gratuity_wages_paise": grat.wages_paise,

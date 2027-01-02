@@ -70,8 +70,8 @@ test("a disposal says what depreciation it charged up to the sale, or took back"
 });
 
 test("the employee form can record both statutory exceptions", () => {
-  // PAY-12 residual. Both columns are NOT NULL DEFAULT true (migrations 295,
-  // 298) and both are read by the engine; neither was on a form, so the
+  // PAY-12 residual. Both columns (migrations 295 and 298; not recorded where
+  // NULL since 1023) are read by the engine; neither was on a form, so the
   // exception could not be recorded anywhere in the product. eps_eligible
   // decides whether 8.33% is diverted to EPS on the ECR, a statutory return;
   // gratuity_act_covered decides which limb of §10(10) exempts a leaver's
@@ -100,7 +100,7 @@ test("the employee form records a person with a disability, whom ESI covers up t
   assert.match(modal, /person_with_disability: form\.person_with_disability,/, "it is sent");
   assert.match(modal, /setForm\(f => \(\{ \.\.\.f, person_with_disability:/, "it has a control");
   assert.match(modal, /employee\?\.person_with_disability === true \|\| !!employee\?\.esi_disability_relief_from/,
-    "a date of relief recorded before the tick existed opens ticked, so saving the form does not drop the date");
+    "a date of relief recorded before the question existed opens as yes, so saving the form does not drop the date");
   assert.match(modal, /form\.esi_applicable && form\.person_with_disability \? \(form\.esi_disability_relief_from \|\| null\) : null/,
     "the date goes when the person is no longer recorded as one");
   assert.match(code("lib/imports/mappers.ts"), /key: "person_with_disability"/);

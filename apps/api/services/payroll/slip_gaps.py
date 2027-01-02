@@ -2,7 +2,7 @@
 
 from typing import Mapping, Optional
 from datetime import date
-from domain.payroll import employer_nps, pay_formula, pay_heads
+from domain.payroll import employer_nps, pay_formula, pay_heads, pf_terms
 from domain.tds.provisions import provision
 from domain.payroll import lwf as lwf_domain
 from domain.payroll.professional_tax import classify_for_employee as classify_pt_for_employee
@@ -76,6 +76,9 @@ def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None, on: Optional[da
     once an employee (`lwf.gaps`).
     """
     gaps: list[str] = []
+    who = emp.get("name") or emp.get("id") or "employee"
+    if unsaid := pf_terms.membership_not_said(emp.get("pf_applicable"), emp.get("eps_eligible", True), f"{who} is"):
+        gaps.append(f"{unsaid} Until then the whole of the employer's share is shown as provident fund.")
     if emp.get("pt_applicable"):
         state = (emp.get("pt_state") or "").strip().upper()
         # The EMPLOYEE-level question, not the state-level one (PAY-05). A

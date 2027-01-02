@@ -789,6 +789,15 @@ export async function openEmployeeForm(env) {
   await page.getByRole("heading", { name: "Add Employee" }).waitFor();
   await page.getByLabel("Name", { exact: true }).fill("Asha Rao");
   await page.getByLabel("Basic Salary (Rs/month)").fill("40000");
+  await sayWhatTheEmployeeFormAsks(page);
+}
+
+/** The answers a new employee's form starts without (POST-A-998), each given as no or nothing, so a scenario about something else only changes what it is about. */
+export async function sayWhatTheEmployeeFormAsks(page) {
+  await page.getByLabel("HRA %").fill("0");
+  await page.getByLabel("DA %").fill("0");
+  await page.getByLabel(/^Provident fund \(PF\)/).selectOption("no");
+  await page.getByLabel(/^ESI \*/).selectOption("no");
 }
 
 /** An employee's drawer (Profile, Full & final, Salary revisions, Loans & advances) on the client's payroll screen, open at one tab, for a person who may finalise. */
@@ -797,7 +806,7 @@ export function openEmployeeDrawer(tab, { status = "active", more = {} } = {}) {
     const { page, stub } = env;
     stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { payroll: ["read", "write", "approve", "finalize"] } }) });
     stub.route({ method: "GET", re: /api\/payroll\/employees\?/, reply: () => ok([{
-      id: "emp-1", name: "Asha Rao", designation: "Accountant", basic_paise: 40_000_00, hra_percent: 40, pf_applicable: true, esi_applicable: false,
+      id: "emp-1", name: "Asha Rao", designation: "Accountant", basic_paise: 40_000_00, hra_percent: 40, da_percent: 0, pf_applicable: true, esi_applicable: false,
       pt_applicable: true, status, ...more }]) });   // no joining date recorded: a short date in a box that already holds one is read in THAT date's year (DateInput's anchor), so a stored one would change what 15/1 means
     stub.route({ method: "GET", re: /employees\/emp-1\/salary-revisions\?/, reply: () => ok({ revisions: [] }) });
     stub.route({ method: "GET", re: /employees\/emp-1\/loans\?/, reply: () => ok({ loans: [] }) });
@@ -3239,12 +3248,12 @@ const EDITORS = [
     // The box for a fixed-term contract's end (POST-A-526) is shown only for an employee ticked as fixed-term, so the row ticks it: a row of its
     // own would add a run to every night's drive, which has no room for one (scripts/the-nightly-drive-fits-its-allowance-...).
     // The box for the ESI disability relief (POST-A-746) is shown only for an insured employee recorded as a person with a disability
-    // (POST-B-145), so the row ticks both, for the same reason.
+    // (POST-B-145), so the row says both, for the same reason.
     open: onAShortScreen(async (env) => {
       await openEmployeeForm(env);
       await env.page.locator("#fixed-term").check();
-      await env.page.locator("#esi").check();
-      await env.page.locator("#person-with-disability").check();
+      await env.page.getByLabel(/^ESI \*/).selectOption("yes");
+      await env.page.getByLabel(/^A person with a disability/).selectOption("yes");
     }),
     fields: [
       { box: (p) => p.locator("#employee-joining-date"), label: "Joining date", key: "joining_date", full: "15/07/2025", iso: "2025-07-15" },
@@ -3260,7 +3269,8 @@ const EDITORS = [
     open: onAShortScreen(async (env) => {
       await openEmployeeForm(env);
       const { page } = env;
-      await page.getByLabel(/PF Applicable/).check();
+      await page.getByLabel(/^Provident fund \(PF\)/).selectOption("yes");
+      await page.getByLabel(/^Member of the Employees' Pension Scheme/).selectOption("yes");
       await page.locator("#pf-actual").check();
     }),
     fields: [{ box: (p) => p.locator("#pf-actual-from"), label: "PF on actual wages takes effect from", key: "pf_on_actual_wages_from", full: "15/07/2025", iso: "2025-07-15" }],
@@ -3318,6 +3328,7 @@ const EDITORS = [
       await openEmployeeDrawer("Loans & advances")(env);
       await env.page.getByLabel("Principal", { exact: true }).fill("50000");
       await env.page.getByLabel("Monthly instalment", { exact: true }).fill("5000");
+      await env.page.getByLabel(/^Interest rate %/).fill("0");   // asked since POST-A-998: an interest-free loan is a taxed benefit
     },
     fields: [{ box: (p) => p.locator("#drawer-loan-started-on"), label: "Started on", key: "started_on", full: "15/07/2026", iso: "2026-07-15" }],
     save: (p) => p.getByRole("button", { name: "Record loan", exact: true }), write: /employees\/emp-1\/loans$/,

@@ -88,9 +88,9 @@ def _still_owed_on_loans(db, firm_id: str, client_id: str, employee_id: str) -> 
 
 def _gratuity(facts: dict, on_death_or_disablement: Optional[bool]) -> gratuity_domain.GratuityResult:
     """Section 53(1) waives the years of service on death or disablement, so which it was is asked where the years are short (POST-A-998)."""
-    worked = gratuity_domain.compute(**facts, on_death_or_disablement=bool(on_death_or_disablement))
+    worked = gratuity_domain.for_an_employer(**facts, on_death_or_disablement=bool(on_death_or_disablement))
     if on_death_or_disablement is None and not worked.eligible:
-        waived = gratuity_domain.compute(**facts, on_death_or_disablement=True)
+        waived = gratuity_domain.for_an_employer(**facts, on_death_or_disablement=True)
         if waived.eligible:
             worked.questions.append(f"Did the employment end by death or disablement? After {worked.completed_years} completed year(s) of service gratuity is payable "
                                     f"only if it did, and it is then {rupee_text(waived.payable_paise)}.")
@@ -112,7 +112,7 @@ def _compose_settlement(emp: dict, body: "SettlementIn", client_pf: ClientPf = c
         **contributions._gratuity_wages(emp, leaving, client_pf),
         joining=date.fromisoformat(str(joining)) if joining else None,
         leaving=leaving,
-        covered_by_the_act=bool(emp.get("gratuity_act_covered", True)),
+        reached=emp.get("gratuity_act_covered", True),
         **_fixed_term_for_gratuity(emp, leaving, body.fixed_term_contract_expired),
         one_year_before_expiry=body.fixed_term_one_year_though_left_early,
         amount_actually_paid_paise=body.gratuity_amount_actually_paid_paise,

@@ -37,7 +37,6 @@ from fractions import Fraction
 from typing import Optional
 
 from core.ist_clock import preceding_fy
-from domain.income_tax import earlier_year_rates
 from domain.income_tax.statutory_rates import surcharge_printed_otherwise
 from domain.payroll import arrears
 from domain.tds import vocabulary
@@ -104,8 +103,8 @@ def look_back(kind: str, *, service_years: Optional[int], unexpired_years: Optio
     return 0, f"There is no formula for this payment: {board} leaves the relief to the Board, on the circumstances of the case."
 
 
-def compute(*, kind: str, amount_in_income_paise: int, receipt_fy: str, total_income_receipt_year_paise: int, use_new_regime: bool, earlier: list[EarlierYear],
-            service_years: Optional[int] = None, unexpired_years: Optional[int] = None, voluntary_retirement_exemption_claimed: bool = False,
+def compute(*, kind: str, amount_in_income_paise: int, receipt_fy: str, total_income_receipt_year_paise: Optional[int], use_new_regime: Optional[bool], earlier: list[EarlierYear],
+            service_years: Optional[int] = None, unexpired_years: Optional[int] = None, voluntary_retirement_exemption_claimed: Optional[bool] = False,
             form_acknowledgement: Optional[str] = None) -> AveragedRelief:
     """The relief on one payment. `total_income_receipt_year_paise` includes the payment."""
     out = AveragedRelief()
@@ -115,24 +114,34 @@ def compute(*, kind: str, amount_in_income_paise: int, receipt_fy: str, total_in
             ("Section 157(2) of the Income-tax Act 2025" if act_2025 else "The proviso to section 89") + " allows no relief on money received on voluntary "
             "retirement where the exemption for it was claimed, in this year or in any other.")
         return out
+    if kind == COMPENSATION and voluntary_retirement_exemption_claimed is None:
+        out.blocked_reason = ("Say whether this is money received on voluntary retirement for which the exemption was claimed, in this year or in any other: no relief is allowed "
+                              "on it where it was.")
+        return out
     count, why_not = look_back(kind, service_years=service_years, unexpired_years=unexpired_years, act_2025=act_2025)
     if not count:
         out.blocked_reason = why_not
         return out
     out.years = _years_before(receipt_fy, count)
+    receipt_regime, unsaid = arrears.regime_of(receipt_fy, use_new_regime)
+    if total_income_receipt_year_paise is None:
+        unsaid = f"Enter the total income of {receipt_fy}, the year of receipt, with the payment in it."
+    if receipt_regime is None or total_income_receipt_year_paise is None:
+        out.blocked_reason = unsaid or ""
+        return out
     if amount_in_income_paise <= 0 or total_income_receipt_year_paise < amount_in_income_paise:
         out.blocked_reason = "The total income of the year of receipt has the payment in it, so it cannot be less than the payment."
         return out
     if not arrears.rates_exist_for(receipt_fy):
         out.blocked_reason = f"The product holds no tax rates for {receipt_fy}, the year of receipt. They have to be added from that year's Finance Act first."
         return out
-    refused = arrears.year_refusal(receipt_fy, use_new_regime)
+    refused = arrears.year_refusal(receipt_fy, receipt_regime)
     if refused:
         out.blocked_reason = refused
         return out
 
-    r1 = Fraction(arrears.tax_of_a_year(total_income_receipt_year_paise, receipt_fy, use_new_regime), total_income_receipt_year_paise)
-    rates = _earlier_rates(out, {e.fy: e for e in earlier}, amount_in_income_paise, count, receipt_fy, use_new_regime)
+    r1 = Fraction(arrears.tax_of_a_year(total_income_receipt_year_paise, receipt_fy, receipt_regime), total_income_receipt_year_paise)
+    rates = _earlier_rates(out, {e.fy: e for e in earlier}, amount_in_income_paise, count)
     if out.gaps:
         out.blocked_reason = "The relief cannot be worked out until what is listed below is entered."
         return out
@@ -146,7 +155,7 @@ def compute(*, kind: str, amount_in_income_paise: int, receipt_fy: str, total_in
     return out
 
 
-def _earlier_rates(out: AveragedRelief, given: dict[str, EarlierYear], amount_paise: int, count: int, receipt_fy: str, use_new_regime: bool) -> list[Fraction]:
+def _earlier_rates(out: AveragedRelief, given: dict[str, EarlierYear], amount_paise: int, count: int) -> list[Fraction]:
     """Each earlier year's average rate with its part of the payment added; what is missing goes on `out.gaps`."""
     rates = []
     part = amount_paise // count
@@ -158,13 +167,10 @@ def _earlier_rates(out: AveragedRelief, given: dict[str, EarlierYear], amount_pa
         if year is None or year.total_income_paise is None:
             out.gaps.append(f"{fy}: the employee's total income for that year is not entered. It comes from their own return, not from payroll.")
             continue
-        regime = use_new_regime if year.use_new_regime is None else year.use_new_regime
-        if year.use_new_regime is None:
-            if not earlier_year_rates.had_a_choice_of_regime(fy):
-                regime = False
-            else:
-                out.notes.append(f"{fy}: the regime of that year was not stated, so its tax is worked under the {'new' if regime else 'old'} regime, the one given "
-                                 f"for {receipt_fy}. State it if that year's return was on the other: the relief changes with it.")
+        regime, unsaid = arrears.regime_of(fy, year.use_new_regime)
+        if regime is None:
+            out.gaps.append(unsaid or "")
+            continue
         income = max(0, year.total_income_paise) + part
         refused = arrears.year_refusal(fy, regime)
         if refused:

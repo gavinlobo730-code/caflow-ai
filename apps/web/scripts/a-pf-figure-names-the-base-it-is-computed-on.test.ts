@@ -61,11 +61,15 @@ test("no screen labels a PF figure as a percentage of basic", () => {
     "basic whenever the excluded allowances are more than half of pay");
 });
 
-/** The PF deduction or PF choice a screen LABELS in its text (JSX text, not a column key or a CSV header), and whether it names the base. */
+/** The PF deduction or PF choice a screen LABELS in its text (JSX text, or the label of a question put to the person; not a column key or a CSV header), and whether it
+ *  names the base: on its own line, or for a question in the hint on the line after it. */
 function pfLabels(text: string): { line: string; named: boolean }[] {
-  return text.split("\n")
-    .filter((line) => /(^|>)\s*PF (Deduction|Applicable)\b/.test(line))
-    .map((line) => ({ line: line.trim(), named: /12% of PF wages/.test(line) }));
+  const lines = text.split("\n");
+  return lines.flatMap((line, at) => {
+    const asked = /\blabel="Provident fund \(PF\)/.test(line);
+    if (!asked && !/(^|>)\s*PF (Deduction|Applicable)\b/.test(line)) return [];
+    return [{ line: line.trim(), named: /12% of PF wages/.test(asked ? `${line}\n${lines[at + 1] ?? ""}` : line) }];
+  });
 }
 
 test("the screen that had it still says what the base is, and so does every PF deduction or choice a screen labels", () => {
@@ -96,8 +100,13 @@ test("self-test: a label with no base is named, a label with the base and a colu
     "<td>PF Deduction</td>",
     "                PF Deduction (12% of PF wages)",
     '<label htmlFor="pf">PF Applicable (12% of PF wages)</label>',
+    '<AskYesNo label="Provident fund (PF) *"',
+    '  hint="12% of PF wages."',
+    '<AskYesNo label="Provident fund (PF) *" value={x}',
+    '  onChange={f} />',
     '{ key: "pf_applicable", header: "PF Applicable", accessor: (e) => e.pf_applicable }',
   ].join("\n");
   assert.deepEqual(pfLabels(sample).map((l) => [l.line.slice(0, 20), l.named]),
-    [["<td>PF Deduction</td", false], ["PF Deduction (12% of", true], ["<label htmlFor=\"pf\">", true]]);
+    [["<td>PF Deduction</td", false], ["PF Deduction (12% of", true], ["<label htmlFor=\"pf\">", true],
+     ["<AskYesNo label=\"Pro", true], ["<AskYesNo label=\"Pro", false]]);
 });

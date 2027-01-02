@@ -14,7 +14,7 @@ import re
 
 from domain.validators import validate_pan
 from domain.pan import NOT_THE_SHAPE, pan_problem
-from domain.payroll import greater_chennai, lwf
+from domain.payroll import greater_chennai, lwf, pf_terms
 from domain.payroll import identity as identity_domain
 from domain.payroll import pf_wage_election as pf_election_domain
 from domain.payroll import work_state
@@ -128,7 +128,8 @@ class EmployeeIn(NamesACostCentre):
     #: eligible forever. For a member the scheme excludes, that diverts 8.33%
     #: of the employer's contribution to EPS ON THE ECR, which is a statutory
     #: return, and nothing in the product could correct it.
-    eps_eligible: bool = fact(True)
+    #: None: not said, which is only for somebody with no provident fund; a fund member's employer share is split by it (`pension_membership_is_said`).
+    eps_eligible: Optional[bool] = fact(True)
     #: POST-A-521, migration 845: the member, having attained 58, has opted under the Employees' Pension Scheme, 2026 para 12(9) to
     #: defer drawing pension and continue contributions (to 60 at most). Without it the pension share stops after the month of the
     #: 58th birthday (`domain/payroll/pension_age`).
@@ -138,8 +139,8 @@ class EmployeeIn(NamesACostCentre):
     #: (`domain/payroll/esi_disability`). None: not recorded.
     esi_disability_relief_from: OptionalIsoDate = None
     #: POST-B-145, migration 883: the CA has recorded that this employee is a person with disability, so the ESI wage limit asked of
-    #: them is Rs 25,000 a month. False: not recorded, never "is not". A date of relief above records it too.
-    person_with_disability: bool = fact(False)
+    #: them is Rs 25,000 a month. None: not said, and the run asks where the month's wage is between the two limits. A date of relief above records it too.
+    person_with_disability: Optional[bool] = fact(False)
     #: Whether gratuity (section 53 of the Code on Social Security, 2020; until 21-11-2025 the Payment of Gratuity Act, 1972, which
     #: reached an establishment by headcount: §1(3), and §1(3A), which kept it applying once it had) reaches this employee's
     #: establishment. How the Code decides which establishments it reaches has not been read for this. Not derived from headcount:
@@ -150,7 +151,8 @@ class EmployeeIn(NamesACostCentre):
     #: clause (iii) for one who is not, and they are a different formula with a
     #: different divisor — so a wrong value changes money actually paid to a
     #: leaver.
-    gratuity_act_covered: bool = fact(True)
+    #: None: not said. Nothing of a month's pay turns on it; a settlement and the year's provision ask where their figure does.
+    gratuity_act_covered: Optional[bool] = fact(True)
     #: THE EMPLOYER'S ELECTION TO CONTRIBUTE PF ON ACTUAL WAGES ABOVE THE
     #: CEILING (payroll-22, migration 477) — paragraph 9(4) of the Employees' Provident Funds Scheme, 2026, a joint option in
     #: writing of employee and employer: the product never checks that the option exists. NULL (the default, and every
@@ -181,6 +183,12 @@ class EmployeeIn(NamesACostCentre):
         if not v.strip():
             raise ValueError("Employee name cannot be blank.")
         return v.strip()
+
+    @model_validator(mode="after")
+    def pension_membership_is_said(self):
+        if problem := pf_terms.membership_not_said(self.pf_applicable, self.eps_eligible):
+            raise ValueError(problem)
+        return self
 
     @model_validator(mode="after")
     def a_contract_end_date_belongs_to_a_fixed_term_employee(self):

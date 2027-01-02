@@ -11,9 +11,10 @@ from pathlib import Path
 import pytest
 
 from domain.payroll import employee_import, esic, exceptions
+from tests.staff_file import SAID_OF_SOMEBODY_NEW
 
 WEB = Path(__file__).resolve().parents[2] / "web"
-ROW = {"name": "Asha Rao", "employee_code": "E1", "joining_date": "2025-04-01", "basic": "20000", "esi_applicable": "yes"}
+ROW = {**SAID_OF_SOMEBODY_NEW, "name": "Asha Rao", "employee_code": "E1", "joining_date": "2025-04-01", "basic": "20000", "esi_applicable": "yes"}
 
 
 @pytest.mark.parametrize("number,said", [("3100123456", False), (" 3100123456 ", False), ("", False), (None, False), ("31001234560", True), ("310012345", True), ("31-00-1234", True)])

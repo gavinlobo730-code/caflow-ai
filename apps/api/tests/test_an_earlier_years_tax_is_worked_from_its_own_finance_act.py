@@ -144,9 +144,9 @@ def test_a_year_with_one_regime_needs_nothing_stated_and_refuses_the_other():
     assert not refused.available and "did not exist" in refused.gaps[0] and "2020-21" in refused.gaps[0]
 
 
-def test_from_fy_2020_21_an_unstated_regime_is_still_said():
+def test_from_fy_2020_21_an_unstated_regime_is_asked_for():
     r = _relief("2021-22", LAKH, 6 * LAKH)
-    assert r.available and "was not stated" in r.notes[0]
+    assert not r.available and r.gaps == ["2021-22: say whether the employee's tax of that year is on the new regime or the old one. The relief changes with it."]
 
 
 def test_the_one_surcharge_the_act_prints_otherwise_is_charged_and_said():

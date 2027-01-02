@@ -17,7 +17,7 @@ from services.internal_client_service import assert_practice_payroll_is_the_part
 from services import pay_head_service, personal_data_access
 from services.payroll_access_service import assert_payroll_enabled
 from domain.dpdp import retention as dpdp_retention
-from domain.payroll import greater_chennai
+from domain.payroll import greater_chennai, pf_terms
 from domain.payroll import pf_wage_election as pf_election
 from core import db_provider
 from models.payroll_requests import EmployeePortalInviteIn, StaffLinkIn
@@ -222,13 +222,14 @@ def import_employees(*, data: EmployeeImportIn, current_user: dict):
     # reason this endpoint exists is that the per-row shape crossed a region
     # boundary fifty times.
     # The identifiers come in the same read, so a row that would empty one on file is refused without a second query (POST-A-472).
-    existing = (db.table("payroll_employees").select("id, employee_code, pt_state, " + ", ".join(EMPLOYEE_IDENTIFIERS))
+    existing = (db.table("payroll_employees").select("id, employee_code, pt_state, pf_applicable, eps_eligible, " + ", ".join(EMPLOYEE_IDENTIFIERS))
                 .eq("firm_id", current_user["firm_id"])
                 .eq("client_id", data.client_id).execute().data) or []
     existing_by_code = importer.code_index(existing)
 
     result = importer.validate(data.rows, existing_by_code=existing_by_code, centres=_centres_a_file_names(db, current_user["firm_id"], data),
-                               with_no_state=frozenset(r["id"] for r in existing if not str(r.get("pt_state") or "").strip()))
+                               with_no_state=frozenset(r["id"] for r in existing if not str(r.get("pt_state") or "").strip()),
+                               pension_not_said=frozenset(r["id"] for r in existing if not r.get("pf_applicable") and r.get("eps_eligible", True) is None))
     # An update row is the edit of an employee, so a blank cell over an identifier on file is refused in the edit's own sentence, keyed to
     # the spreadsheet row, and the whole file with it (POST-A-472). A column the file does not carry is not written at all (the importer).
     stored_by_id = {r["id"]: r for r in existing}
@@ -353,6 +354,13 @@ def update_employee(*, employee_id: str, data: EmployeeUpdateIn, current_user: d
         if plan.problems:
             raise HTTPException(status_code=422, detail=" ".join(plan.problems))
         update.update(plan.changes)
+    # Somebody BROUGHT INTO the provident fund whose record does not say whether they are in the pension scheme (POST-A-998). Read only then. One already in it
+    # is named by the run, and a change to something else on their record is not held up.
+    if update.get("pf_applicable") and update.get("eps_eligible") is None:
+        held = (db.table("payroll_employees").select("pf_applicable, eps_eligible")
+                .eq("id", employee_id).eq("firm_id", current_user["firm_id"]).maybe_single().execute().data) or {}
+        if not held.get("pf_applicable") and (problem := pf_terms.membership_not_said(True, held.get("eps_eligible"))):
+            raise HTTPException(status_code=422, detail=problem)
     # THE STATE'S PROFESSIONAL TAX FOLLOWS FROM THE STATE (POST-A-996). A State recorded for the first time, with nothing said of the tax, brings its tax with
     # it; where one was on file, a recorded "no" is a person its Act leaves out and stays. The row is read only then.
     if update.get("pt_state") and update.get("pt_applicable") is None:

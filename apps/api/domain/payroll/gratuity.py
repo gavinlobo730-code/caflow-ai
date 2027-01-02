@@ -126,6 +126,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
+from typing import Any
 
 from domain.money_sentence import rupee_text
 from domain.payroll.wage_base import WAGE_RULE_EFFECTIVE_FROM
@@ -213,6 +214,8 @@ class GratuityResult:
     #: What the tax relief turns on and nobody has said (POST-A-998). While one stands `exempt_paise` and `taxable_paise` are nil and are NOT the
     #: answer: a caller that taxes the sum refuses with these. What is payable does not turn on them.
     questions: list[str] = field(default_factory=list)
+    #: Whether the law reaches the employer is not recorded and what is PAYABLE turns on it: `payable_paise` is then not the answer either (POST-A-998).
+    payable_is_asked: bool = False
 
 
 def _add_months(d: date, months: int) -> date:
@@ -377,6 +380,25 @@ def _uncovered_formula(out: GratuityResult, act_2025: bool, average_paise: int |
         )
         return 0
     return (max(0, average_paise) * UNCOVERED_DAYS_PER_YEAR // UNCOVERED_DIVISOR) * out.completed_years
+
+
+def for_an_employer(reached: bool | None, **facts: Any) -> GratuityResult:
+    """`compute`, where nobody may have said whether the gratuity law reaches the employer (POST-A-998).
+
+    The gratuity is worked both ways. Where the two agree, as they do for everybody short of the qualifying service, that is the answer and nothing is asked. Where they do
+    not, the question stands, saying what each gives, and no tax relief is worked on either."""
+    if reached is not None:
+        return compute(covered_by_the_act=reached, **facts)
+    out, outside = compute(covered_by_the_act=True, **facts), compute(covered_by_the_act=False, **facts)
+    same_pay = (out.eligible, out.payable_paise) == (outside.eligible, outside.payable_paise)
+    if same_pay and (not out.payable_paise or (out.exempt_paise == outside.exempt_paise and not out.questions and not outside.questions)):
+        return out
+    what_it_decides = ("How much of it is free of tax turns on this" if same_pay else
+                f"{rupee_text(out.payable_paise)} is payable if it does, and {rupee_text(outside.payable_paise)}, on basic pay and dearness allowance, if it does not")
+    out.questions = [f"Does the gratuity law (section 53 of the Code on Social Security, 2020) reach this employer? {what_it_decides}. Record it on the employee."]
+    out.exempt_paise = out.taxable_paise = 0
+    out.payable_is_asked = not same_pay
+    return out
 
 
 def compute(

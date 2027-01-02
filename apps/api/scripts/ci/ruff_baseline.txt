@@ -20,7 +20,7 @@ domain/income_tax/itr_engine.py :: PLR0915 :: ITREngine.compute :: 84
 domain/income_tax/reinvestment_exemption.py :: C901 :: _one_claim :: 34
 domain/income_tax/reinvestment_exemption.py :: PLR0915 :: _one_claim :: 92
 domain/payroll/declarations.py :: C901 :: validate :: 16
-domain/payroll/employee_import.py :: C901 :: validate :: 23
+domain/payroll/employee_import.py :: C901 :: validate :: 22
 jobs/scheduler.py :: C901 :: run_daily_jobs :: 21
 jobs/scheduler.py :: PLR0915 :: run_daily_jobs :: 141
 models/parties.py :: C901 :: CustomerIn.validate_identifiers :: 16

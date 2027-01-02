@@ -59,6 +59,17 @@ def wage_limit_paise(emp: dict, esi_rates) -> int:
     return esi_rates.disability_wage_ceiling_paise if recorded(emp) else esi_rates.wage_ceiling_paise
 
 
+def not_said_gap(emp: dict, wages_paise: int, esi_rates) -> Optional[str]:
+    """The question, where the month's wage is between the two limits and nobody said whether the higher one is theirs (POST-A-998)."""
+    if emp.get("person_with_disability", False) is not None or recorded(emp):
+        return None
+    if not esi_rates.wage_ceiling_paise < wages_paise <= esi_rates.disability_wage_ceiling_paise:
+        return None
+    return (f"{emp.get('name') or 'An employee'}: is this person one with a disability? Their ESI wage this month is {rupee_text(wages_paise)}. ESI covers a wage up to "
+            f"{rupee_whole_text(esi_rates.disability_wage_ceiling_paise)} for such a person and {rupee_whole_text(esi_rates.wage_ceiling_paise)} for anybody else, so nothing "
+            "has been charged. Record it on the employee.")
+
+
 def higher_limit_gap(emp: dict, wages_paise: int, esi_rates) -> Optional[str]:
     """The run's sentence where the Rs 25,000 limit, and nothing else, keeps the employee in ESI for a month under the Code."""
     if not recorded(emp) or not esi_rates.wage_ceiling_paise < wages_paise <= esi_rates.disability_wage_ceiling_paise:

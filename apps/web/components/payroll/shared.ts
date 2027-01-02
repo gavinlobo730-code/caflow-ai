@@ -76,18 +76,16 @@ export type Employee = {
   bank_account_no?: string | null;
   bank_ifsc?: string | null;
   bank_name?: string | null;
-  // The two statutory exceptions, both `NOT NULL DEFAULT true` on the table
-  // (migrations 295 and 298) and both read by the engine while nothing could
-  // write them (PAY-12). Optional here because a row selected before this
-  // shipped will not carry them and `?? true` is the column's own default.
-  eps_eligible?: boolean;
+  // The two statutory exceptions (migrations 295 and 298), both read by the engine while nothing could write them (PAY-12). null = nobody has
+  // said (migration 1023), which the run, the settlement and the year's provision ask about where their figure turns on it.
+  eps_eligible?: boolean | null;
   // POST-A-521, migration 845: the member opted to defer drawing pension and continue contributions to 60 (EPS 2026 para 12(9)).
   eps_deferred_to_60?: boolean;
   // POST-A-746, migration 847: the start of the contribution period from which rule 19(2) relieves the employer's ESI share. null = not recorded.
   esi_disability_relief_from?: string | null;
-  // POST-B-145, migration 883: recorded as a person with disability, so the ESI wage limit is Rs 25,000 a month. false / absent = not recorded.
-  person_with_disability?: boolean;
-  gratuity_act_covered?: boolean;
+  // POST-B-145, migration 883: recorded as a person with disability, so the ESI wage limit is Rs 25,000 a month. null = not recorded (migration 1023).
+  person_with_disability?: boolean | null;
+  gratuity_act_covered?: boolean | null;
   // Fixed-term employment (POST-A-526, migration 770): gratuity on one year under the contract, not five. null / absent = never recorded.
   fixed_term_employment?: boolean | null;
   fixed_term_end_date?: string | null;

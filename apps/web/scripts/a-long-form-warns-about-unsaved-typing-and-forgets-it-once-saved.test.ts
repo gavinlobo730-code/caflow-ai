@@ -252,7 +252,7 @@ test("a section's markSaved() runs only after its request succeeded, never in a 
  *  a list read from the server. Everything else in a section is a form field. */
 // `onFile` is what the server holds (as the drawer opened or was last saved), against which an emptied identifier is refused (POST-A-465).
 // `laterDirty` and `otherDirty` are what a second form inside the section says about itself: it keeps its own baseline (POST-B-166).
-const NOT_TYPED = new Set(["busy", "err", "done", "loading", "result", "rows", "notes", "confirming", "onFile", "laterDirty", "otherDirty"]);
+const NOT_TYPED = new Set(["busy", "err", "done", "loading", "result", "rows", "notes", "confirming", "onFile", "laterDirty", "otherDirty", "unread"]);
 
 test("no field a person types into is left out of its section's dirty baseline", () => {
   // A section that grows a new input and forgets to list it would warn about
@@ -273,7 +273,8 @@ test("no field a person types into is left out of its section's dirty baseline",
     assert.ok(ts.isObjectLiteralExpression(fields), `${name}: useDirtyFields takes an object literal`);
     const watched = new Set(fields.properties.map((p) => (p.name ? p.name.getText() : "")));
     const typed = states.filter((s) => !NOT_TYPED.has(s));
-    assert.ok(typed.length >= 4, `${name}: found only ${typed.length} form fields — the walk is vacuous`);
+    // Three and not four: the salary revision keeps its seven pay boxes in one object, watched whole.
+    assert.ok(typed.length >= 3, `${name}: found only ${typed.length} form fields — the walk is vacuous`);
     const unwatched = typed.filter((s) => !watched.has(s));
     assert.deepEqual(unwatched, [],
       `${name}: typed into but not in the dirty baseline: ${unwatched.join(", ")} (add it, or name it in NOT_TYPED if nobody types it)`);

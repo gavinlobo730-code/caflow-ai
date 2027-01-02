@@ -319,6 +319,16 @@ def test_compensation_is_relieved_by_the_average_of_three_years():
     assert r.available and r.relief_paise == 57_200_00
 
 
+def test_no_relief_is_worked_on_what_nobody_stated():
+    """POST-A-998: the screen opened on the new regime and on "the exemption was not claimed", and sent a blank total income as nil."""
+    for over, asks in ((dict(use_new_regime=None), "2025-26: say whether"), (dict(total_income_receipt_year_paise=None), "Enter the total income of 2025-26"),
+                       (dict(voluntary_retirement_exemption_claimed=None), "Say whether this is money received on voluntary retirement")):
+        r = _relief(**over)
+        assert not r.available and not r.relief_paise and r.blocked_reason.startswith(asks), r
+    r = _relief(earlier=[relief.EarlierYear("2024-25", 8_00_000_00), *YEARS[1:]])
+    assert not r.available and r.gaps == ["2024-25: say whether the employee's tax of that year is on the new regime or the old one. The relief changes with it."]
+
+
 def test_gratuity_looks_back_two_years_for_five_to_fifteen_and_three_from_fifteen():
     two = _relief(kind="gratuity", service_years=14, unexpired_years=None)
     assert two.years == ["2024-25", "2023-24"] and two.per_year[0]["income_with_its_part_paise"] == 14_00_000_00
