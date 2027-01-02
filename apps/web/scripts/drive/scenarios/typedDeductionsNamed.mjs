@@ -227,7 +227,7 @@ const BELOW = (aggregateTested, { section = "194J", noPan = false, period } = {}
   section, payment_amount_paise: 10000000, tds_rate_pct: 0, tds_paise: 0, quarter: "Q1", financial_year: "2026-27",
   explain: {
     applies: false, reason: "below_threshold", rate_pct: 0, tds_paise: 0, rate_basis: noPan
-      ? "Charged at the non-individual rate: no PAN is on file to read the payee's type from, so the higher rate applies by default."
+      ? "Charged as for a payee with no PAN, because no PAN is on file: §206AA takes the section's own rate or 20%, whichever is higher. Record the PAN and the rate is read again."
       : "Charged at the non-individual rate: PAN 4th character C.",
     fy_prior_taxable_paise: 0, fy_prior_tds_paise: 0, ...(aggregateTested === undefined ? {} : { aggregate_tested: aggregateTested }),
     ...(period === undefined ? {} : { aggregate_period: period }),
@@ -354,7 +354,7 @@ function supplierAnswer(sent) {
     return { ...base, tds_rate_pct: 10, tds_paise: 1200000, explain: { ...explain, applies: true, rate_pct: 10, tds_paise: 1200000, fy_prior_taxable_paise: 2000000, fy_prior_tds_paise: 0, why: WHY, supplier: { id: KAPOOR.id, name: KAPOOR.name } } };
   }
   if (sent.vendor_id === TARA.id) {
-    return { ...base, tds_rate_pct: 2, tds_paise: 2000000, explain: { ...explain, applies: true, rate_pct: 2, tds_paise: 2000000, rate_basis: "Charged at the non-individual rate: no PAN is on file to read the payee's type from, so the higher rate applies by default.", fy_prior_taxable_paise: 0, fy_prior_tds_paise: 0, why: "§194C at 2% on ₹10,00,000.", supplier: { id: TARA.id, name: TARA.name }, shortfall_paise: 50000 } };
+    return { ...base, tds_rate_pct: 2, tds_paise: 2000000, explain: { ...explain, applies: true, rate_pct: 2, tds_paise: 2000000, rate_basis: "Charged as for a payee with no PAN, because no PAN is on file: §206AA takes the section's own rate or 20%, whichever is higher. Record the PAN and the rate is read again.", fy_prior_taxable_paise: 0, fy_prior_tds_paise: 0, why: "§194C at 2% on ₹10,00,000.", supplier: { id: TARA.id, name: TARA.name }, shortfall_paise: 50000 } };
   }
   if (sent.deductee_pan === KAPOOR.pan) {
     return { ...base, tds_rate_pct: 10, tds_paise: 1200000, explain: { ...explain, applies: true, rate_pct: 10, tds_paise: 1200000, fy_prior_taxable_paise: 2000000, fy_prior_tds_paise: 0, why: WHY, supplier: { id: KAPOOR.id, name: KAPOOR.name } } };

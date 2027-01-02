@@ -20,8 +20,9 @@ FY-versioned rate registry (`statutory_rates`) and from nothing else:
   the sentence says why. A crypto asset's (§115BBH) has a surcharge that depends on the regime, which is not known, so
   none is offered for it. A gain at the assessee's own slab rate (§50AA, and any other short-term one) is offered with no tax at all.
 
-A year the registry does not hold is NOT filled with another year's figure: the figure stays the register's own (as before) and the
-sentence from `statutory_rates.fy_rate_gap` says what was not applied. A year it holds but has not verified is applied and says so.
+A year the registry does not hold is NOT filled with another year's figure: no tax is offered for it and `statutory_rates.fy_rate_gap`'s
+sentence says so (POST-A-998), but for the one year that awaits its Finance Act, which the law works at the year before's. A year it holds
+but has not verified is applied and says so.
 Prepare-only: every candidate is the CA's to include, edit or reject.
 """
 from __future__ import annotations
@@ -142,24 +143,16 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
     notes: list[str] = []
     # A trust is on the slabs or at the maximum marginal rate by its deed (`trust_basis`), which the register does not hold.
     ladder_applies = assessee_kind in SLAB_KINDS and assessee_kind != "trust"
-    held = sr.RATES_BY_FY.get(fy)
     gap = sr.fy_rate_gap(fy)
     if gap:
         notes.append(gap)
-    rates = held if held is not None else sr.rates_for(fy)      # cess only, for a year the registry lacks (the gap above says so)
+    if fy not in sr.RATES_BY_FY and not sr.awaits_its_finance_act(fy):
+        return [Offer(t.register_id, None, 0, None, None) for t in transfers], notes
+    held = sr.rates_for(fy)
 
-    before: dict[int, Optional[int]] = {}
-    if held is None:
-        notes.append(
-            f"The registry holds no rates for FY {fy}, so the annual §112A exemption and the surcharge are NOT applied and each "
-            "gain is shown at the register's own per-transfer figure; the §112A exemption in it is taken once per transfer, "
-            "which overstates the exemption for a year with several.")
-        for i, t in enumerate(transfers):
-            before[i] = t.engine_tax_paise
-    else:
-        before.update(_s112a_tax_by_transfer(transfers, held, fy, notes))
-        for i, t in enumerate(transfers):
-            before.setdefault(i, t.engine_tax_paise)
+    before: dict[int, Optional[int]] = dict(_s112a_tax_by_transfer(transfers, held, fy, notes))
+    for i, t in enumerate(transfers):
+        before.setdefault(i, t.engine_tax_paise)
 
     out: list[Offer] = []
     for i, t in enumerate(transfers):
@@ -170,31 +163,30 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
         tax = max(0, worked)
         rate: Optional[int] = None
         surcharge = 0
-        if held is not None and ladder_applies and total_income_paise is not None and _is_capped(t.section_ref):
+        if ladder_applies and total_income_paise is not None and _is_capped(t.section_ref):
             # In FY 2021-22 the 15% limit named s.111A and s.112A and not s.112 (POST-A-959).
             capped = None if _is_s112(t.section_ref) and not held.s112_gains_are_capped else held.capital_gains_surcharge_cap_percent
             rate, _ = sr.resolve_surcharge_bracket(total_income_paise, held.surcharge_brackets, capped)
             surcharge = tax * rate // 100
-        out.append(Offer(t.register_id, tax, surcharge, tax + surcharge + sr.cess_paise(tax + surcharge, rates), rate))
+        out.append(Offer(t.register_id, tax, surcharge, tax + surcharge + sr.cess_paise(tax + surcharge, held), rate))
 
     if any(_is_capped(t.section_ref) for t in transfers) and not (assessee_kind is not None and is_entity(assessee_kind)):
         notes.append(
             "It leaves out any basic exemption the slab income did not use, so the tax shown can be higher than the computation's.")
-    if held is not None:
-        if not ladder_applies:
+    if not ladder_applies:
+        notes.append(
+            "Surcharge is NOT included: the registry's surcharge brackets are the ones the computation charges an individual, a "
+            "HUF, an AOP or a BOI, and this client is a trust, a society, a firm, an LLP or a company, or has no entity type this software can tax. "
+            "Take the surcharge from the computation.")
+    elif total_income_paise is None:
+        notes.append(
+            "Surcharge is NOT included: its bracket depends on the year's total income, which the register does not hold. "
+            "Give the year's total income to include it.")
+    else:
+        notes.append(
+            "Surcharge is included at the registry's bracket for the total income given, capped for §111A"
+            + (", §112A and §112 " if held.s112_gains_are_capped else " and §112A ") + "gains; marginal relief is not modelled.")
+        if any(not _is_capped(t.section_ref) and t.engine_tax_paise is not None for t in transfers):
             notes.append(
-                "Surcharge is NOT included: the registry's surcharge brackets are the ones the computation charges an individual, a "
-                "HUF, an AOP or a BOI, and this client is a trust, a society, a firm, an LLP or a company, or has no entity type this software can tax. "
-                "Take the surcharge from the computation.")
-        elif total_income_paise is None:
-            notes.append(
-                "Surcharge is NOT included: its bracket depends on the year's total income, which the register does not hold. "
-                "Give the year's total income to include it.")
-        else:
-            notes.append(
-                "Surcharge is included at the registry's bracket for the total income given, capped for §111A"
-                + (", §112A and §112 " if held.s112_gains_are_capped else " and §112A ") + "gains; marginal relief is not modelled.")
-            if any(not _is_capped(t.section_ref) and t.engine_tax_paise is not None for t in transfers):
-                notes.append(
-                    "A crypto asset's gain under section 115BBH carries no surcharge here: it depends on the regime, which is not known.")
+                "A crypto asset's gain under section 115BBH carries no surcharge here: it depends on the regime, which is not known.")
     return out, notes

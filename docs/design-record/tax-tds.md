@@ -207,6 +207,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   `SECTIONS_197`, because §197(1) names sections and telling a CA their
   plant-hire payment cannot carry a certificate *because they said which kind
   of rent it was* would be a defect created by adding the limb.
+  **A PAYEE WITH NO PAN IS TOLD WHAT WAS CHARGED** (POST-A-998, 2-1-2027). The typed deduction's sentence said the non-individual rate was charged, beside a tax of 20%.
+  It names section 206AA (section 397(2) from 1-4-2026) now: the section's own rate or the floor, whichever is higher, and the floor is `no_pan_floor_bps`' own figure.
 
 - **A SECTION THE ENGINE CANNOT ANSWER FOR IS REFUSED WITH ITS OWN REASON, AND
   THE REASONS ARE NOT INTERCHANGEABLE** (TDS-23). `deduction_section_refusal`

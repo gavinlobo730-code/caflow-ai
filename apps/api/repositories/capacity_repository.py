@@ -7,10 +7,6 @@ from repositories.base import BaseRepository
 from core import db_provider
 
 
-DEFAULT_WEEKLY_HOURS = 40
-DEFAULT_MAX_TASKS = 15
-
-
 _get_db = db_provider.request_db
 
 
@@ -35,8 +31,8 @@ class CapacityRepository(BaseRepository[dict]):
     def upsert(self, firm_id: str, user_id: str, data: dict) -> dict:
         """Create or update a user's capacity row (one per firm/user pair)."""
         payload = {
-            "weekly_capacity_hours": data.get("weekly_capacity_hours", DEFAULT_WEEKLY_HOURS),
-            "max_concurrent_tasks": data.get("max_concurrent_tasks", DEFAULT_MAX_TASKS),
+            "weekly_capacity_hours": data["weekly_capacity_hours"],
+            "max_concurrent_tasks": data["max_concurrent_tasks"],
             "updated_by": data.get("updated_by"),
             "updated_at": self.now_iso(),
         }
@@ -52,7 +48,7 @@ class CapacityRepository(BaseRepository[dict]):
         return result.data[0] if result.data else {}
 
     def capacity_map(self, firm_id: str) -> dict[str, dict]:
-        """Map of user_id -> capacity row for a firm (defaults applied by caller)."""
+        """Map of user_id -> capacity row for a firm. A person with no row has no recorded week, and nobody's is filled in (POST-A-998)."""
         return {r["user_id"]: r for r in self.find_all(firm_id=firm_id)}
 
 

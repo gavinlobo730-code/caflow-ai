@@ -67,9 +67,8 @@ def _an_invoice(asked: Asked, db: Any, current_user: dict, client_id: str, today
     for line in asked.lines or (AskedLine(what="", quantity=Decimal(1), amount_paise=None, for_one=True, includes_gst=None, gst_percent=None),):
         items = _items_called(db, firm_id, client_id, line.what)
         item = _the_one(items, line.what) or (items[0]["id"] if len(items) == 1 else None)
-        notes += _asked_of_a_line(line)
         lines.append({"what": line.what, "service_catalogue_id": item, "item_name": next((i["name"] for i in items if i["id"] == item), None), "quantity": str(line.quantity), "amount_paise": line.amount_paise,
-                      "for_one": line.for_one is not False, "includes_gst": line.includes_gst is True, "gst_percent_said": str(line.gst_percent) if line.gst_percent is not None else None})
+                      "for_one": line.for_one, "includes_gst": line.includes_gst, "gst_percent_said": str(line.gst_percent) if line.gst_percent is not None else None})
     if asked.party and not customers:
         notes.append(f"No customer of this client is called anything like “{asked.party}”. Choose one below, or add them under Sales, Customers.")
     elif not asked.party:
@@ -79,13 +78,13 @@ def _an_invoice(asked: Asked, db: Any, current_user: dict, client_id: str, today
     return Prepared(f"Here is the invoice as {PRODUCT_NAME} read it. Check it, change what is wrong and save it as a draft. {NOTHING_SAVED}", card)
 
 
-def _asked_of_a_line(line: AskedLine) -> list[str]:
-    """What the sentence left open about a line, in a sentence each. The preview shows one reading of it and the person can take the other."""
+def _not_said_of_an_amount(n: int, amount_paise: int, quantity: Decimal, *, for_one: Optional[bool], includes_gst: Optional[bool], gst_rate_bps: int) -> list[str]:
+    """What an amount leaves open, a sentence each: no rate is worked out until it is said (POST-A-998). One unit has one price, and a line at 0% has no GST to be inside it."""
     out = []
-    if line.amount_paise is not None and line.includes_gst is None:
-        out.append(f"You did not say whether {rupee_text(line.amount_paise)} is before GST. It is taken as before GST.")
-    if line.amount_paise is not None and line.for_one is None:
-        out.append(f"You did not say whether {rupee_text(line.amount_paise)} is for one or for all {line.quantity.normalize():f}. It is taken as the price of one.")
+    if includes_gst is None and gst_rate_bps:
+        out.append(f"Line {n}: say whether {rupee_text(amount_paise)} is before GST or has GST in it.")
+    if for_one is None and quantity != 1:
+        out.append(f"Line {n}: say whether {rupee_text(amount_paise)} is the price of one or of all {quantity.normalize():f}.")
     return out
 
 
@@ -133,7 +132,10 @@ def _a_line(db: Any, firm_id: str, client_id: str, n: int, line: dict, open_: li
     if item is None:
         open_.append(f"Choose the product or service for line {n}. Its GST rate and code come from there.")
         return out
-    bps = int(item.get("gst_rate_bps") or 0)
+    if item.get("gst_rate_bps") is None:
+        open_.append(f"{item['name']} has no GST rate in the catalogue. Record it there, 0 where the supply bears none.")
+        return out
+    bps = int(item["gst_rate_bps"])
     out.update(description=line.get("what") or item.get("description") or item["name"], hsn_sac=item.get("hsn_sac"), unit=item.get("unit"), gst_rate_bps=bps, is_service=item.get("kind") == "service" if item.get("kind") else None)
     if line.get("gst_percent_said") and Decimal(line["gst_percent_said"]) * 100 != bps:
         said.append(f"You said GST of {line['gst_percent_said']}%. {item['name']} is at {percent_text(bps)} in the catalogue, and that is what is charged here.")
@@ -144,7 +146,12 @@ def _a_line(db: Any, firm_id: str, client_id: str, n: int, line: dict, open_: li
         said.append(f"You gave no amount for {item['name']}, so its price in the catalogue is shown.")
         out["rate_paise"] = int(item["default_rate_paise"])
         return out
-    out["rate_paise"], problem = _rate_before_gst(int(line["amount_paise"]), Decimal(str(line["quantity"])), for_one=bool(line.get("for_one")), includes_gst=bool(line.get("includes_gst")), gst_rate_bps=bps, said=said)
+    amount, quantity = int(line["amount_paise"]), Decimal(str(line["quantity"]))
+    asked = _not_said_of_an_amount(n, amount, quantity, for_one=line.get("for_one"), includes_gst=line.get("includes_gst"), gst_rate_bps=bps)
+    if asked:
+        open_ += asked
+        return out
+    out["rate_paise"], problem = _rate_before_gst(amount, quantity, for_one=line.get("for_one") is not False or quantity == 1, includes_gst=line.get("includes_gst") is True, gst_rate_bps=bps, said=said)
     if problem:
         open_.append(f"Line {n}: {problem}")
     return out

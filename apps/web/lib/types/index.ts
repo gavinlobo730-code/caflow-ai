@@ -745,10 +745,12 @@ export interface WorkloadMember {
   overdue_tasks: number;
   due_this_week: number;
   completed_this_week: number;
-  weekly_capacity_hours: number;
-  max_concurrent_tasks: number;
+  /** Null where nobody has recorded them for this person: their week and their limit are asked for and not filled in. */
+  weekly_capacity_hours: number | null;
+  max_concurrent_tasks: number | null;
   minutes_logged_this_week: number;
-  utilisation_pct: number;
+  /** Null where there is nothing recorded to measure it against. */
+  utilisation_pct: number | null;
   is_overloaded: boolean;
   is_underutilised: boolean;
   /** Recorded estimates of this person's OPEN tasks, totalled. Tasks that carry
@@ -784,17 +786,12 @@ export interface TeamWorkload {
   total_overdue_tasks: number;
   overloaded_count: number;
   underutilised_count: number;
-  avg_utilisation_pct: number;
+  /** Over the people who have a figure; null where nobody has. */
+  avg_utilisation_pct: number | null;
+  /** How many people have no weekly hours and task limit recorded. Absent from an older server. */
+  members_without_capacity?: number;
   /** What the utilisation counts, in the server's words (POST-A-453): every client's hours, not only the caller's. Absent from an older server. */
   utilisation_counts?: string;
   unassigned?: UnassignedWork;
 }
 
-export interface MyWorkloadSummary {
-  my_tasks: number;
-  due_today: number;
-  due_this_week: number;
-  overdue: number;
-  completed_this_week: number;
-  utilisation_pct: number;
-}

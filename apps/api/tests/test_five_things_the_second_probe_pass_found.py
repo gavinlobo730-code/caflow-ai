@@ -71,31 +71,24 @@ def test_a_year_carried_forward_is_held_but_not_verified(monkeypatch):
     assert gap and "carried forward" in gap
 
 
-def test_a_PAST_year_says_the_substitution_may_have_UNDER_deducted():
-    # The direction matters and the sentence has to carry it: for a future year
-    # last year's figures are an estimate, for a past year they are the wrong
-    # law, and Finance Act 2025 moved the thresholds UP.
+def test_a_year_before_the_first_one_held_has_no_figure_and_a_later_one_is_at_the_acts_last_read_rates():
+    """The direction matters. For a year after the last one held the Act's table stands until an Act changes it, so it answers and says that nobody has read whether
+    one did. For a year before the first it is the wrong law, and it is refused (POST-A-998): it used to answer and name the substitution beside the figure."""
     gap = fy_rate_gap("2019-20")
-    assert gap and "UNDER-deducted" in gap and "2019-20" in gap
-    assert fy_rate_gap("2024-25") is None, "a year the registry now holds has no substitution to name"
+    assert gap and "no tax is worked out" in gap and "2019-20" in gap
+    assert fy_rate_gap("2024-25") is None, "a year the registry holds has nothing to name"
+    with pytest.raises(ValueError, match="FY 2019-20 are not held"):
+        tds_rates_for("2019-20")
+    after = f"{int(LATEST_VERIFIED_TDS_FY[:4]) + 1}-{(int(LATEST_VERIFIED_TDS_FY[:4]) + 2) % 100:02d}"
+    assert tds_rates_for(after) is TDS_RATES_BY_FY[LATEST_VERIFIED_TDS_FY] and "stand until an Act changes them" in fy_rate_gap(after)
 
 
-def test_the_substitution_itself_is_unchanged_and_still_answers():
-    # Refusing outright would make a late-entered prior-year bill unbookable.
-    # The engine still answers; the gap is how the caller learns it substituted.
-    assert tds_rates_for("2019-20") is TDS_RATES_BY_FY[LATEST_VERIFIED_TDS_FY]
-    out = resolve_tds("194J", 40_000_00, fy="2019-20")
-    assert out is not None                     # it answers rather than raising
-
-
-def test_the_worked_example_that_makes_this_worth_a_gap():
+def test_the_worked_example_that_makes_this_worth_a_refusal():
     # FY 2025-26's §194J threshold is ₹50,000; before the Finance Act 2025 it was
     # ₹30,000. A ₹40,000 professional fee in an earlier year is below one and above
-    # the other, so the substitution turns ₹4,000 of tax into nil — silently, until
-    # the gap named it. FY 2019-20 is still substituted:
-    out = resolve_tds("194J", 40_000_00, fy="2019-20")
-    assert out.applies is False                # the wrong answer, still given
-    assert fy_rate_gap("2019-20")              # and named
+    # the other, so the substitution turned ₹4,000 of tax into nil.
+    with pytest.raises(ValueError, match="FY 2019-20 are not held"):
+        resolve_tds("194J", 40_000_00, fy="2019-20")
     # FY 2024-25, the year the finding met it in, is held since 25-12-2026
     # (POST-A-721) and gives the right answer with nothing to name.
     held = resolve_tds("194J", 40_000_00, fy="2024-25")

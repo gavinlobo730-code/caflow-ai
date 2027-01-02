@@ -35,6 +35,7 @@ is a pure data change.
 """
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 from datetime import date
 
@@ -452,26 +453,49 @@ def current_fy(today: date | None = None) -> str:
     return ist_fy_label(today)
 
 
+class YearNotHeld(ValueError):
+    """A year whose own rates are not held, and for which no provision says whose to take instead. Its words are for a person."""
+
+
+def awaits_its_finance_act(fy: str) -> bool:
+    """Whether this is the year straight after the last one held, the one year for which the law itself says what stands in for its rates:
+    s.294 of the 1961 Act and s.530 of the 2025 Act (read 2-1-2027, POST-A-998)."""
+    return fy == ist_fy_label(date(int(max(RATES_BY_FY)[:4]) + 1, 4, 1))
+
+
 def rates_for(fy: str | None = None) -> FYTaxRates:
     """Rates for the given FY string ("2025-26"), defaulting to the current FY.
-    Falls back to the latest verified FY (with its own fy label preserved on
-    the *lookup key* only — the returned object still reports its true fy) if
-    the requested year isn't in the registry at all yet (further in the future
-    than anything seeded here)."""
-    fy = fy or current_fy()
-    if fy in RATES_BY_FY:
-        return RATES_BY_FY[fy]
-    return RATES_BY_FY[LATEST_VERIFIED_FY]
+
+    A year not held is answered with another year's rates ONLY where the law does so: the year straight after the last one held, until its Finance
+    Act is in force (`awaits_its_finance_act`; the returned object reports its own fy and `fy_rate_gap` says what was done). Any other year
+    is refused: a return of FY 2018-19 worked at FY 2026-27's slabs is nobody's tax, and a warning beside the figure did not make it one."""
+    return RATES_BY_FY[year_to_work_at(fy, RATES_BY_FY, "income-tax rates")]
+
+
+def year_to_work_at(fy: str | None, held: Collection[str], what: str) -> str:
+    """The held year whose figures a request for `fy` is worked at: its own; the latest one, for the year that awaits its Finance Act; or a refusal.
+    The firm and company rates, the presumptive limits, the minimum tax and the audit limits are all charged by year as the slabs are, and ask this too."""
+    asked = fy or current_fy()
+    if asked in held:
+        return asked
+    if awaits_its_finance_act(asked) and (before := max(RATES_BY_FY)) in held:
+        return before
+    raise YearNotHeld(not_held_sentence(asked, what, held))
+
+
+def not_held_sentence(fy: str, what: str, held: Collection[str]) -> str:
+    return f"No {what} are held for FY {fy}, so nothing is worked out for it. The years held are FY {min(held)} to FY {max(held)}."
 
 
 def fy_rate_gap(fy: str | None = None) -> str | None:
     """The sentence naming what could not be confirmed for this year's income-tax
     rates, or None. The TDS registry's `section_rates.fy_rate_gap`, for slabs.
 
-    TWO DIFFERENT SENTENCES, because they are two different problems and a CA
-    can act on only one of them. A year the registry has never heard of is a
-    SUBSTITUTION — `rates_for` silently answered with `LATEST_VERIFIED_FY`'s
-    figures — and every number may be wrong in either direction. A year held but
+    THREE SENTENCES, because they are three problems. The year straight after
+    the last one held is charged by the Act's own rule until its Finance Act is
+    in force: the preceding year's rates or the Bill's, whichever favours the
+    assessee (s.294; s.530 of the 2025 Act). Any other year not held has no
+    figure at all (`rates_for` refuses it). A year held but
     unverified (FY 2026-27 until 05-12-2026) is a year's own table, carried forward on
     the assumption that the Finance Act changed nothing and not yet read against
     it. Both used to live inline in `itr_engine._stamp_rate_provenance`, and only
@@ -482,11 +506,12 @@ def fy_rate_gap(fy: str | None = None) -> str | None:
     key = (fy or "").strip() or current_fy()
     entry = RATES_BY_FY.get(key)
     if entry is None:
-        return (
-            f"No rates are held for FY {key}; this was computed at "
-            f"FY {LATEST_VERIFIED_FY} rates. Slabs, surcharge, rebate and the entity and "
-            f"minimum-tax rates all move by Finance Act, so treat every figure "
-            f"as indicative until FY {key} is added to the registries.")
+        if awaits_its_finance_act(key):
+            return (
+                f"The Finance Act for FY {key} is not held here, so this is worked at FY {max(RATES_BY_FY)}'s rates and is not final. Until the "
+                f"year's own Act is in force, section 530 of the Income-tax Act 2025 charges the preceding year's rates or those in the Bill before "
+                f"Parliament, whichever is more favourable to the assessee. The Bill has not been read here.")
+        return not_held_sentence(key, "income-tax rates", RATES_BY_FY)
     if not entry.verified:
         return (
             f"FY {key} rates were carried forward from FY "
@@ -506,8 +531,8 @@ def new_regime_is_the_default(fy: str | None = None) -> bool:
 
 def surcharge_printed_otherwise(fy: str | None, total_income_paise: int, capped_income_paise: int = 0) -> str | None:
     """The sentence for an income whose surcharge rate the year's Act prints differently from the one charged here, or None."""
-    rates = rates_for(fy)
-    if rates.surcharge_brackets_as_printed is None:
+    rates = RATES_BY_FY.get(fy or current_fy())      # a year this module does not hold has no two prints here to compare (an arrear's earlier years are `arrears`' own)
+    if rates is None or rates.surcharge_brackets_as_printed is None:
         return None
     charged, step = resolve_surcharge_bracket(total_income_paise, rates.surcharge_brackets, None, capped_income_paise=capped_income_paise)
     printed, _ = resolve_surcharge_bracket(total_income_paise, rates.surcharge_brackets_as_printed, None, capped_income_paise=capped_income_paise)

@@ -542,10 +542,16 @@ def test_the_two_sentences_are_different_sentences():
     assert "61A" in return_period.PAYLOAD_PERIOD_CAVEAT
 
 
-def test_the_windows_are_written_from_knowledge_and_say_so():
-    """Egress is refused at this environment's proxy, so every date in the
-    module is `[S]`-graded and pinned by the parametrised test above."""
-    assert return_period.VERIFIED is False
+def test_the_windows_are_the_acts_own_words():
+    """They were written from knowledge until the texts could be read (2-1-2027, POST-A-998)."""
+    sources = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
+    read = {name: " ".join((sources / name).read_text(encoding="utf-8").split()) for name in (
+        "gst-notifications/84-2020-central-tax.txt", "gst-notifications/cgst-rules-consolidated-to-2022-12-26-part-1.txt", "gst-acts/cgst-act-2017-consolidated-to-2022-09-28.txt")}
+    said = ("aggregate turnover of up to five crore rupees in the preceding financial year", "furnish a return for every quarter from January, 2021 onwards"), (
+        "indicate his preference for furnishing of return on a quarterly basis",), ("three consecutive calendar months, ending on the last day of March, June, September and December",)
+    for (name, text), words in zip(read.items(), said, strict=True):
+        assert all(w in text for w in words), name
+    assert return_period.VERIFIED is True
 
 
 # ══════════════════════════════════════════════════════════════════════════════

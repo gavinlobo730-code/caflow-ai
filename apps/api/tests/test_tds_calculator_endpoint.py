@@ -102,14 +102,15 @@ def test_multiple_financial_years_resolve_independently():
 
 
 def test_a_year_not_held_is_not_called_verified_and_says_why():
-    """For a year the registry does not hold, the figures used are another
-    year's. The flag is asked of the year requested, never of the table used,
-    and the sentence names the substitution (POST-A-732)."""
-    r = _compute(section="194J(B)", payment_amount_paise=60_000_00, pan="ABCPE1234F", fy="2019-20")
+    """A year after the last one held is worked at the last one's rates. The flag is asked of the year requested, never of the table used,
+    and the sentence names the year (POST-A-732). A year before the first one held has no figure (POST-A-998)."""
+    r = _compute(section="194J(B)", payment_amount_paise=60_000_00, pan="ABCPE1234F", fy="2027-28")
     assert r["data"]["rates_verified"] is False
-    assert "2019-20" in r["data"]["rate_gap"] and "not held" in r["data"]["rate_gap"]
-    listed = list_tds_sections(fy="2019-20", user=USER)
+    assert "2027-28" in r["data"]["rate_gap"] and "has not been read here" in r["data"]["rate_gap"]
+    listed = list_tds_sections(fy="2027-28", user=USER)
     assert listed["data"]["rates_verified"] is False and listed["data"]["rate_gap"]
+    with pytest.raises(HTTPException, match="FY 2019-20 are not held, so no tax is worked out"):
+        _compute(section="194J(B)", payment_amount_paise=60_000_00, pan="ABCPE1234F", fy="2019-20")
     held = _compute(section="194J(B)", payment_amount_paise=60_000_00, pan="ABCPE1234F", fy="2026-27")
     assert held["data"]["rates_verified"] is True and held["data"]["rate_gap"] is None
 

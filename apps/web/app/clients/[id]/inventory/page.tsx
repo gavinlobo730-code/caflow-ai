@@ -920,7 +920,7 @@ function AdjustStockModal({
   onSaved: () => void;
 }) {
   const today = todayIstISO();
-  const [direction, setDirection] = useState<"increase" | "decrease">("decrease");
+  const [direction, setDirection] = useState<"" | "increase" | "decrease">("");   // a write-off and a surplus are opposite entries: asked (POST-A-998)
   const [quantity, setQuantity] = useState("");
   const [reason, setReason] = useState("");
   const [reverseItc, setReverseItc] = useState(false);   // follows the reason chosen
@@ -936,9 +936,9 @@ function AdjustStockModal({
   const givesBack = direction === "decrease" && reverseItc;
   const lost = parseQuantity(quantity);
 
-  const reasonOptions = ADJUSTMENT_REASONS.filter((r) => r.direction === "both" || r.direction === direction);
+  const reasonOptions = direction === "" ? [] : ADJUSTMENT_REASONS.filter((r) => r.direction === "both" || r.direction === direction);
 
-  function onDirectionChange(next: "increase" | "decrease") {
+  function onDirectionChange(next: "" | "increase" | "decrease") {
     setDirection(next);
     const stillValid = ADJUSTMENT_REASONS.find((r) => r.value === reason && (r.direction === "both" || r.direction === next));
     setReason(stillValid?.value ?? "");
@@ -953,6 +953,7 @@ function AdjustStockModal({
 
   async function submit() {
     if (dates.first) { dates.refuseWith(setError); return; }
+    if (direction === "") { setError("Say whether the stock went down or up."); return; }
     const qty = parseFloat(quantity);
     if (!(qty > 0)) { setError("Enter a quantity greater than 0."); return; }
     if (!reason) { setError("Choose the reason: it decides the entry, and whether the credit on the goods is given back."); return; }
@@ -992,8 +993,9 @@ function AdjustStockModal({
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Direction</label>
-              <Select aria-label="Direction" value={direction} onChange={(e) => onDirectionChange(e.target.value as "increase" | "decrease")}
+              <Select aria-label="Direction" value={direction} onChange={(e) => onDirectionChange(e.target.value as "" | "increase" | "decrease")}
                 size="sm">
+                <option value="">Choose</option>
                 <option value="decrease">Decrease (loss / write-off)</option>
                 <option value="increase">Increase (surplus found)</option>
               </Select>
@@ -1009,7 +1011,7 @@ function AdjustStockModal({
             <label className="block text-xs font-medium text-ps-label mb-1">Reason</label>
             <Select aria-label="Reason" value={reason} onChange={(e) => onReasonChange(e.target.value)}
               size="sm">
-              <option value="">Choose</option>
+              <option value="">{direction === "" ? "Choose the direction first" : "Choose"}</option>
               {reasonOptions.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
             </Select>
           </div>

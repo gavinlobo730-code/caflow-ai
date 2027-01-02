@@ -809,8 +809,8 @@ export type CancelIn = {
 };
 export type CapacityUpdate = {
   user_id: string;
-  weekly_capacity_hours?: number;
-  max_concurrent_tasks?: number;
+  weekly_capacity_hours: number;
+  max_concurrent_tasks: number;
 };
 export type CapitaliseIn = {
   client_id: string;
@@ -2095,8 +2095,8 @@ export type DraftLine = {
   what?: string | null;
   quantity?: number | string;
   amount_paise?: number | null;
-  for_one: boolean;
-  includes_gst: boolean;
+  for_one: boolean | null;
+  includes_gst: boolean | null;
   gst_percent_said?: string | null;
 };
 export type DriftDocuments = {

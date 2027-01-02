@@ -155,13 +155,13 @@ def test_a_step_with_no_recorded_estimate_leaves_the_task_unestimated(db):
 
 
 def test_the_team_figure_counts_active_members_and_their_configured_week(db):
-    """A member with no capacity row takes the same default the workload screen
-    already applies to them, so the two figures agree. u3 is inactive."""
-    from repositories.capacity_repository import DEFAULT_WEEKLY_HOURS
-
+    """Only what somebody recorded. A member with no capacity row is counted beside it and was given forty hours until POST-A-998. u3 is inactive."""
     out = svc.capacity_risk(db, PARTNER, today=MONDAY)
     assert out["people"] == 2
-    assert out["configured_weekly_hours"] == 45 + DEFAULT_WEEKLY_HOURS
+    assert (out["configured_weekly_hours"], out["people_without_hours"]) == (45, 1)
+    db._tables["user_capacity"] = []
+    nobody = svc.capacity_risk(db, PARTNER, today=MONDAY)
+    assert (nobody["configured_weekly_hours"], nobody["people_without_hours"]) == (None, 2)
 
 
 def test_overdue_work_is_read_and_kept_out_of_the_weeks(db):

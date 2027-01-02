@@ -26,9 +26,9 @@ def due(offset_days: int, *, source: str = "task", hours=None) -> cr.DueItem:
     )
 
 
-def run(items, *, today=MONDAY, people=5, hours=200, weeks=13, folded=0):
+def run(items, *, today=MONDAY, people=5, hours=200, weeks=13, folded=0, without_hours=0):
     return cr.forecast(items, today=today, people=people,
-                       configured_weekly_hours=hours,
+                       configured_weekly_hours=hours, people_without_hours=without_hours,
                        obligations_folded_into_tasks=folded,
                        weeks_ahead=weeks)
 

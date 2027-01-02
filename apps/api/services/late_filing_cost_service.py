@@ -254,7 +254,8 @@ def _itr(facts: Facts, row: dict) -> LateCost:
     income = None if computed is None else int(computed.get("taxable_income_paise") or 0)
     # A society's record does not say which of the two it is; the computation does. A co-operative society has no exemption limit, so any income has to be returned.
     computed_as = (((computed or {}).get("computation_json") or {}).get("assessee") or {}).get("kind")
-    exempt = 0 if computed_as == "cooperative_society" else statutory_rates.rates_for(fy).new_regime_slabs[0].upto_paise or 0
+    own = statutory_rates.RATES_BY_FY.get(fy)
+    exempt = 0 if computed_as == "cooperative_society" else (own.new_regime_slabs[0].upto_paise or 0) if own else None
     fee, said = late_return_fee.late_return_fee(fy, income, always_files=bool(kind and is_entity(kind)), exempt_up_to_paise=exempt)
     interest = None if computed is None else compute_234a_interest(
         tax_on_total_income_paise=int(computed.get("tax_liability_paise") or 0), tds_tcs_paise=int(computed.get("tds_deducted_paise") or 0),

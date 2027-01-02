@@ -11,6 +11,8 @@ WHAT WAS WRONG
 """
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from fastapi import HTTPException
 
@@ -63,7 +65,6 @@ def test_recording_that_it_was_empty_gives_the_figure_and_so_does_recording_what
 
 
 def test_late_interest_is_not_worked_on_a_cash_figure_that_is_not_there_and_the_late_fee_still_is(july):
-    from datetime import date
     built = grs.gstr3b_from_books(july, FIRM, CLI, "072025", GSTIN, filed_on=date(2025, 9, 20))
     late = built["late_filing"]
     assert late["available"] and late["days_late"] == 31
@@ -131,3 +132,15 @@ def test_the_month_report_and_the_assistant_say_it_too(july):
     assert any(line["note"] == cl.NOT_RECORDED_SENTENCE for line in fact.lines)
     _record(july)
     assert report_transactions_service.gst_summary(july, FIRM, CLI, "2025-07")["gstr3b"]["cash_payable"] == 180000
+
+
+def test_a_turnover_that_could_not_be_read_is_not_called_not_recorded(july, monkeypatch):
+    """A failed read came back as nothing recorded, and the late fee's sentence asks for a figure the client may have on file (POST-A-998). Both returns say the read failed."""
+    def down(*_a, **_k):
+        raise RuntimeError("the database did not answer")
+    read = grs.gstr3b_from_books(july, FIRM, CLI, "072025", GSTIN, filed_on=date(2025, 9, 20))["late_filing"]
+    assert grs.TURNOVER_NOT_READ not in read["caveats"]
+    monkeypatch.setattr(grs.client_gst_turnover_service, "turnover_governing_period", down)
+    assert grs.TURNOVER_NOT_READ in grs.gstr3b_from_books(july, FIRM, CLI, "072025", GSTIN, filed_on=date(2025, 9, 20))["late_filing"]["caveats"]
+    said = [str(v) for v in grs.gstr1_from_books(july, FIRM, CLI, "072025", GSTIN)["validation_warnings"]]
+    assert sum(grs.TURNOVER_NOT_READ in v for v in said) == 1

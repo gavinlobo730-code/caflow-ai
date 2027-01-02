@@ -136,10 +136,12 @@ class CapacityRisk:
     obligations_folded_into_tasks: int
     median_week_items: Optional[int]
     peak_weeks: tuple[str, ...]
-    #: Headcount and the sum of their configured weeks. BESIDE the load, never
-    #: multiplied into it — see the module header.
+    #: Headcount, the sum of the weeks somebody recorded for them (None where nobody's
+    #: is) and how many have none. BESIDE the load, never multiplied into it — see the
+    #: module header.
     people: int
-    configured_weekly_hours: int
+    configured_weekly_hours: Optional[int]
+    people_without_hours: int
     not_forecast: tuple[str, ...] = field(default=NOT_FORECAST)
 
 
@@ -160,7 +162,8 @@ def forecast(items: Iterable[DueItem],
              *,
              today: date,
              people: int,
-             configured_weekly_hours: int,
+             configured_weekly_hours: Optional[int],
+             people_without_hours: int,
              obligations_folded_into_tasks: int = 0,
              weeks_ahead: int = DEFAULT_WEEKS_AHEAD) -> CapacityRisk:
     """The next `weeks_ahead` weeks, the overdue and undated work apart.
@@ -235,4 +238,5 @@ def forecast(items: Iterable[DueItem],
         peak_weeks=tuple(peaks),
         people=people,
         configured_weekly_hours=configured_weekly_hours,
+        people_without_hours=people_without_hours,
     )

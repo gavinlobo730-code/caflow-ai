@@ -1,4 +1,5 @@
 import logging
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from models.common import api_response
@@ -8,7 +9,7 @@ from domain.practice import obligation_estimate, task_estimate
 from domain.practice.compliance_overdue import obligation_kind
 from repositories.compliance_effort_repository import compliance_effort_repo
 from core.db_paging import fetch_all
-from repositories.capacity_repository import capacity_repo, DEFAULT_WEEKLY_HOURS, DEFAULT_MAX_TASKS
+from repositories.capacity_repository import capacity_repo
 from services import capacity_risk_service
 
 from datetime import timedelta
@@ -55,21 +56,17 @@ _get_db = db_provider.service_db
 
 class CapacityUpdate(BaseModel):
     user_id: str
-    weekly_capacity_hours: int = Field(DEFAULT_WEEKLY_HOURS, ge=1, le=100)
-    max_concurrent_tasks: int = Field(DEFAULT_MAX_TASKS, ge=1, le=100)
+    weekly_capacity_hours: int = Field(ge=1, le=100)
+    max_concurrent_tasks: int = Field(ge=1, le=100)
 
 
 @router.get("/capacity")
 def list_capacity(current_user: dict = Depends(rbac("workload", "read"))):
-    """List configured capacity for all firm users (defaults applied client-side)."""
+    """The weekly hours and task limit recorded for each member. A member not in the list has none recorded."""
     firm_id = current_user.get("firm_id")
     rows = capacity_repo.find_all(firm_id=firm_id)
     return api_response(True, {
         "capacities": rows,
-        "defaults": {
-            "weekly_capacity_hours": DEFAULT_WEEKLY_HOURS,
-            "max_concurrent_tasks": DEFAULT_MAX_TASKS,
-        },
     })
 
 
@@ -95,7 +92,7 @@ def set_capacity(body: CapacityUpdate, current_user: dict = Depends(rbac("worklo
 UTILISATION_COUNTS = (
     "For a person who logged time since Monday, counts every hour they logged, on every client of the practice, "
     "not only the clients you can open. For a person who logged none, counts their open tasks against their task limit, "
-    "on the clients you can open."
+    "on the clients you can open. A person whose weekly hours and task limit nobody has recorded has no figure and is not in the average."
 )
 
 
@@ -288,20 +285,22 @@ def get_team_workload(current_user: dict = Depends(rbac("workload", "read"))):
         # counted beside them, never averaged over (`domain/practice/task_estimate`).
         expected = task_estimate.summarise(t.get("estimated_minutes") for t in utasks)
 
-        cap = capacity_map.get(uid, {})
-        weekly_hours = cap.get("weekly_capacity_hours", DEFAULT_WEEKLY_HOURS)
-        max_tasks = cap.get("max_concurrent_tasks", DEFAULT_MAX_TASKS)
+        # A person whose week nobody recorded was measured against forty hours and fifteen tasks until POST-A-998. They have no utilisation now.
+        cap = capacity_map.get(uid)
+        weekly_hours = int(cap["weekly_capacity_hours"]) if cap else None
+        max_tasks = int(cap["max_concurrent_tasks"]) if cap else None
         logged_min = minutes_logged.get(uid, 0)
 
         # Utilisation = time logged this week vs configured weekly capacity.
         # Falls back to task-count utilisation when no time has been logged.
-        if logged_min > 0:
+        utilisation: Optional[int] = None
+        if weekly_hours is not None and logged_min > 0:
             utilisation = round((logged_min / (weekly_hours * 60)) * 100)
-        else:
+        elif max_tasks is not None and logged_min == 0:
             utilisation = min(100, round((active / max(max_tasks, 1)) * 100))
 
-        is_overloaded = utilisation > 100 or active > max_tasks or overdue > 3
-        is_underutilised = utilisation < 40 and active < 3
+        is_overloaded = overdue > 3 or (utilisation is not None and utilisation > 100) or (max_tasks is not None and active > max_tasks)
+        is_underutilised = utilisation is not None and utilisation < 40 and active < 3
 
         member = {
             "user_id": uid,
@@ -339,7 +338,8 @@ def get_team_workload(current_user: dict = Depends(rbac("workload", "read"))):
 
     total_active = sum(m["active_tasks"] for m in members)
     total_overdue = sum(m["overdue_tasks"] for m in members)
-    avg_util = round(sum(m["utilisation_pct"] for m in members) / len(members)) if members else 0
+    measured = [m["utilisation_pct"] for m in members if m["utilisation_pct"] is not None]
+    avg_util = round(sum(measured) / len(measured)) if measured else None
 
     members.sort(key=lambda m: m["active_tasks"], reverse=True)
 
@@ -350,6 +350,7 @@ def get_team_workload(current_user: dict = Depends(rbac("workload", "read"))):
         "overloaded_count": len(overloaded),
         "underutilised_count": len(underutilised),
         "avg_utilisation_pct": avg_util,
+        "members_without_capacity": len([m for m in members if m["weekly_capacity_hours"] is None]),
         "utilisation_counts": UTILISATION_COUNTS,
         "unassigned": {
             "count": len(unassigned_tasks),

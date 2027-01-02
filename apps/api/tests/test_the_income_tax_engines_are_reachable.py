@@ -172,21 +172,21 @@ def test_a_turnover_over_the_ceiling_is_refused_with_the_reason():
 
 
 def test_a_year_not_held_says_its_figures_are_another_years():
-    """§44AD, §44ADA and §44AE answer a year the registry does not hold with the
-    latest verified year's limits. The answer names the year used and says so
-    in words; a held year says nothing (POST-A-732)."""
+    """§44AD, §44ADA and §44AE answer the year that awaits its Finance Act with the
+    year before's limits. The answer names the year used and says so in words; a
+    held year says nothing (POST-A-732), and any other year is refused (POST-A-998)."""
     for call, body in (
         (it.compute_presumptive_44ad, income_tax_requests.Compute44ADRequest(
-            fy="2020-21", assessee_kind="individual", turnover_paise=50_00_000_00)),
+            fy="2027-28", assessee_kind="individual", turnover_paise=50_00_000_00)),
         (it.compute_presumptive_44ada, income_tax_requests.Compute44ADARequest(
-            fy="2020-21", assessee_kind="individual", gross_receipts_paise=40_00_000_00)),
+            fy="2027-28", assessee_kind="individual", gross_receipts_paise=40_00_000_00)),
         (it.compute_presumptive_44ae, income_tax_requests.Compute44AERequest(
-            fy="2020-21", vehicles=[income_tax_requests.GoodsCarriageInput(gross_vehicle_weight_kg=16_500,
+            fy="2027-28", vehicles=[income_tax_requests.GoodsCarriageInput(gross_vehicle_weight_kg=16_500,
                                                           months_owned=12)])),
     ):
         data = call(body, CALLER)["data"]
-        assert data["rates_verified"] is False and data["fy"] != "2020-21"
-        assert "2020-21" in data["rate_gap"] and "No section 44AD" in data["rate_gap"]
+        assert data["rates_verified"] is False and data["fy"] != "2027-28"
+        assert "2027-28" in data["rate_gap"] and "No section 58(2) (2025 Act) figures are held" in data["rate_gap"]
     held = it.compute_presumptive_44ada(income_tax_requests.Compute44ADARequest(
         fy="2025-26", assessee_kind="individual", gross_receipts_paise=40_00_000_00), CALLER)["data"]
     assert held["rates_verified"] is True and held["rate_gap"] is None and held["fy"] == "2025-26"

@@ -36,7 +36,6 @@ from domain.practice import obligation_estimate, task_estimate
 from repositories.compliance_effort_repository import compliance_effort_repo
 from domain.risk.register import SETTLED_FILING_STATUSES
 from domain.practice.compliance_overdue import as_calendar_entry
-from repositories.capacity_repository import DEFAULT_WEEKLY_HOURS
 
 #: Statuses that mean the work is done. Everything else is outstanding —
 #: written this way round rather than as a list of live statuses, because
@@ -184,9 +183,8 @@ def capacity_risk(db, current_user: dict, *,
     active = [u for u in users if u.get("is_active") is not False]
     caps = (db.table("user_capacity").select("user_id, weekly_capacity_hours")
             .eq("firm_id", firm_id).execute().data) or []
-    hours_by_user = {str(c["user_id"]): int(c.get("weekly_capacity_hours")
-                                            or DEFAULT_WEEKLY_HOURS)
-                     for c in caps}
+    hours_by_user = {str(c["user_id"]): int(c["weekly_capacity_hours"]) for c in caps}
+    recorded = [hours_by_user[str(u["id"])] for u in active if str(u["id"]) in hours_by_user]
 
     # The undated tasks are handed in as items with no date; the rule counts
     # them and places none, which is where that decision belongs.
@@ -197,10 +195,10 @@ def capacity_risk(db, current_user: dict, *,
         items,
         today=today,
         people=len(active),
-        # A member with no capacity row takes the same default the workload
-        # screen already applies to them, so the two figures agree.
-        configured_weekly_hours=sum(
-            hours_by_user.get(str(u["id"]), DEFAULT_WEEKLY_HOURS) for u in active),
+        # Only what somebody recorded. A member with no capacity row is counted
+        # beside the total and was given forty hours until POST-A-998.
+        configured_weekly_hours=sum(recorded) if recorded else None,
+        people_without_hours=len(active) - len(recorded),
         obligations_folded_into_tasks=folded,
         weeks_ahead=weeks_ahead,
     )
@@ -231,6 +229,7 @@ def as_payload(answer: rule.CapacityRisk) -> dict:
         "peak_weeks": list(answer.peak_weeks),
         "people": answer.people,
         "configured_weekly_hours": answer.configured_weekly_hours,
+        "people_without_hours": answer.people_without_hours,
         "peak_multiple": rule.PEAK_MULTIPLE,
         "not_forecast": list(answer.not_forecast),
     }

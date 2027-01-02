@@ -29,15 +29,19 @@ AUDIT_FEE_UP_TO_ONE_MONTH_PAISE = 75_000_00
 AUDIT_FEE_AFTER_PAISE = 1_50_000_00
 
 
-def late_return_fee(financial_year: str, total_income_paise: Optional[int], *, always_files: bool, exempt_up_to_paise: int) -> tuple[Optional[int], str]:
-    """(the fee, the section it is under), or (None, why there is no figure). `always_files` is a company or a firm."""
+def late_return_fee(financial_year: str, total_income_paise: Optional[int], *, always_files: bool, exempt_up_to_paise: Optional[int]) -> tuple[Optional[int], str]:
+    """(the fee, the section it is under), or (None, why there is no figure). `always_files` is a company or a firm. `exempt_up_to_paise` is the year's own limit, None where that year
+    is not held: another year's used to be measured against (POST-A-998)."""
     if financial_year < FIRST_FY_READ:
         return None, "The fee for a late return was in two steps by date for this year, which this software does not hold."
     section = "section 428 of the Income-tax Act 2025" if financial_year >= FIRST_TAX_YEAR else "section 234F"
     if total_income_paise is None:
         return None, f"The fee under {section} goes by the total income, and no computation is attached to this return."
-    if not always_files and total_income_paise <= exempt_up_to_paise:
-        return None, f"The fee under {section} is only for a person who had to file, and this total income alone does not say so."
+    if not always_files:
+        if exempt_up_to_paise is None:
+            return None, f"The fee under {section} is only for a person who had to file, and the income limit of FY {financial_year} is not held here to say so."
+        if total_income_paise <= exempt_up_to_paise:
+            return None, f"The fee under {section} is only for a person who had to file, and this total income alone does not say so."
     return (FEE_SMALL_INCOME_PAISE if total_income_paise <= SMALL_INCOME_PAISE else FEE_PAISE), section
 
 

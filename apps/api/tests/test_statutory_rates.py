@@ -9,7 +9,10 @@ Budget 2025's ₹12L new-regime rebate and marginal relief.
 """
 from datetime import date
 
+import pytest
+
 from domain.income_tax.statutory_rates import (
+    YearNotHeld, fy_rate_gap,
     LATEST_VERIFIED_FY, RATES_BY_FY, current_fy, rates_for, slab_tax_paise,
     apply_rebate_87a, apply_surcharge_with_marginal_relief, cess_paise,
 )
@@ -39,10 +42,23 @@ def test_rates_for_defaults_to_current_fy():
     assert rates_for() is not None  # smoke: no crash, resolves the real "today"
 
 
-def test_rates_for_unknown_future_fy_falls_back_to_latest_verified():
-    r = rates_for("2030-31")
-    assert r.fy == "2026-27"
-    assert r.verified is True
+def test_only_the_year_that_awaits_its_finance_act_is_worked_at_another_years_rates():
+    """Section 530 of the 2025 Act: until Parliament has provided for a tax year, the preceding year's provision or the Bill's has effect, whichever favours the
+    assessee. No provision puts one year's rates in the place of any other year's, so those are refused (POST-A-998)."""
+    assert rates_for("2027-28").fy == "2026-27" and "section 530" in fy_rate_gap("2027-28")
+    for fy in ("2030-31", "2020-21", "2014-15"):
+        with pytest.raises(YearNotHeld, match=f"FY {fy}, so nothing is worked out for it. The years held are FY 2021-22 to FY 2026-27"):
+            rates_for(fy)
+
+
+def test_every_route_says_it_in_words():
+    """One handler for the whole API, so a route that reaches a year with no rates answers with the sentence and not with a failure."""
+    import asyncio
+    import json
+    import main
+    assert main.app.exception_handlers[YearNotHeld] is main.year_not_held_handler
+    answer = asyncio.run(main.year_not_held_handler(None, YearNotHeld("No rates.")))
+    assert answer.status_code == 422 and json.loads(answer.body) == {"success": False, "data": None, "error": "No rates.", "detail": "No rates."}
 
 
 def test_fy_2026_27_is_verified_against_the_finance_act_2026():

@@ -51,6 +51,7 @@ from domain.tds.provisions import both, certificate, provision
 from domain.tds import manual_register, payment_kind
 from services.tds_register_lists_service import TDS_LIST_MAX
 from domain.money_sentence import rupee_text
+from domain.money_text import percent_text
 
 router = APIRouter(prefix="/api/tds-workspace", tags=["tds_workspace"])
 _logger = logging.getLogger("caflow.tds_workspace")
@@ -939,7 +940,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     from datetime import date as _date
     from domain.tds.tds_computer import is_company_pan
     from domain.tds.residency import deduction_section_refusal, is_non_resident
-    from domain.tds.section_rates import (aggregate_note, is_monthly, rule_on, split_note, tds_rates_for,
+    from domain.tds.section_rates import (aggregate_note, is_monthly, no_pan_floor_bps, rule_on, split_note, tds_rates_for,
                                          rates_are_verified as resident_rates_are_verified)
     from services.tds_register_service import fy_quarter
 
@@ -1063,10 +1064,9 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
         rate_basis = ("Charged as for a payee with no PAN: what was typed in the PAN box is not a PAN, "
                       f"and {provision('pan_not_valid', fy_label=fy)} treats a PAN that is invalid as not furnished. Correct it and the rate is read again.")
     else:
-        rate_basis = (
-            "Charged at the non-individual rate: no PAN is on file to read the "
-            "payee's type from, so the higher rate applies by default."
-        )
+        # Said "the non-individual rate" beside a tax of 20% until POST-A-998: with no PAN the section's two limbs are not what decides, the floor is.
+        rate_basis = (f"Charged as for a payee with no PAN, because no PAN is on file: {provision('no_pan', fy_label=fy)} takes the section's own rate or "
+                      f"{percent_text(no_pan_floor_bps(section, fy))}, whichever is higher. Record the PAN and the rate is read again.")
 
     # WHAT A PERSON WHO MAY NOT SEE PURCHASE DOCUMENTS IS TOLD (POST-A-078). A supplier's year includes its purchase bills, and the
     # explanation's figures and sentence state that year; a member the Team grid keeps out of purchase documents (`accounting` read) gets

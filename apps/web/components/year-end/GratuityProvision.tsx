@@ -35,7 +35,7 @@ export function GratuityProvision({ engagementId, onRecorded }: { engagementId: 
   const [working, setWorking] = useState<GratuityWorking | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [basis, setBasis] = useState<GratuityBasis>("actuary");
+  const [basis, setBasis] = useState<GratuityBasis | "">("");   // asked, never started on one of the three
   const [figure, setFigure] = useState("");
   const [fund, setFund] = useState("");
   const [by, setBy] = useState("");
@@ -77,6 +77,7 @@ export function GratuityProvision({ engagementId, onRecorded }: { engagementId: 
   }
 
   async function record() {
+    if (basis === "") { setProblem("Choose what this year's accounts carry for gratuity."); return; }
     const obligation = basis === "actuary" ? paiseFromRupeeInput(figure) : null;
     if (basis === "actuary" && obligation === null) { setProblem("Type the actuary's figure as an amount in rupees."); return; }
     const held = basis === "not_provided" || !fund.trim() ? 0 : paiseFromRupeeInput(fund);
@@ -111,7 +112,7 @@ export function GratuityProvision({ engagementId, onRecorded }: { engagementId: 
       <div className="flex items-start justify-between gap-3 max-sm:flex-col">
         <h2 className="text-xs font-semibold text-ps-ink">Gratuity owed to the staff</h2>
         {mayRecord && at && !open ? (
-          <Button type="button" size="sm" variant={at.state === "open" ? "default" : "outline"} onClick={() => { setOpen(true); setBasis(maySeePay ? "formula" : "actuary"); }}>
+          <Button type="button" size="sm" variant={at.state === "open" ? "default" : "outline"} onClick={() => { setOpen(true); setBasis(""); }}>
             {answer ? "Record it again" : "Answer it"}
           </Button>
         ) : null}
@@ -131,7 +132,8 @@ export function GratuityProvision({ engagementId, onRecorded }: { engagementId: 
       {open ? (
         <div className="rounded-xl border border-ps-border p-3 space-y-3">
           <Field label="What this year's accounts carry">
-            <Select size="sm" value={basis} onChange={(e) => { setBasis(e.target.value as GratuityBasis); setProblem(null); }}>
+            <Select size="sm" value={basis} onChange={(e) => { setBasis(e.target.value as GratuityBasis | ""); setProblem(null); }}>
+              <option value="">Choose</option>
               {(Object.keys(HOW) as GratuityBasis[]).filter((k) => k !== "formula" || maySeePay).map((k) => <option key={k} value={k}>{HOW[k]}</option>)}
             </Select>
           </Field>
@@ -154,15 +156,15 @@ export function GratuityProvision({ engagementId, onRecorded }: { engagementId: 
               </div>
             </div>
           ) : null}
-          {basis !== "not_provided" ? (
+          {basis === "" ? null : basis !== "not_provided" ? (
             <Field label="Held by a gratuity fund or insurer towards it (₹), if any"><Input size="sm" inputMode="decimal" value={fund} onChange={(e) => setFund(e.target.value)} /></Field>
           ) : (
             <Field label="Why none is provided"><Input size="sm" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} /></Field>
           )}
-          {basis !== "actuary" && notes?.company ? <p className="text-2xs text-ps-label">{notes.company}</p> : null}
+          {basis !== "" && basis !== "actuary" && notes?.company ? <p className="text-2xs text-ps-label">{notes.company}</p> : null}
           <div className="flex justify-end gap-2">
             <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { setOpen(false); setProblem(null); }}>Cancel</Button>
-            <Button type="button" size="sm" flight={flight} disabled={busy || (basis === "formula" && !working)} onClick={() => record()}>
+            <Button type="button" size="sm" flight={flight} disabled={busy || basis === "" || (basis === "formula" && !working)} onClick={() => record()}>
               {busy ? "Working…" : basis === "not_provided" ? "Record that none is provided" : "Record it and prepare the entry"}
             </Button>
           </div>

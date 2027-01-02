@@ -341,6 +341,15 @@ async def permission_denied_handler(request: Request, exc: PermissionDeniedError
     )
 
 
+# A YEAR WHOSE RATES ARE NOT HELD HAS NO FIGURE (POST-A-998), and every route that reaches one says so in the registry's own sentence.
+from domain.income_tax.statutory_rates import YearNotHeld
+
+
+@app.exception_handler(YearNotHeld)
+async def year_not_held_handler(request: Request, exc: YearNotHeld):
+    return JSONResponse(status_code=422, content={"success": False, "data": None, "error": str(exc), "detail": str(exc)})
+
+
 # ops-30: a public route's 429 in the house envelope, with Retry-After (middleware/public_rate_limit.py).
 # `TooManyRequests` is an HTTPException, so this one is looked up first by its own class and every other
 # HTTPException keeps FastAPI's default answer.

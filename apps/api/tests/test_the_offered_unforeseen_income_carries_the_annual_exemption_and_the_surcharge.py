@@ -140,9 +140,11 @@ def test_a_slab_taxed_gain_is_offered_with_no_tax_and_a_crypto_gain_with_no_surc
 def test_a_year_the_registry_does_not_hold_is_not_filled_with_another_years_figure():
     assert "2019-20" not in sr.RATES_BY_FY
     got, notes = _offer([_t("a", "2019-06-01", 5_00_000_00, engine_tax=77_00_000)], "2019-20", 1_50_000_000_00)
-    assert got[0].tax_before_surcharge_paise == 77_00_000 and got[0].surcharge_paise == 0
-    assert any(n == sr.fy_rate_gap("2019-20") for n in notes)
-    assert any("NOT applied" in n for n in notes)
+    assert (got[0].tax_before_surcharge_paise, got[0].surcharge_paise, got[0].tax_paise) == (None, 0, None) and notes == [sr.fy_rate_gap("2019-20")]
+    # The year straight after the last one held is the exception the law makes (s.530): it is worked, and says at whose rates.
+    awaited = f"{int(sr.LATEST_VERIFIED_FY[:4]) + 1}-{(int(sr.LATEST_VERIFIED_FY[:4]) + 2) % 100:02d}"
+    got, notes = _offer([_t("a", f"{awaited[:4]}-06-01", 5_00_000_00)], awaited, None)
+    assert got[0].tax_before_surcharge_paise and notes[0] == sr.fy_rate_gap(awaited) and "section 530" in notes[0]
 
 
 def test_a_held_but_unverified_year_applies_the_registry_and_says_it_is_unverified(monkeypatch):

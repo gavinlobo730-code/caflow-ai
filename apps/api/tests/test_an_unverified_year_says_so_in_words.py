@@ -57,20 +57,19 @@ def test_the_verified_year_carries_no_provenance_warning():
 
 
 def test_a_year_the_registry_does_not_hold_still_gets_its_own_sentence():
-    """The older branch is untouched and is a DIFFERENT sentence: a substitution
-    and a carry-forward are different problems."""
-    r = _compute("2019-20")
+    """A DIFFERENT sentence: a year worked at the year before's rates until its Act is in force and a carry-forward are different problems."""
+    r = _compute("2027-28")
     assert r.rates_verified is False
-    assert any("No rates are held for FY 2019-20" in w for w in r.warnings)
+    assert any("The Finance Act for FY 2027-28 is not held here" in w for w in r.warnings)
     assert not any("carried forward" in w for w in r.warnings)
 
 
 def test_the_two_unverified_sentences_are_not_interchangeable():
     held = " ".join(_compute("2026-27").warnings)
-    missing = " ".join(_compute("2019-20").warnings)
+    missing = " ".join(_compute("2027-28").warnings)
     assert held != missing
     assert "carried forward" in held
-    assert "No rates are held" in missing
+    assert "is not final" in missing
 
 
 def test_an_entity_computation_says_it_too():
