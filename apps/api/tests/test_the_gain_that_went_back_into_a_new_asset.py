@@ -550,16 +550,16 @@ def test_a_transferred_new_asset_is_reported_and_no_earlier_year_recomputed():
     assert any("withdraws this exemption" in c for c in bonds.claims[0].caveats)
 
 
-def test_the_net_consideration_caveat_names_what_the_register_does_not_hold():
-    r = _compute(reinvestments=(
-        _claim("54F", cost_paise=50_00_000 * 100, other_residential_houses_owned=0),))
-    assert any("s.48(i)" in c and "understated" in c for c in r.caveats)
+def test_the_net_consideration_caveat_says_what_is_not_recorded():
+    claims = (_claim("54F", cost_paise=50_00_000 * 100, other_residential_houses_owned=0),)
+    assert any("What selling this asset cost is not recorded" in c and "understated" in c for c in _compute(reinvestments=claims).caveats)
+    assert not any("What selling this asset cost" in c for c in _compute(reinvestments=claims, net_consideration_is_gross=False).caveats)
 
 
 def test_the_caveat_is_not_emitted_where_no_section_apportions():
     r = _compute(transferred_asset_nature=rex.NATURE_RESIDENTIAL_HOUSE,
                  reinvestments=(_claim("54", cost_paise=25_00_000 * 100),))
-    assert not any("s.48(i)" in c for c in r.caveats)
+    assert not any("What selling this asset cost" in c for c in r.caveats)
 
 
 # ══ the service — which facts it reads ═══════════════════════════════════════
@@ -640,7 +640,7 @@ def test_a_row_becomes_a_reinvestment_with_no_field_defaulted_away():
 
 def test_an_entry_with_no_sale_date_refuses_rather_than_measuring_a_window():
     r = cgx.exemption_for_entry(
-        {"sale_value_paise": 100, "purchase_cost_paise": 50}, [], client_id="C1")
+        {"sale_value_paise": 100, "purchase_cost_paise": 50, "transfer_expense_paise": 0}, [], client_id="C1")
     assert r.total_exemption_paise == 0
     assert any("no sale date" in g for g in r.gaps)
 

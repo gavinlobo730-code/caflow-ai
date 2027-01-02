@@ -9,7 +9,9 @@ from core.authz import assert_client_access
 from services import income_tax_block_names
 from models.fy import FYLabel
 from core import db_provider
-from models.income_tax_requests import Section32BlockIn, Section32BlockRemainsIn, Section32BlockRowIn, Section32BusinessIn
+from models.income_tax_requests import (
+    Section32BlockIn, Section32BlockRemainsIn, Section32BlockRowIn, Section32BlockSellingCostIn, Section32BusinessIn,
+)
 from services.income_tax import return_working
 
 _db = db_provider.service_db
@@ -46,7 +48,7 @@ def set_section_32_block_row(*, req: Section32BlockRowIn, current_user: dict):
     return _write_one(firm_id, req, found["id"], {"itr_schedule_row": req.itr_schedule_row})
 
 
-def _recorded_block(db, firm_id: str, req: Section32BlockRowIn | Section32BlockRemainsIn) -> dict:
+def _recorded_block(db, firm_id: str, req: Section32BlockRowIn | Section32BlockRemainsIn | Section32BlockSellingCostIn) -> dict:
     """The block the request names, as recorded; a 404 where there is none, never an insert."""
     found = (db.table("income_tax_asset_blocks").select("id, rate_percent")
              .eq("firm_id", firm_id).eq("client_id", req.client_id)
@@ -57,7 +59,7 @@ def _recorded_block(db, firm_id: str, req: Section32BlockRowIn | Section32BlockR
     return found[0]
 
 
-def _write_one(firm_id: str, req: Section32BlockRowIn | Section32BlockRemainsIn, block_id: str, change: dict) -> dict:
+def _write_one(firm_id: str, req: Section32BlockRowIn | Section32BlockRemainsIn | Section32BlockSellingCostIn, block_id: str, change: dict) -> dict:
     """One fact of one recorded block, and nothing else about it."""
     out = (_db().table("income_tax_asset_blocks").update({**change, "updated_at": datetime.now(timezone.utc).isoformat()})
            .eq("id", block_id).eq("firm_id", firm_id).eq("client_id", req.client_id)
@@ -77,6 +79,19 @@ def set_section_32_block_remains(*, req: Section32BlockRemainsIn, current_user: 
     assert_client_access(current_user, req.client_id)
     db, firm_id = _db(), current_user["firm_id"]
     return _write_one(firm_id, req, _recorded_block(db, firm_id, req)["id"], {"assets_remain": req.assets_remain})
+
+
+def set_section_32_block_selling_cost(*, req: Section32BlockSellingCostIn, current_user: dict):
+    """Record, or take back, what selling the assets that left a block this year cost (POST-A-998).
+
+    §50(1)(i) and §48(i) take "expenditure incurred wholly and exclusively in connection with such transfer" off the price; the register
+    of assets holds what each was sold for and not what the sale cost. A door of its own for the reason the two above are.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal
+    """
+    assert_client_access(current_user, req.client_id)
+    db, firm_id = _db(), current_user["firm_id"]
+    return _write_one(firm_id, req, _recorded_block(db, firm_id, req)["id"], {"transfer_expense_paise": req.transfer_expense_paise})
 
 
 def section_32_appendix_i(*, current_user: dict):
@@ -142,6 +157,8 @@ def upsert_section_32_block(*, req: Section32BlockIn, current_user: dict):
         # (CLAUDE.md).
         "created_by": current_user.get("id"),
     }
+    if "transfer_expense_paise" in req.model_fields_set:
+        row["transfer_expense_paise"] = req.transfer_expense_paise
     if "itr_schedule_row" in req.model_fields_set:
         # Written only when it was SENT, so a request that predates the field does not null a row somebody recorded, and so the
         # upsert names no column the database may not have yet (migration 552) for a caller that never meant to touch it.

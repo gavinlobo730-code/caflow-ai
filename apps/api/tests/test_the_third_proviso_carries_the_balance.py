@@ -20,7 +20,7 @@ FY_END = date(2026, 3, 31)
 
 
 def _block(**kw) -> Block:
-    base = dict(key="plant", rate_percent=15, opening_wdv_paise=10 * L, assets_remain=True)
+    base = dict(key="plant", rate_percent=15, opening_wdv_paise=10 * L, assets_remain=True, transfer_expense_paise=0)
     base.update(kw)
     return Block(**base)
 

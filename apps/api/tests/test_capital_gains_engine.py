@@ -24,6 +24,7 @@ records a real defect:
 All amounts in integer paise. L = ₹1,00,000 in paise.
 """
 from datetime import date
+from functools import partial
 
 import pytest
 
@@ -33,6 +34,9 @@ from domain.income_tax.capital_gains_engine import (
     SECTION_50AA_FROM, ASSESSEE_RESIDENT_INDIVIDUAL_HUF, ASSESSEE_OTHER,
     ASSESSEE_UNSPECIFIED, GainNotKnown, Improvement,
 )
+
+#: Nothing was spent on selling, and it is said (POST-A-998): what these tests are about is the other facts.
+compute_capital_gains = partial(compute_capital_gains, transfer_expense_paise=0)
 
 L = 100_000 * 100
 

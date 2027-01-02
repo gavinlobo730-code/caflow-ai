@@ -234,6 +234,7 @@ export const scenarios = [
       await page.getByText("Copier paper").first().click();
       await page.getByText("Stock movement ledger").waitFor();
       await page.getByRole("button", { name: /Adjust Stock/ }).click();
+      await page.getByLabel("Direction", { exact: true }).selectOption("decrease");   // asked first (POST-A-998); the reason follows from it
       await page.getByLabel("Quantity", { exact: true }).fill("2");
       await page.getByLabel("Reason", { exact: true }).selectOption("damage");
       await page.getByRole("button", { name: /Save Adjustment/ }).click();

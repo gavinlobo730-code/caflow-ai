@@ -41,6 +41,7 @@ import type { Client } from "@/lib/types";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { Callout, GapList, StatutoryNotes } from "@/components/ui/callout";
 import { AskYesNo } from "@/components/ui/ask-yes-no";
+import { SellingCostAnswer } from "@/components/tax/SellingCost";
 import { Input, Select } from "@/components/ui/field";
 import { YearPicker } from "@/components/ui/year-picker";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
@@ -76,6 +77,8 @@ interface BlockRow {
   /** An asset left the block this year, and what is recorded on whether any remains. */
   asset_left?: boolean;
   assets_remain?: boolean | null;
+  /** What selling the assets that left this year cost: null where nobody has said, 0 where none left. */
+  transfer_expense_paise?: number | null;
   depreciation_paise: number | null;
   additional_depreciation_paise: number | null;
   /** POST-A-114, the third proviso to §32(1): last year's balance allowed this year, and this year's balance carried to next year. */
@@ -236,6 +239,22 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
     } finally {
       setSavingRow(null);
     }
+  }
+
+  /** §50(1)(i): what selling the assets that left the block this year cost. The §50 gain or loss waits for it; the depreciation never does. */
+  async function recordBlockSellingCost(blockKey: string, paise: number | null): Promise<string | null> {
+    if (!clientId) return null;
+    try {
+      const j = await request<ApiEnvelope>("/api/income-tax/section-32/blocks/selling-cost", {
+        method: "PUT",
+        body: JSON.stringify({ client_id: clientId, financial_year: fy, block_key: blockKey, transfer_expense_paise: paise } satisfies Body<"PUT /api/income-tax/section-32/blocks/selling-cost">),
+      });
+      if (!j.success) return j.error ?? "Could not record what selling cost.";
+    } catch (e) {
+      return e instanceof Error ? e.message : "Could not record what selling cost.";
+    }
+    await load();
+    return null;
   }
 
   async function recordRow(blockKey: string, row: string | null) {
@@ -436,6 +455,10 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
                         <div className="mt-1.5 max-w-[16rem]">
                           <AskYesNo label="Does any asset of this block remain at the year end?" value={b.assets_remain ?? null} disabled={busy}
                             no="No, every asset has gone" onChange={v => recordRemains(b.block_key, v)} />
+                          <div className="mt-1.5">
+                            <SellingCostAnswer label={`Cost of selling what left ${b.block_key} (₹)`} disabled={busy}
+                              recorded={b.transfer_expense_paise ?? null} onSave={paise => recordBlockSellingCost(b.block_key, paise)} />
+                          </div>
                         </div>
                       )}
                       {!!b.short_term_capital_gain_paise && (

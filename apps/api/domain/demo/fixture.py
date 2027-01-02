@@ -367,6 +367,8 @@ class DemoCapitalGain:
     sale_date: str
     purchase_cost_paise: int
     sale_value_paise: int
+    #: The brokerage and charges on the contract note, without securities transaction tax (s.48(i)): a fact of the sale, like its price.
+    transfer_expense_paise: int
     is_listed_security: bool = True
     assessee_type: str = "resident_individual_huf"
 
@@ -2261,7 +2263,7 @@ def build(financial_year: str = "2025-26") -> DemoFirm:
                    other_income_paise=85_000_00, savings_interest_paise=12_000_00,
                    capital_gain=DemoCapitalGain(
                        "Listed equity shares (demat)", "equity_shares",
-                       f"{fy_year - 2}-06-15", f"{fy_year}-11-20", 3_00_000_00, 5_20_000_00),
+                       f"{fy_year - 2}-06-15", f"{fy_year}-11-20", 3_00_000_00, 5_20_000_00, 1_300_00),
                    deductions=(("80C", "PPF", 1_50_000_00), ("80D", "Health insurance - self and family", 25_000_00)),
                    take_it_to="filed", filed_on=f"{fy_year + 1}-07-24"),
                registered=False, customers=2, vendors=2,

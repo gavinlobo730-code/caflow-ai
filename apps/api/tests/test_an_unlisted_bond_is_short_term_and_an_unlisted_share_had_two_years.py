@@ -12,12 +12,16 @@ And s.50AA's own fund: a debt fund the section reaches is SHORT-TERM, where the 
 from __future__ import annotations
 
 from datetime import date
+from functools import partial
 from pathlib import Path
 
 import pytest
 
 from domain.income_tax import capital_gains_engine as cg
 from domain.income_tax.capital_gains_engine import compute_capital_gains, is_long_term, long_term_threshold_months
+
+#: Nothing was spent on selling, and it is said (POST-A-998): what these tests are about is the other facts.
+compute_capital_gains = partial(compute_capital_gains, transfer_expense_paise=0)
 
 L = 100_000 * 100
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"

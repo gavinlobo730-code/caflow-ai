@@ -194,7 +194,7 @@ def _endpoint_with(monkeypatch, resolved, *, section_32_complete: bool):
     monkeypatch.setattr(b2t, "resolve_inputs", lambda *a, **k: resolved)
     monkeypatch.setattr(
         "services.section_32_service.section_32_service.assemble",
-        lambda *a, **k: {"is_complete": section_32_complete,
+        lambda *a, **k: {"allowance_is_complete": section_32_complete,
                          "allowance_paise": 4_00_000})
     return it.book_to_tax_bridge(
         req=income_tax_requests.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY),

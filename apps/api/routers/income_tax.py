@@ -14,13 +14,14 @@ from typing import Annotated, Literal, Optional
 from models.answers import answers
 from models.common import api_response
 from models.depreciation_answers import RecordedAssetBlock
+from models.gains_answers import RegisteredGain
 from services.audit_service import audited
 from core.permissions import rbac
 from models.fy import FYLabel, OptionalFYLabel
 from models.income_tax_requests import (
-    BookToTaxBridgeRequest, Clause40ConcernIn, Clause40LedgerIn, Compute44ADARequest, Compute44ADRequest, Compute44AERequest,
+    BookToTaxBridgeRequest, CapitalGainSellingCostIn, Clause40ConcernIn, Clause40LedgerIn, Compute44ADARequest, Compute44ADRequest, Compute44AERequest,
     ComputeAdvanceTaxRequest, ComputeCapitalGainsRequest, ComputeITRRequest, ComputeSection234ABRequest, CreateCapitalGainsRequest,
-    EarlierDisallowanceIn, Form3cdManualClauses, RegimeElectionIn, ReinvestmentIn, SaveAdvanceTaxRequest, Section32BlockIn, Section32BlockRemainsIn, Section32BlockRowIn,
+    EarlierDisallowanceIn, Form3cdManualClauses, RegimeElectionIn, ReinvestmentIn, SaveAdvanceTaxRequest, Section32BlockIn, Section32BlockRemainsIn, Section32BlockRowIn, Section32BlockSellingCostIn,
     Section32BusinessIn, SelfAssessmentChallanIn,
 )
 from services.income_tax import (
@@ -149,6 +150,17 @@ def create_capital_gains(
     """Computes AND persists a capital-gains register entry — the gain classification, indexed cost, and applicable tax rate are computed here, server-side,
     not trusted from the client. # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal"""
     return api_response(True, gains_register.create_capital_gains(req=req, current_user=current_user))
+
+
+@router.put("/capital-gains/{record_id}/selling-cost", responses=answers(RegisteredGain))
+@audited("capital_gain", "update")
+def record_the_cost_of_selling(
+    record_id: str,
+    req: CapitalGainSellingCostIn,
+    current_user: dict = Depends(rbac("income_tax", "compute")),
+):
+    """Record, or take back, what selling the asset of one entry cost (s.48(i))."""
+    return api_response(True, gains_register.record_the_cost_of_selling(record_id=record_id, req=req, current_user=current_user))
 
 
 @router.delete("/capital-gains/{record_id}")
@@ -338,6 +350,16 @@ def set_section_32_block_remains(
 ):
     """Record, or take back, whether any asset of a block remains at the year end, where one was sold in it (s.50)."""
     return api_response(True, depreciation_desk.set_section_32_block_remains(req=req, current_user=current_user))
+
+
+@router.put("/section-32/blocks/selling-cost", responses=answers(RecordedAssetBlock))
+@audited("section_32_block", "update")
+def set_section_32_block_selling_cost(
+    req: Section32BlockSellingCostIn,
+    current_user: dict = Depends(rbac("income_tax", "compute")),
+):
+    """Record, or take back, what selling the assets that left a block this year cost (s.50(1)(i))."""
+    return api_response(True, depreciation_desk.set_section_32_block_selling_cost(req=req, current_user=current_user))
 
 
 @router.get("/section-32/appendix-i")

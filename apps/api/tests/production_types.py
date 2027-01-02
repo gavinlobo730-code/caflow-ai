@@ -81,6 +81,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     **{("customers", column): _COLLECTED for column in ("tcs_statement_status", "tcs_opts_out_of_new_regime")},
     ("consolidation_members", "holding_changes"): _A_GROUP,
     **{("capital_gains", column): "migration 1021 (POST-A-998)" for column in ("assessee_type", "improvements")},
+    **{(table, "transfer_expense_paise"): "migration 1024 (POST-A-998)" for table in ("capital_gains", "income_tax_asset_blocks")},
     **{("consolidation_member_years", column): _A_GROUP for column in ("cash_flow", "consideration_paise", "consideration_cash_paise")},
 }
 

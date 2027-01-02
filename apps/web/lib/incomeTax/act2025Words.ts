@@ -166,6 +166,8 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Leave encashment on retirement — section 19(1) (Table: Sl. Nos. 13 and 14; was §10(10AA))",
   "Leave travel concession — §10(5)":
     "Leave travel concession — Schedule III (Table: Sl. No. 8; was §10(5))",
+  "Less: cost of selling (s. 48(i))":
+    "Less: cost of selling (s. 72(1)(a), 2025 Act)",
   "MSME §43B(h)":
     "MSME §37(2)(g) (was §43B(h))",
   "Members of the association — §167B":

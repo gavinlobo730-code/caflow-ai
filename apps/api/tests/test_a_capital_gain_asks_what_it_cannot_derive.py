@@ -42,6 +42,7 @@ import ast
 import inspect
 import re
 from datetime import date
+from functools import partial
 from itertools import product
 from pathlib import Path
 
@@ -65,6 +66,9 @@ from domain.income_tax.capital_gains_engine import (
 )
 from pydantic import ValidationError
 from core.migration_files import in_order
+
+#: Nothing was spent on selling, and it is said (POST-A-998): what these tests are about is the other facts.
+compute_capital_gains = partial(compute_capital_gains, transfer_expense_paise=0)
 
 ITS_CLIENTS = {"F1": ["C1"]}
 
@@ -368,7 +372,7 @@ def test_a_choice_still_open_and_a_settled_reason_are_different_lists_and_both_c
     assert "1 April 2001" in both.gaps[0] and "has NOT been used" in both.caveats[0]
 
 
-_NOBODY_HAS_SAID = {"is_listed_security": None, "is_zero_coupon_bond": None, "fmv_31_01_2018_paise": None, "assessee_type": ASSESSEE_UNSPECIFIED}
+_NOBODY_HAS_SAID = {"transfer_expense_paise": 0, "is_listed_security": None, "is_zero_coupon_bond": None, "fmv_31_01_2018_paise": None, "assessee_type": ASSESSEE_UNSPECIFIED}
 _ANSWERS = {"is_listed_security": (True, False), "is_zero_coupon_bond": (True, False), "fmv_31_01_2018_paise": (0, 2 * L, 4 * L, 9 * L),
             "assessee_type": ("resident_individual_huf", "other")}
 
@@ -404,7 +408,7 @@ def test_the_exemption_service_classifies_with_the_same_listing_fact():
     that path a different answer from the one stored on every row that has
     one — and s.54EC/54F gate on `is_long_term`."""
     entry = {"sale_value_paise": 15 * L, "purchase_cost_paise": 10 * L,
-             "improvement_cost_paise": 0, "asset_type": "bonds",
+             "improvement_cost_paise": 0, "transfer_expense_paise": 0, "asset_type": "bonds",
              "purchase_date": "2024-01-01", "sale_date": "2025-06-02",
              "is_listed_security": True}
     r = cgx.exemption_for_entry(entry, [], client_id="C1")
@@ -424,7 +428,7 @@ def test_both_facts_cross_the_compute_endpoint():
         income_tax_requests.ComputeCapitalGainsRequest(
             asset_type="bonds", purchase_date=date(2024, 1, 1),
             sale_date=date(2025, 6, 2), purchase_cost_paise=10 * L,
-            sale_value_paise=15 * L, is_listed_security=True),
+            sale_value_paise=15 * L, is_listed_security=True, transfer_expense_paise=0),
         current_user=CALLER)
     assert body["success"] is True
     assert body["data"]["gain_type"] == "LTCG"
@@ -436,7 +440,7 @@ def test_the_response_carries_the_cost_the_working_and_both_lists():
         income_tax_requests.ComputeCapitalGainsRequest(
             asset_type="equity_shares", purchase_date=date(2012, 6, 1),
             sale_date=date(2025, 6, 1), purchase_cost_paise=1 * L,
-            sale_value_paise=11 * L, fmv_31_01_2018_paise=8 * L),
+            sale_value_paise=11 * L, fmv_31_01_2018_paise=8 * L, transfer_expense_paise=0),
         current_user=CALLER)
     data = body["data"]
     assert data["cost_of_acquisition_paise"] == 8 * L
@@ -450,13 +454,13 @@ def test_an_unrecorded_fact_reaches_the_screen_as_a_question_and_no_figure_goes_
         income_tax_requests.ComputeCapitalGainsRequest(
             asset_type="bonds", purchase_date=date(2024, 1, 1),
             sale_date=date(2025, 6, 2), purchase_cost_paise=10 * L,
-            sale_value_paise=15 * L),
+            sale_value_paise=15 * L, transfer_expense_paise=0),
         current_user=CALLER)["data"]
     assert len(data["questions"]) == 1 and data["holding_months"] == 17
     worked = it.compute_capital_gains_endpoint(
         income_tax_requests.ComputeCapitalGainsRequest(
             asset_type="bonds", purchase_date=date(2024, 1, 1), sale_date=date(2025, 6, 2), purchase_cost_paise=10 * L,
-            sale_value_paise=15 * L, is_listed_security=True), current_user=CALLER)["data"]
+            sale_value_paise=15 * L, is_listed_security=True, transfer_expense_paise=0), current_user=CALLER)["data"]
     assert set(data) == set(worked) and worked["questions"] == []
     assert {k for k, v in data.items() if v not in (None, [])} == {"questions", "holding_months"}
 
@@ -467,7 +471,7 @@ def test_the_create_path_persists_both_facts_and_neither_is_defaulted():
             client_id="C1", asset_description="8.5% NCD 2029",
             asset_type="bonds", purchase_date=date(2024, 1, 1),
             sale_date=date(2025, 6, 2), purchase_cost_paise=10 * L,
-            sale_value_paise=15 * L, is_listed_security=True),
+            sale_value_paise=15 * L, is_listed_security=True, transfer_expense_paise=0),
         current_user=CALLER)["data"]
     assert payload["is_listed_security"] is True
     assert payload["fmv_31_01_2018_paise"] is None
@@ -479,7 +483,7 @@ def test_the_create_path_persists_both_facts_and_neither_is_defaulted():
                 client_id="C1", asset_description="8.5% NCD 2029",
                 asset_type="bonds", purchase_date=date(2024, 1, 1),
                 sale_date=date(2025, 6, 2), purchase_cost_paise=10 * L,
-                sale_value_paise=15 * L),
+                sale_value_paise=15 * L, transfer_expense_paise=0),
             current_user=CALLER)
     assert refused.value.status_code == 422 and refused.value.detail.startswith("Say this first, because the tax on this sale depends on it.")
 
@@ -489,7 +493,7 @@ def test_who_sold_and_the_year_of_each_improvement_are_kept_on_the_row(monkeypat
     saved = it.create_capital_gains(
         income_tax_requests.CreateCapitalGainsRequest(
             client_id="C1", asset_description="Plot", asset_type="property", purchase_date=date(2005, 6, 1), sale_date=date(2025, 6, 2),
-            purchase_cost_paise=20 * L, sale_value_paise=90 * L, assessee_type="resident_individual_huf",
+            purchase_cost_paise=20 * L, sale_value_paise=90 * L, assessee_type="resident_individual_huf", transfer_expense_paise=0,
             improvements=[{"cost_paise": 5 * L, "financial_year": "2012-13"}]),
         current_user=CALLER)["data"]
     assert saved["assessee_type"] == "resident_individual_huf" and saved["improvement_cost_paise"] == 5 * L
@@ -625,6 +629,10 @@ def test_the_browser_asks_the_zero_coupon_question_of_exactly_these_asset_types(
     assert set(_ts_string_array("ZERO_COUPON_IS_ASKED")) == set(cg._ZERO_COUPON_IS_ASKED)
 
 
+def test_the_browser_asks_what_selling_cost_of_every_asset_but_a_crypto_one():
+    assert set(_ts_string_array("SELLING_COST_IS_NOT_ASKED")) == set(cg._VDA_LIKE)
+
+
 def test_the_browser_offers_the_fair_market_value_for_exactly_the_s112a_types():
     assert set(_ts_string_array("GRANDFATHERING_ASSET_TYPES")) == set(cg._EQUITY_LIKE)
 
@@ -644,6 +652,7 @@ def test_the_screen_records_both_facts_rather_than_only_computing_them():
         encoding="utf-8")
     assert page.count("is_listed_security:") >= 2, "calculator AND register"
     assert page.count("fmv_31_01_2018_paise:") >= 2
+    assert page.count("transfer_expense_paise:") >= 2
     # And the two lists must be rendered, or the refusals reach nobody.
     assert "questions" in page and "gaps" in page and "caveats" in page
 

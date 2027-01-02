@@ -32,7 +32,8 @@ def _register(db, *, firm_id: str, client_id: str, fy: str) -> list[dict]:
     return fetch_all_ordered(
         lambda: db.table("capital_gains").select(
             "id, client_id, asset_description, asset_type, purchase_date, sale_date, purchase_cost_paise, improvement_cost_paise, sale_value_paise, "
-            "gain_type, transferred_asset_nature, is_listed_security, fmv_31_01_2018_paise, is_zero_coupon_bond")
+            "gain_type, transferred_asset_nature, is_listed_security, fmv_31_01_2018_paise, is_zero_coupon_bond, assessee_type, improvements, "
+            "transfer_expense_paise")
         .eq("firm_id", firm_id).eq("client_id", client_id).gte("sale_date", str(first)).lte("sale_date", str(last)),
         [("sale_date", False)], label="capital_gains.of_the_year")
 

@@ -104,4 +104,92 @@ export const scenarios = [
       await page.getByText("Needs an answer").waitFor();
     },
   },
+  {
+    id: "capital-gain-asks-what-selling-cost-and-a-nil-is-an-answer",
+    title: "Capital Gains > Calculator: a blank cost of selling is sent as not recorded and a 0 as nothing spent, text that is no amount is refused, and crypto is not asked",
+    async run(env) {
+      const { page, stub } = env;
+      stub.route({ method: "POST", re: COMPUTE, reply: (_req, raw) => ok({ ...WORKED, transfer_expense_paise: JSON.parse(raw).transfer_expense_paise }) });
+      await atTheCalculator(env);
+      const box = page.getByLabel("Cost of selling (₹)");
+      await until(async () => stub.writesTo(COMPUTE, "POST").length > 0, "the first request");
+      assert.equal(sentLast(stub).transfer_expense_paise, null);
+      await box.fill("0");
+      await until(async () => sentLast(stub).transfer_expense_paise === 0, "a nil in the request");
+      await box.fill("1,25,000");
+      await until(async () => sentLast(stub).transfer_expense_paise === 1_25_000_00, "the amount in the request");
+      await page.getByText("Less: cost of selling").waitFor();
+      await page.getByText("₹1,25,000.00").waitFor();
+      const before = stub.writesTo(COMPUTE, "POST").length;
+      await box.fill("about a lakh");
+      await page.getByText("must be amounts in rupees").waitFor();
+      assert.equal(stub.writesTo(COMPUTE, "POST").length, before, "nothing is worked on text that is no amount");
+      await page.getByLabel("Asset Type").selectOption("vda");
+      await until(async () => sentLast(stub).asset_type === "vda", "the crypto request");
+      assert.equal(await box.count(), 0);
+      assert.equal(sentLast(stub).transfer_expense_paise, null);
+    },
+  },
+  {
+    id: "capital-gain-register-answers-what-selling-cost-on-the-entry",
+    title: "Capital Gains > Register: an entry saved before the question is answered where it stands, and its gain comes back",
+    async run(env) {
+      const { page, stub } = env;
+      const ASKS = "What did selling it cost: the brokerage or commission, a lawyer's fee, any stamp duty the seller paid?";
+      const DOOR = /api\/income-tax\/capital-gains\/cg-9\/selling-cost$/;
+      let row = { id: "cg-9", client_id: CLIENT_ID, asset_description: "Gold bangles", asset_type: "gold", purchase_date: "2015-06-01", sale_date: "2025-06-02",
+        purchase_cost_paise: 10_00_000_00, improvement_cost_paise: 0, sale_value_paise: 12_00_000_00, transfer_expense_paise: null, indexed_cost_paise: null, gain_type: "LTCG",
+        tax_rate_percent: 12.5, gain_paise: null, questions: [ASKS], transferred_asset_nature: null, is_listed_security: null, fmv_31_01_2018_paise: null, created_at: "2026-10-31T00:00:00Z" };
+      stub.route({ method: "GET", re: /api\/income-tax\/capital-gains\?/, reply: () => ok([row]) });
+      stub.route({ method: "PUT", re: DOOR, reply: (_req, raw) => {
+        row = { ...row, transfer_expense_paise: JSON.parse(raw).transfer_expense_paise, gain_paise: 1_95_000_00, questions: [] };
+        return ok(row);
+      } });
+      await openCapitalGainsRegisterTab(env);
+      const box = page.getByLabel("Cost of selling Gold bangles (₹)", { exact: true });
+      await box.fill("some");
+      await page.getByRole("button", { name: "Save: Cost of selling Gold bangles (₹)" }).click();
+      await page.getByText("Enter what selling cost in rupees").waitFor();
+      assert.equal(stub.writesTo(DOOR, "PUT").length, 0);
+      await box.fill("5000");
+      await page.getByRole("button", { name: "Save: Cost of selling Gold bangles (₹)" }).click();
+      await page.getByText("+₹1,95,000.00").waitFor();
+      assert.deepEqual(JSON.parse(stub.writesTo(DOOR, "PUT")[0].body), { transfer_expense_paise: 5_000_00 });
+      assert.equal(await page.getByText("These sales have no gain yet.").count(), 0);
+    },
+  },
+  {
+    id: "a-block-asks-what-selling-its-assets-cost-and-keeps-its-depreciation",
+    title: "§32: a block whose sale made a gain shows no §50 figure until what the sale cost is said, by its own door, and the allowance stands",
+    async run(env) {
+      const { page, stub } = env;
+      const QUESTION = "What did selling the assets that left this block cost: the brokerage, a lawyer's fee, taking them down for the buyer?";
+      const DOOR = /api\/income-tax\/section-32\/blocks\/selling-cost$/;
+      let spent = null;
+      const answer = (fy) => {
+        const gain = spent === null ? null : 3_00_000_00 - spent;
+        const gaps = spent === null ? [QUESTION] : [];
+        return { financial_year: fy, period_start: "", period_end: "", depreciation_paise: 0, additional_depreciation_paise: 0, allowance_paise: 0,
+          short_term_capital_gain_paise: gain, unclassified_assets: [], blocks_without_opening_wdv: [], statutory_gaps: gaps, is_complete: !gaps.length,
+          additional_depreciation: { reaches_the_assessee: true, gaps: [], caveats: [], verified: true },
+          blocks: [{ block_key: "Plant & machinery 15%", rate_percent: 15, opening_wdv_paise: 5_00_000_00, additions_full_rate_paise: 0, additions_half_rate_paise: 0,
+            additions_not_put_to_use_paise: 0, deletions_paise: 8_00_000_00, wdv_before_depreciation_paise: -3_00_000_00, depreciation_paise: 0,
+            additional_depreciation_paise: 0, closing_wdv_paise: 0, short_term_capital_gain_paise: gain, asset_left: true, assets_remain: true,
+            transfer_expense_paise: spent, itr_schedule_row: null, itr_schedule_row_caption: null, gaps }] };
+      };
+      stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "compute"] } }) });
+      stub.route({ method: "GET", re: /income-tax\/section-32\/itr-rows$/, reply: () => ok({ rows: [] }) });
+      stub.route({ method: "GET", re: /income-tax\/section-32\?/, reply: (_req, _body, url) => ok(answer(url.searchParams.get("fy"))) });
+      stub.route({ method: "PUT", re: DOOR, reply: (_req, raw) => { spent = JSON.parse(raw).transfer_expense_paise; return ok({}); } });
+      await page.goto(`${env.base}/income-tax/section-32/?client_id=${CLIENT_ID}`, { waitUntil: "networkidle" });
+      await page.getByText(QUESTION).first().waitFor();
+      assert.equal(await page.getByText("no depreciation this year.", { exact: false }).count(), 0, "no §50 figure while it is asked");
+      await page.getByLabel("Cost of selling what left Plant & machinery 15% (₹)", { exact: true }).fill("25000");
+      await page.getByRole("button", { name: "Save: Cost of selling what left Plant & machinery 15% (₹)" }).click();
+      await page.getByText("₹2,75,000.00 — no depreciation this year.", { exact: false }).waitFor();
+      const sent = JSON.parse(stub.writesTo(DOOR, "PUT")[0].body);
+      assert.deepEqual([sent.client_id, sent.block_key, sent.transfer_expense_paise], [CLIENT_ID, "Plant & machinery 15%", 25_000_00]);
+      assert.equal(await page.getByText(QUESTION).count(), 0);
+    },
+  },
 ];

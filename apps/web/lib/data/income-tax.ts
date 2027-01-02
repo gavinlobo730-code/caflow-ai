@@ -9,7 +9,7 @@ import { currentFinancialYearLabel } from "@/lib/dateMath";
 import { objectOrNull, objectWithLists } from "@/lib/api/shape";
 import { api, errorMessage } from "@/lib/api";
 import { fetchBounded, jsonPlain, type Doing } from "@/lib/api/failureSentence";
-import type { Body } from "@/lib/api/contract";
+import type { Body, Data } from "@/lib/api/contract";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -218,6 +218,8 @@ export interface ComputeCapitalGainsRequest {
   sale_date: string;       // YYYY-MM-DD
   purchase_cost_paise: number;
   sale_value_paise: number;
+  /** What was spent wholly and exclusively on the sale (s.48(i)). `null`/omitted is NOT RECORDED and is asked for; 0 is that nothing was spent. */
+  transfer_expense_paise?: number | null;
   /** Each improvement with the year it was made; a year left null is asked for where the tax with indexation is part of the answer. */
   improvements?: { cost_paise: number; financial_year: string | null }[];
   /** Left unspecified it is asked for where the option would charge less. */
@@ -265,6 +267,8 @@ export interface CapitalGainsComputeResult {
   /** The cost s.48 was actually computed on — the actual cost of acquisition,
    *  or the s.55(2)(ac) deemed cost where the substitution ran. */
   cost_of_acquisition_paise?: number | null;
+  /** What selling it cost, as it came off the price; null on a crypto asset, where none of it is allowed. */
+  transfer_expense_paise?: number | null;
   grandfathered_cost_is_applied?: boolean | null;
   grandfathering_working?: string[];
   /** NOT interchangeable, and rendered differently: `gaps` are choices the
@@ -290,6 +294,8 @@ export interface CapitalGainsRecord {
   purchase_cost_paise: number;
   improvement_cost_paise: number;
   sale_value_paise: number;
+  /** What selling it cost (s.48(i)). Null is not recorded, and there is then no gain. */
+  transfer_expense_paise?: number | null;
   indexed_cost_paise: number | null;
   gain_type: "STCG" | "LTCG" | null;
   tax_rate_percent: number | null;
@@ -372,6 +378,15 @@ export async function createCapitalGain(req: CreateCapitalGainRequest): Promise<
     method: "POST", headers: await _authHeaders(), body: JSON.stringify(req satisfies Body<"POST /api/income-tax/capital-gains">),
   }, "write");
   return writeAnswer<CapitalGainsRecord>(res, "Failed to save capital gain.");
+}
+
+/** What selling the asset of one entry cost, on the entry itself: deleting it to add it again would take its section 54 claims with it. Null takes the answer back. */
+export async function recordSellingCost(id: string, paise: number | null): Promise<Data<"PUT /api/income-tax/capital-gains/{record_id}/selling-cost">> {
+  const res = await fetchBounded(`${API_BASE}/api/income-tax/capital-gains/${encodeURIComponent(id)}/selling-cost`, {
+    method: "PUT", headers: await _authHeaders(),
+    body: JSON.stringify({ transfer_expense_paise: paise } satisfies Body<"PUT /api/income-tax/capital-gains/{record_id}/selling-cost">),
+  }, "write");
+  return writeAnswer(res, "Failed to record what selling cost.");
 }
 
 export async function deleteCapitalGain(id: string): Promise<void> {

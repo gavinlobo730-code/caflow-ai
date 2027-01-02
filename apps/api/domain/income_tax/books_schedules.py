@@ -677,6 +677,7 @@ _DETAIL_FILLED: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
      "Additional depreciation carried from last year on an asset put to use for less than 180 days", ("ITR-5", "ITR-6")),
     ("TotalDepreciation", "_total", "Total depreciation", _ALL),
     ("NetAggregateDepreciation", "_total", "Net aggregate depreciation", _ALL),
+    ("ExpdrOnTrforSaleAsset", "transfer_expense_paise", "Expenditure incurred in connection with transfer of assets", _ALL),
     ("CapGainUs50", "short_term_capital_gain_paise", "Capital gain (loss) under section 50", _ALL),
     ("WDVLastDay", "closing_wdv_paise", "Written down value on the last day of the year", _ALL),
 )
@@ -688,7 +689,6 @@ NOT_RECORDED_BOXES: dict[str, str] = {
     "DepDisAllowUs38_2": ("The part of the depreciation disallowed under section 38(2) for use other than for the business is "
                           "not recorded, so net aggregate depreciation is shown equal to the total."),
     "ProportionateAggDepreciation": ("The proportionate depreciation allowable on a succession or amalgamation is not recorded."),
-    "ExpdrOnTrforSaleAsset": "The expenditure on the transfer of an asset is not recorded.",
 }
 
 _NATURE_SUMMARY = {"PlantMachinery": "PlantMachinerySummary", "Building": "BuildingSummary"}
@@ -725,7 +725,7 @@ def _put_aside(block: dict, reason: str) -> dict:
         "itr_schedule_row": block.get("itr_schedule_row"), "reason": reason,
         "opening_wdv_paise": int(block.get("opening_wdv_paise") or 0),
         "allowance_paise": _block_allowance(block),
-        **{k: None if block.get("waits") else int(block.get(k) or 0) for k in (
+        **{k: None if block.get("waits") or block.get(k, 0) is None else int(block.get(k) or 0) for k in (
             "depreciation_paise", "additional_depreciation_paise", "closing_wdv_paise", "short_term_capital_gain_paise")},
     }
 
@@ -763,6 +763,11 @@ def _excess_consideration(block: dict) -> int:
     return max(0, int(block.get("deletions_paise") or 0) - set_against)
 
 
+def _less_what_selling_cost(block: dict) -> str:
+    spent = block.get("transfer_expense_paise", 0)
+    return ", less what the sales cost, which nobody has said" if spent is None else f", less the {rupee_text(int(spent))} the sales cost" if spent else ""
+
+
 def _row_entry(form: str, row: rows.Row, block: dict) -> dict:
     """One row of Schedule DPM or DOA from one block's working."""
     boxes = []
@@ -793,7 +798,7 @@ def _row_entry(form: str, row: rows.Row, block: dict) -> dict:
                  "consideration column beside those additions instead; the gain is the same either way."
                  if any(b in row.boxes for b in ("RealizationPeriodLessThan180days", "RealizationPeriodDuringYear")) else "")
         notes.append(f"The consideration for assets sold ({rupee_text(int(block.get('deletions_paise') or 0))}) is more than the block "
-                     f"held, so the block is nil and the {rupee_text(excess)} above it is the gain under section 50. The whole "
+                     f"held, so the block is nil and the {rupee_text(excess)} above it is the gain under section 50{_less_what_selling_cost(block)}. The whole "
                      f"consideration is keyed, as the form works the gain out from it.{other}")
     return {
         "row_key": row.key, "schedule": row.schedule, "caption": row.caption, "rate_percent": row.rate_percent,
@@ -854,7 +859,8 @@ def depreciation(form: str, section_32: dict) -> dict:
         "reconciliation": {
             "placed_allowance_paise": placed, "unplaced_allowance_paise": aside, "section_32_allowance_paise": allowance,
             "difference_paise": None if aside is None or allowance is None else placed + aside - allowance,
-            "short_term_capital_gain_paise": None if waiting else int(section_32.get("short_term_capital_gain_paise") or 0),
+            "short_term_capital_gain_paise": (None if waiting or section_32.get("short_term_capital_gain_paise", 0) is None
+                                              else int(section_32.get("short_term_capital_gain_paise") or 0)),
         },
         "gaps": (gaps + list(section_32.get("statutory_gaps") or [])
                  + [f"{r['caption']}: {f['label']} ({rupee_text(f['amount_paise'])}) — {f['reason']}"

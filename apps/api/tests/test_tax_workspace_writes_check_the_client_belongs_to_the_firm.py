@@ -391,7 +391,7 @@ def test_create_capital_gains_accepts_own_firm(enforced):
     import routers.income_tax as m
     from models import income_tax_requests
     body = income_tax_requests.CreateCapitalGainsRequest(
-        client_id="C1", asset_description="Flat sale", asset_type="property", assessee_type="resident_individual_huf",
+        client_id="C1", asset_description="Flat sale", asset_type="property", assessee_type="resident_individual_huf", transfer_expense_paise=0,
         purchase_date="2015-01-01", sale_date="2026-01-01",
         purchase_cost_paise=100_00000, sale_value_paise=300_00000)
     resp = m.create_capital_gains(body, PARTNER_F1)

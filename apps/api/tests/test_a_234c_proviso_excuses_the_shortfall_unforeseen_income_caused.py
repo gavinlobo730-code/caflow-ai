@@ -328,7 +328,7 @@ def register(monkeypatch):
     seams.put(monkeypatch, "income_tax", "_db", lambda: db)
     seams.put(monkeypatch, "income_tax", "assert_client_access", lambda u, c: None)
     base = {"firm_id": "F", "client_id": "C", "asset_type": "equity_shares",
-            "improvement_cost_paise": 0, "is_listed_security": True}
+            "improvement_cost_paise": 0, "transfer_expense_paise": 0, "is_listed_security": True}
     # A long-term equity gain in the year, one outside it, and a loss.
     db.seed("capital_gains", {**base, "id": "G1", "asset_description": "Infosys",
                               "purchase_date": "2021-01-10", "sale_date": "2026-03-10",

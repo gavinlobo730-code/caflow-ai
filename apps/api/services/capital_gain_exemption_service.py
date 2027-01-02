@@ -143,7 +143,8 @@ def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
     less the two costs as typed until 25-12-2026, so a holding bought before
     01-02-2018 was exempted on its actual cost and not on the s.55(2)(ac) one.
     """
-    sale_value = int(entry.get("sale_value_paise") or 0)
+    spent = entry.get("transfer_expense_paise")
+    net = int(entry.get("sale_value_paise") or 0) - int(spent or 0)
     transfer_date = _d(entry.get("sale_date"))
     long_term = bool(entry.get("gain_type") == "LTCG")
     try:
@@ -153,7 +154,7 @@ def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
             gain_paise=None, total_exemption_paise=0, taxable_gain_paise=None,
             gaps=["There is no gain to exempt until this is recorded on the register entry.", *asked.questions])
     except (KeyError, TypeError, ValueError):   # no asset type or no date: the costs as typed, and the gap below names the date
-        gain = (sale_value - int(entry.get("purchase_cost_paise") or 0)
+        gain = (net - int(entry.get("purchase_cost_paise") or 0)
                 - int(entry.get("improvement_cost_paise") or 0))
     if transfer_date is None:
         return rex.ExemptionResult(
@@ -173,10 +174,9 @@ def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
 
     result = rex.compute_exemption(
         gain_paise=gain,
-        # The register holds no transfer-expenditure column, so the full value
-        # of the consideration stands in for the net. The engine says so on
-        # every s.54F answer.
-        net_consideration_paise=sale_value,
+        # s.54F's "net consideration": the full value "as reduced by any expenditure incurred wholly and exclusively in connection with
+        # such transfer". Not recorded only on a crypto asset, which is not asked, and the answer then says the full value was used.
+        net_consideration_paise=net,
         transfer_date=transfer_date,
         is_long_term=long_term,
         transferred_asset_nature=entry.get("transferred_asset_nature"),
@@ -185,7 +185,7 @@ def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
         reinvestments=tuple(to_reinvestment(r) for r in claim_rows),
         return_due_date=due_date,
         return_due_date_is_decided=decided,
-        net_consideration_is_gross=True,
+        net_consideration_is_gross=spent is None,
     )
     if entry.get("asset_type") == "vda" and any(r.get("section") == "54F" for r in claim_rows):
         result = replace(result, caveats=[*result.caveats, _VDA_54F])

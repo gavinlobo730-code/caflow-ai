@@ -20,7 +20,7 @@ schema names the earlier set `..._BE`. In the other years the one set takes ever
 
 WHAT THE REGISTER DOES NOT HOLD, AND THE SHEET SAYS
 
-    The value for stamp duty, what the transfer cost, the buyers, the ISIN and the number of shares, the fair market value of an
+    The value for stamp duty, the buyers, the ISIN and the number of shares, the fair market value of an
     unlisted share, and the year an improvement was made. A sale with an improvement therefore gets no indexed comparison: the
     improvement would have to be indexed from a year nobody recorded.
 
@@ -103,6 +103,11 @@ class Sale:
         return self.working.cost_of_acquisition_paise or self.paid_paise
 
     @property
+    def expense_paise(self) -> int:
+        """What selling it cost, as the gain was taken on it."""
+        return self.working.transfer_expense_paise or 0
+
+    @property
     def improvement_deducted_paise(self) -> int:
         """The improvements as the gain was taken on them: indexed from the year each was made where the cost was."""
         return self.working.indexed_improvement_paise if self.is_indexed else self.improvement_paise
@@ -151,6 +156,10 @@ class _Sum:
         return sum(rupees(s.improvement_deducted_paise) for s in self.sales)
 
     @property
+    def expense(self) -> int:
+        return sum(rupees(s.expense_paise) for s in self.sales)
+
+    @property
     def exempt(self) -> int:
         return sum(rupees(e.amount_paise) for s in self.sales for e in s.exempted)
 
@@ -187,8 +196,10 @@ def _section_48(sheet: Schedule, block: Block, at: Optional[str], added: _Sum, *
     indexed = " with indexation" if any(s.is_indexed for s in added.sales) else ""
     sheet.put(block, at, f"Cost of acquisition{indexed}", ("DeductSec48.AquisitCost", "AquisitCost"), added.cost)
     sheet.put(block, at, "Cost of improvement", ("DeductSec48.ImproveCost", "ImproveCost"), added.improvement)
-    sheet.put(block, at, "Total deductions", ("DeductSec48.TotalDedn", "TotalDedn"), added.cost + added.improvement)
-    balance = added.price - added.cost - added.improvement
+    sheet.put(block, at, "Expenditure on the transfer", ("DeductSec48.ExpOnTrans", "ExpOnTrans"), added.expense)
+    deducted = added.cost + added.improvement + added.expense
+    sheet.put(block, at, "Total deductions", ("DeductSec48.TotalDedn", "TotalDedn"), deducted)
+    balance = added.price - deducted
     sheet.put(block, at, "Balance", ("BalanceCG", "Balance"), balance)
     return balance
 
@@ -197,7 +208,7 @@ def _section_48(sheet: Schedule, block: Block, at: Optional[str], added: _Sum, *
 
 def _land_costs(sheet: Schedule, block: Block, at: Optional[str], sale: Sale) -> int:
     """The deductions of one asset, in the row's own boxes. What they come to."""
-    paid, cost = rupees(sale.paid_paise), rupees(sale.cost_paise)
+    paid, cost, selling = rupees(sale.paid_paise), rupees(sale.cost_paise), rupees(sale.expense_paise)
     improved, deducted = rupees(sale.improvement_paise), rupees(sale.improvement_deducted_paise)
     sheet.put(block, at, "Cost of acquisition without indexation", "AquisitCost", paid if sale.is_indexed else cost)
     if sale.is_indexed:
@@ -205,8 +216,9 @@ def _land_costs(sheet: Schedule, block: Block, at: Optional[str], sale: Sale) ->
     sheet.put(block, at, "Cost of improvement without indexation",
               ("ImproveCost", "CostOfImprovements.TotalImprovecost", "CostOfImprovements.ImproveCost"), improved)
     _improvements_by_year(sheet, block, at, sale)
-    sheet.put(block, at, "Total deductions", "TotalDedn", cost + deducted)
-    return cost + deducted
+    sheet.put(block, at, "Expenditure on the transfer", "ExpOnTrans", selling)
+    sheet.put(block, at, "Total deductions", "TotalDedn", cost + deducted + selling)
+    return cost + deducted + selling
 
 
 def _improvements_by_year(sheet: Schedule, block: Block, at: Optional[str], sale: Sale) -> None:
@@ -230,13 +242,14 @@ def _second_proviso(sheet: Schedule, block: Block, at: Optional[str], sale: Sale
         return 0
     indexed_improvement = rupees(sale.working.indexed_improvement_paise)
     indexed_cost = rupees(sale.working.indexed_cost_paise - sale.working.indexed_improvement_paise)
-    balance = max(0, rupees(sale.price_paise) - indexed_cost - indexed_improvement)
+    deducted = indexed_cost + indexed_improvement + rupees(sale.expense_paise)
+    balance = max(0, rupees(sale.price_paise) - deducted)
     indexed_gain = max(0, balance - exempt)
     flat, on_index = part_of(max(0, gain), _FLAT_BPS), part_of(indexed_gain, _INDEXED_BPS)
     ignored = max(0, flat - on_index)
     for label, names, amount in (
         ("Cost of acquisition with indexation (for the comparison)", "AquisitCostIndex", indexed_cost),
-        ("Total deductions with indexation (for the comparison)", "TotalDednForEiB", indexed_cost + indexed_improvement),
+        ("Total deductions with indexation (for the comparison)", "TotalDednForEiB", deducted),
         ("Balance with indexation (for the comparison)", "BalanceForEiB", balance),
         ("Gain with indexation (for the comparison)", ("LTCGonImmvblPrprtyBE", "CapgainonAssets_1ea"), indexed_gain),
         ("Tax at 12.5% of the gain", "TaxSec1121aiiB", flat),
@@ -343,7 +356,7 @@ def _two_taxes_not_placed(sheet: Schedule, by_kind: dict[str, list[Sale]]) -> di
         block.says.append(
             f"Not placed. This part of the form works the tax both ways, at 20% with indexation and at 10% without, and the form does not say in its file "
             f"layout which cost goes in which box. Sold for {rupee_whole_text(sale.price_paise)}; cost {rupee_whole_text(sale.paid_paise)}, or "
-            f"{rupee_whole_text(sale.working.indexed_cost_paise)} with indexation (a bond has none). Key it in the Department's utility.")
+            f"{rupee_whole_text(sale.working.indexed_cost_paise)} with indexation (a bond has none); selling it cost {rupee_whole_text(sale.expense_paise)}. Key it in the Department's utility.")
     return {k: [s for s in v if id(s) not in asked] for k, v in by_kind.items()}
 
 
@@ -396,20 +409,21 @@ def _share_row(sheet: Schedule, block: Block, sales: list[Sale], *, before_2018:
     not_valued = before_2018 and any(s.fmv_31_01_2018_paise is None for s in sales)
     market = sum(rupees(s.fmv_31_01_2018_paise or 0) for s in sales) if before_2018 else 0
     lower = min(price, market)
-    cost = max(paid, lower)
+    cost, selling = max(paid, lower), _Sum(sales).expense
     for label, names, amount in (
         ("Full value of consideration", "TotSaleValue", price),
         ("Cost of acquisition without indexation (the higher of the next two)", "CostAcqWithoutIndx", cost),
         ("Cost of acquisition paid", "AcquisitionCost", paid),
         ("Lower of the full value and the value on 31 January 2018", ("LTCGBeforelowerB1B2", "LTCGBeforelower6and11"), lower),
         ("Fair market value on 31 January 2018", "TotFairMktValueCapAst", market),
-        ("Total deductions", "TotalDeductions", cost),
-        ("Balance", "Balance", price - cost),
+        ("Expenditure on the transfer", "ExpExclCnctTransfer", selling),
+        ("Total deductions", "TotalDeductions", cost + selling),
+        ("Balance", "Balance", price - cost - selling),
     ):
         if not_valued and "31 January 2018" in label:
             continue
         sheet.put(block, at, label, names, amount)
-    return price - cost
+    return price - cost - selling
 
 
 def _schedule_112a(form: str, assessment_year: str, sales: list[Sale]) -> tuple[Optional[Schedule], dict[bool, int]]:
@@ -536,6 +550,5 @@ def schedules(form: str, assessment_year: str, sales: list[Sale], *, individual_
     if by_kind.get(LAND_SHORT) or by_kind.get(LAND_LONG):
         sheet.to_key.append(_BUYERS)
     if sales:
-        sheet.to_key += ["what each transfer cost (brokerage, stamp duty, legal fees), which the register does not hold and which would lower the gain",
-                         "the schedule's own totals, the set-off of losses inside it and the gains by quarter, once every row is in"]
+        sheet.to_key.append("the schedule's own totals, the set-off of losses inside it and the gains by quarter, once every row is in")
     return [s.to_dict() for s in (sheet, shares, crypto) if s is not None]

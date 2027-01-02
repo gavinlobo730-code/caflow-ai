@@ -370,6 +370,8 @@ class ComputeCapitalGainsRequest(BaseModel):
     sale_date: date
     purchase_cost_paise: int = Field(ge=0)
     sale_value_paise: int = Field(ge=0)
+    # §48(i): what was spent wholly and exclusively on the sale. None means nobody has said, and 0 that nothing was spent.
+    transfer_expense_paise: Optional[int] = Field(default=None, ge=0)
     improvement_cost_paise: int = Field(default=0, ge=0)
     # Each improvement with its year. Given, their sum IS the improvement cost.
     improvements: list[ImprovementIn] = Field(default_factory=list, max_length=50)
@@ -425,6 +427,12 @@ class ComputeCapitalGainsRequest(BaseModel):
                 raise ValueError("The improvements do not add up to the improvement cost.")
             self.improvement_cost_paise = total
         return self
+
+
+class CapitalGainSellingCostIn(BaseModel):
+    """What selling the asset of one recorded entry cost, and nothing else about it (POST-A-998)."""
+    #: 0 is nothing spent; null takes the answer back.
+    transfer_expense_paise: Optional[int] = Field(ge=0)
 
 
 class CreateCapitalGainsRequest(ComputeCapitalGainsRequest):
@@ -817,6 +825,8 @@ class Section32BlockIn(BaseModel):
     opening_wdv_paise: int = Field(ge=0)
     #: §50's second limb. None = nobody has said, and a block something left this year waits for the answer.
     assets_remain: Optional[bool] = None
+    #: §50(1)(i): what selling the assets that left the block this year cost. Left OUT of a request it leaves a recorded answer as it is.
+    transfer_expense_paise: Optional[int] = Field(default=None, ge=0)
     notes: Optional[str] = None
     #: Which row of Schedule DPM / DOA the block is declared on (migration 552): the nature half of §2(11)'s "nature and rate", which
     #: the register's name and rate do not say. Left OUT of a request it leaves a recorded row as it is (the upsert below writes it
@@ -847,6 +857,15 @@ class Section32BlockRemainsIn(BaseModel):
     block_key: str = Field(min_length=1, max_length=120)
     #: Null takes the answer back.
     assets_remain: Optional[bool]
+
+
+class Section32BlockSellingCostIn(BaseModel):
+    """What selling the assets that left one recorded block this year cost, and nothing else about it (POST-A-998)."""
+    client_id: str
+    financial_year: FYLabel
+    block_key: str = Field(min_length=1, max_length=120)
+    #: 0 is nothing spent; null takes the answer back.
+    transfer_expense_paise: Optional[int] = Field(ge=0)
 
 
 class Section32BlockRowIn(BaseModel):

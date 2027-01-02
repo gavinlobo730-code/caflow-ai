@@ -53,7 +53,7 @@ import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { TableSkeleton, LoadingRegion } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import {
-  computeCapitalGains, listCapitalGains, createCapitalGain, deleteCapitalGain, getCiiTable,
+  computeCapitalGains, listCapitalGains, createCapitalGain, deleteCapitalGain, recordSellingCost, getCiiTable,
   type CapitalGainsAssetType, type CapitalGainsRegisterAssetType,
   type CapitalGainsAssesseeType,
   type CapitalGainsComputeResult, type CapitalGainsRecord,
@@ -61,7 +61,7 @@ import {
   type CapitalGainExemption, type ReinvestmentSectionInfo,
   type ReinvestmentSection, type AcquisitionKind, type TransferredAssetNature,
 } from "@/lib/data/income-tax";
-import { listingIsAsked, grandfatheringIsAsked, zeroCouponIsAsked } from "@/lib/income-tax/capitalGainsFacts";
+import { listingIsAsked, grandfatheringIsAsked, sellingCostIsAsked, zeroCouponIsAsked } from "@/lib/income-tax/capitalGainsFacts";
 import { Callout, GapList } from "@/components/ui/callout";
 import { formatPaise } from "@/lib/money/format";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
@@ -74,6 +74,8 @@ import { actWords, cited } from "@/lib/incomeTax/actWords";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { GainImprovements } from "@/components/tax/GainImprovements";
 import { GainQuestions } from "@/components/tax/GainQuestions";
+import { SellingCostAnswer, SellingCostField } from "@/components/tax/SellingCost";
+import { sellingCostFrom } from "@/lib/income-tax/sellingCost";
 import { improvementsToSend, improvementTotalPaise, type ImprovementRow } from "@/lib/income-tax/improvements";
 import { useList } from "@/lib/table/useList";
 
@@ -175,6 +177,8 @@ const BLANK_REG = {
   purchase_cost_rs: "",
   improvements: [] as ImprovementRow[],
   sale_value_rs: "",
+  // "" is not recorded, and a 0 is that nothing was spent (POST-A-998).
+  selling_cost_rs: "",
 };
 
 function rsToP(rs: string): number {
@@ -216,6 +220,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
   const [purchaseRupees, setPurchaseRupees] = useState("");
   const [saleDate, setSaleDate] = useState("");
   const [saleRupees, setSaleRupees] = useState("");
+  const [sellingRupees, setSellingRupees] = useState("");
   const [improvements, setImprovements] = useState<ImprovementRow[]>([]);
   // IT-28 and IT-19. Two facts nothing in this product can derive. "" is NOT
   // RECORDED in both cases and is sent as null.
@@ -233,11 +238,13 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
   // other one in full, taxed at whatever rate the holding period implies.
   const purchasePaise = paiseFromRupeeInput(purchaseRupees || "0");
   const salePaise = paiseFromRupeeInput(saleRupees || "0");
+  const askSellingCost = sellingCostIsAsked(assetType);
+  const sellingPaise = askSellingCost ? sellingCostFrom(sellingRupees) : null;
   const askImprovements = assetType === "property" || assetType === "gold";
   const sentImprovements = askImprovements ? improvementsToSend(improvements) : [];
   const improvementPaise = sentImprovements === null ? null : improvementTotalPaise(sentImprovements);
   const amountsUnreadable =
-    purchasePaise === null || salePaise === null || improvementPaise === null
+    purchasePaise === null || salePaise === null || improvementPaise === null || sellingPaise === undefined
     // A fair market value that is not an amount must not read as "not
     // recorded": those are opposite states and only one of them is honest.
     || (fmv2018Rupees.trim() !== "" && fmv2018Paise === null);
@@ -260,7 +267,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
       // Not silently nothing: a field that is not an amount has to say so,
       // or the result panel just stays blank and the CA re-types the dates.
       setResult(null);
-      setComputeError("Purchase, sale, improvement and 31-01-2018 fair market "
+      setComputeError("Purchase, sale, cost of selling, improvement and 31-01-2018 fair market "
                       + "value must be amounts in rupees, e.g. 2500000 "
                       + "(commas only where an amount is usually grouped, as in 25,00,000).");
       return;
@@ -288,6 +295,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
         sale_date: saleDate,
         purchase_cost_paise: purchasePaise as number,
         sale_value_paise: salePaise as number,
+        transfer_expense_paise: sellingPaise ?? null,
         improvements: JSON.parse(improvementsSent),
         assessee_type: assesseeType,
         // Sent even where this form would not render the control, so the
@@ -303,7 +311,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
         .finally(() => setComputing(false));
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [assetType, assesseeType, purchaseDate, saleDate, purchasePaise, salePaise,
+  }, [assetType, assesseeType, purchaseDate, saleDate, purchasePaise, salePaise, sellingPaise,
       improvementsSent, amountsUnreadable, listedChoice, zeroCouponChoice, fmv2018Paise, calcDates.first]);
 
   const showIndexation = assetType === "property" && result?.is_long_term && result?.tax_with_indexation_percent != null;
@@ -489,6 +497,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
         sale_date: regForm.sale_date,
         purchase_cost_paise: rsToP(regForm.purchase_cost_rs),
         sale_value_paise: rsToP(regForm.sale_value_rs),
+        transfer_expense_paise: sellingCostIsAsked(regForm.asset_type) ? sellingCostFrom(regForm.selling_cost_rs) ?? null : null,
         improvements: JSON.parse(regImprovementsSent),
         // The preview must be computed on exactly what will be SAVED, or the
         // classification the CA approves is not the one persisted.
@@ -501,7 +510,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
     }, 400);
     return () => clearTimeout(timer);
   }, [showModal, regForm.asset_type, regForm.purchase_date, regForm.sale_date,
-      regForm.assessee_type, regForm.purchase_cost_rs, regForm.sale_value_rs,
+      regForm.assessee_type, regForm.purchase_cost_rs, regForm.sale_value_rs, regForm.selling_cost_rs,
       regImprovementsSent, regForm.listed, regForm.zero_coupon, regForm.fmv_31_01_2018_rs]);
 
   async function handleSaveRecord() {
@@ -512,6 +521,8 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
       return;
     }
     if (regImprovements === null) { setRegError("The cost of an improvement must be an amount in rupees."); return; }
+    const sellingCost = sellingCostIsAsked(regForm.asset_type) ? sellingCostFrom(regForm.selling_cost_rs) : null;
+    if (sellingCost === undefined) { setRegError("The cost of selling must be an amount in rupees. Type 0 if nothing was spent."); return; }
     setSaving(true);
     setRegError(null);
     try {
@@ -535,6 +546,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
         purchase_cost_paise: rsToP(regForm.purchase_cost_rs),
         improvements: regImprovements,
         sale_value_paise: rsToP(regForm.sale_value_rs),
+        transfer_expense_paise: sellingCost,
       });
       setShowModal(false);
       setRegForm(BLANK_REG);
@@ -554,6 +566,16 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
     } catch (e) {
       setRegLoadError(e instanceof Error ? e.message : "Failed to delete the record.");
     }
+  }
+
+  async function saveSellingCost(id: string, paise: number | null): Promise<string | null> {
+    try {
+      await recordSellingCost(id, paise);
+    } catch (e) {
+      return e instanceof Error ? e.message : "Couldn't record what selling cost.";
+    }
+    await loadRecords();
+    return null;
   }
 
   const list = useList(records, {
@@ -705,6 +727,8 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                 </div>
               </div>
 
+              {askSellingCost && <SellingCostField label="Cost of selling (₹)" value={sellingRupees} onChange={setSellingRupees} />}
+
               {askImprovements && <GainImprovements rows={improvements} onChange={setImprovements} purchaseFY={purchaseFY} saleFY={saleFY} />}
 
               {showCII && purchaseFY && saleFY && (
@@ -770,6 +794,12 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         <span className="text-ps-label">Sale Price</span>
                         <span className="font-medium">{formatPaise(salePaise ?? 0)}</span>
                       </div>
+                      {result.transfer_expense_paise != null && (
+                        <div className="flex justify-between text-sm">
+                          <span className="text-ps-label">{say("Less: cost of selling (s. 48(i))")}</span>
+                          <span className="font-medium">{formatPaise(result.transfer_expense_paise)}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between text-sm">
                         <span className="text-ps-label">Cost of Acquisition</span>
                         <span className="font-medium">{formatPaise(purchasePaise ?? 0)}</span>
@@ -975,9 +1005,17 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                 <ListSearch list={list} label="Search the sales of this register" of={selectedClientId} />
                 {records.some(r => r.questions?.length) && (
                   <div className="px-4 pb-3">
-                    <Callout tone="attention" title="These sales have no gain yet. Delete each one and add it again with the answer.">
-                      <ul className="space-y-1">
-                        {records.filter(r => r.questions?.length).map(r => <li key={r.id}>{r.asset_description}: {r.questions!.join(" ")}</li>)}
+                    <Callout tone="attention" title="These sales have no gain yet. Say what selling cost here; for anything else, delete the sale and add it again with the answer.">
+                      <ul className="space-y-2">
+                        {records.filter(r => r.questions?.length).map(r => (
+                          <li key={r.id}>
+                            {r.asset_description}: {r.questions!.join(" ")}
+                            {r.transfer_expense_paise == null && sellingCostIsAsked(r.asset_type) && (
+                              <div className="mt-1"><SellingCostAnswer label={`Cost of selling ${r.asset_description} (₹)`} recorded={null}
+                                onSave={paise => saveSellingCost(r.id, paise)} /></div>
+                            )}
+                          </li>
+                        ))}
                       </ul>
                     </Callout>
                   </div>
@@ -1391,6 +1429,11 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                       <Input aria-label="Sale Value (₹)" type="number" min="0" value={regForm.sale_value_rs} onChange={e => setRegForm(f => ({ ...f, sale_value_rs: e.target.value }))} placeholder="0" />
                     </div>
                   </div>
+
+                  {sellingCostIsAsked(regForm.asset_type) && (
+                    <SellingCostField label="Cost of selling (₹)" value={regForm.selling_cost_rs}
+                      onChange={text => setRegForm(f => ({ ...f, selling_cost_rs: text }))} />
+                  )}
 
                   <GainImprovements rows={regForm.improvements} onChange={rows => setRegForm(f => ({ ...f, improvements: rows }))} label="Register "
                     purchaseFY={regForm.purchase_date ? getFYFromDate(regForm.purchase_date) : ""} saleFY={regForm.sale_date ? getFYFromDate(regForm.sale_date) : ""} />

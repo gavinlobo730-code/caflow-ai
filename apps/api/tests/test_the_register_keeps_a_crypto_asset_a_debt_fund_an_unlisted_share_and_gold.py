@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 
 import pytest
@@ -16,6 +16,9 @@ import services.capital_gain_exemption_service as cgx
 from domain.income_tax import capital_gains_engine as cg
 from domain.income_tax.capital_gains_engine import compute_capital_gains
 from core.migration_files import in_order
+
+#: Nothing was spent on selling, and it is said (POST-A-998): what these tests are about is the other facts.
+compute_capital_gains = partial(compute_capital_gains, transfer_expense_paise=0)
 
 L = 100_000 * 100   # Rs 1 lakh in paise
 _REPO = Path(__file__).resolve().parents[3]
@@ -93,7 +96,7 @@ def test_a_crypto_sale_before_the_section_began_has_no_figure(sold, asked):
 @pytest.mark.parametrize("asset_type,section,said", [("vda", "54F", True), ("gold", "54F", False), ("vda", "54EC", False)])
 def test_whether_a_new_house_can_exempt_a_crypto_gain_is_put_to_the_ca(asset_type, section, said):
     entry = {"asset_type": asset_type, "purchase_date": "2020-01-01", "sale_date": "2025-06-02", "purchase_cost_paise": 10 * L,
-             "sale_value_paise": 50 * L, "gain_type": "LTCG", "transferred_asset_nature": "other"}
+             "sale_value_paise": 50 * L, "transfer_expense_paise": None if asset_type == "vda" else 0, "gain_type": "LTCG", "transferred_asset_nature": "other"}
     claim = {"id": "r1", "section": section, "cost_paise": 50 * L, "acquisition_kind": "purchase", "acquisition_date": "2025-09-01"}
     r = cgx.exemption_for_entry(entry, [claim], client_id="C1")
     assert any("section 115BBH charges is not settled" in c for c in r.caveats) is said
