@@ -307,6 +307,8 @@ def _transport_problems(bill: Bill, today: str) -> list[str]:
         out.append(f"The transport date {day_text(day)} is not between the document's own date and today.")
     carried = bool(number and day)
     if t.mode == "road":
+        if t.vehicle_type not in _VEHICLE_TYPE:
+            out.append("Say whether the vehicle is a regular one or carries over dimensional cargo.")
         if not vehicle and not transporter:
             out.append("Give the vehicle's number, or the ID of the transporter who will add it.")
         elif vehicle and not day:
@@ -376,7 +378,7 @@ def entry(bill: Bill, today: str) -> dict:
         "totInvValue": _money(bill.total_paise), "transMode": MODE[t.mode or ""], "transDistance": t.distance_km,
         "transporterName": _clean(t.transporter_name, _NOT_IN_A_NAME, 25), "transporterId": str(t.transporter_id or "").strip().upper(),
         "transDocNo": str(t.document_no or "").strip(), "transDocDate": _day(t.document_date), "vehicleNo": vehicle,
-        "vehicleType": {"rail": "R", "air": "R", "ship": "O"}.get(t.mode or "", _VEHICLE_TYPE.get(t.vehicle_type or "", "R")),
+        "vehicleType": {"rail": "R", "air": "R", "ship": "O"}.get(t.mode or "", _VEHICLE_TYPE.get(t.vehicle_type or "", "")),
         "mainHsnCode": str(main.hsn).strip(), "itemList": [_item_entry(n, g) for n, g in enumerate(bill.goods, 1)],
     }
 
@@ -431,6 +433,8 @@ def change_problems(change: VehicleChange, today: str) -> list[str]:
         out.append(f"The transport document is dated {day_text(day)}, which has not come.")
     if change.mode == "road" and not vehicle:
         out.append("By road the portal asks for the vehicle's number.")
+    if change.mode == "road" and change.vehicle_type not in _VEHICLE_TYPE:
+        out.append("Say whether the vehicle is a regular one or carries over dimensional cargo.")
     if change.mode in ("rail", "air") and not (number and day):
         out.append(f"By {change.mode} the portal asks for the transport document's number and its date.")
     if change.mode == "ship" and not (number and day) and not (vehicle and day):

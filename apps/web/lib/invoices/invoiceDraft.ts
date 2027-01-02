@@ -23,7 +23,7 @@ export interface InvoiceDraftLine {
   hsn_sac: string;
   qty: string;
   rate: string;
-  gst_rate: number;
+  gst_rate: number | null;
   unit: string;
   serviceCatalogueId?: string;
   salesOrderLineId?: string;
@@ -124,9 +124,9 @@ function lineOf(raw: unknown, count: number): InvoiceDraftLine | null {
   const qty = readField.string(r.qty, 40);
   const rate = readField.string(r.rate, 40);
   const unit = readField.string(r.unit, 20);
-  const gst_rate = readField.finiteNumber(r.gst_rate);
+  const gst_rate = r.gst_rate === null ? null : readField.finiteNumber(r.gst_rate);   // null is a rate nobody had chosen
   if (description === undefined || hsn_sac === undefined || qty === undefined || rate === undefined || unit === undefined ||
-      gst_rate === undefined || gst_rate < 0 || gst_rate > 100) return null;
+      gst_rate === undefined || (gst_rate !== null && (gst_rate < 0 || gst_rate > 100))) return null;
   const line: InvoiceDraftLine = { description, hsn_sac, qty, rate, gst_rate, unit };
   for (const key of OPTIONAL_TEXT) {
     if (r[key] === undefined) continue;

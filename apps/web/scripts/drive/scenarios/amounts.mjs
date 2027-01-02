@@ -16,7 +16,7 @@
  * and the weekly drive's Landed costs scenarios type grouped text into a text box and read what reaches the server.
  */
 import assert from "node:assert/strict";
-import { expectWrites } from "../kit.mjs";
+import { choose, expectWrites } from "../kit.mjs";
 import { openBillDrawer, openInvoiceDrawer } from "../flows.mjs";
 import { ok } from "../stub.mjs";
 
@@ -28,6 +28,8 @@ const AMOUNTS = [["0.29", 29], ["4999.99", 499999], ["1180", 118000]];
 async function typeAmountAndRecord(env, drawer) {
   await drawer.getByRole("button", { name: "Record Payment" }).first().click();
   const modal = env.page.getByRole("dialog").last();
+  // How the money moved is asked and starts on nothing (POST-A-998).
+  await choose(modal, "cash");
   return modal;
 }
 

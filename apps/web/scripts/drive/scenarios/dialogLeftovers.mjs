@@ -20,7 +20,7 @@
  * date group, which is what it changes under; point 12 was closed by POST-A-381 and has its rows in dates.mjs.
  */
 import assert from "node:assert/strict";
-import { until } from "../kit.mjs";
+import { choose, until } from "../kit.mjs";
 import { notJson, ok, refuse } from "../stub.mjs";
 import { CLIENT_ID, VENDOR } from "../fixtures.mjs";
 import {
@@ -235,6 +235,7 @@ export const scenarios = [
       await page.getByText("Stock movement ledger").waitFor();
       await page.getByRole("button", { name: /Adjust Stock/ }).click();
       await page.getByLabel("Quantity", { exact: true }).fill("2");
+      await page.getByLabel("Reason", { exact: true }).selectOption("damage");
       await page.getByRole("button", { name: /Save Adjustment/ }).click();
       await until(async () => await page.getByRole("button", { name: /Save Adjustment/ }).isDisabled(), "the adjustment to be out", 3000);
       await page.keyboard.press("Escape");
@@ -273,6 +274,7 @@ export const scenarios = [
       await page.getByRole("button", { name: "Add Account" }).first().click();
       await page.getByPlaceholder("e.g. HDFC Bank — Current A/c").fill("Petty Cash — Branch");
       await page.getByPlaceholder("1001").fill("1099");
+      await choose(page.getByRole("dialog", { name: "Add Account", exact: true }), "Asset");
       await page.getByRole("button", { name: "Add Account", exact: true }).last().click();
       // The shared side sheet (POST-A-130): its × is not greyed out, it goes through the same held close as Escape and a click beside it.
       const drawer = page.getByRole("dialog", { name: "Add Account", exact: true });

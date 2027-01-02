@@ -248,7 +248,7 @@ def test_an_asset_is_still_capitalised_from_the_clients_own_bill_and_vendor(asse
 
 
 # ── the purchase cycle ─────────────────────────────────────────────────────────────────────────────────────────────────
-_LINE = {"description": "Chairs", "quantity": 1, "rate_paise": 1000, "gst_rate_percent": 18}
+_LINE = {"description": "Chairs", "is_service": False, "quantity": 1, "rate_paise": 1000, "gst_rate_percent": 18}
 
 
 def test_a_purchase_order_names_a_vendor_of_its_own_client_only():

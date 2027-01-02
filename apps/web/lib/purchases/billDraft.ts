@@ -33,7 +33,7 @@ export interface BillDraftLine {
   hsn_sac: string;
   qty: string;
   rate: string;
-  gst_rate: number;
+  gst_rate: number | null;
   unit: string;
   expense_account_id: string;
   service_catalogue_id: string;
@@ -146,11 +146,11 @@ function lineOf(raw: unknown): BillDraftLine | null {
   const unit = readField.string(r.unit, 20);
   const expense_account_id = readField.string(r.expense_account_id, 100);
   const service_catalogue_id = readField.string(r.service_catalogue_id, 100);
-  const gst_rate = readField.finiteNumber(r.gst_rate);
+  const gst_rate = r.gst_rate === null ? null : readField.finiteNumber(r.gst_rate);   // null is a rate nobody had chosen
   if (description === undefined || hsn_sac === undefined || qty === undefined ||
       rate === undefined || unit === undefined || expense_account_id === undefined ||
       service_catalogue_id === undefined || gst_rate === undefined ||
-      gst_rate < 0 || gst_rate > 100) return null;
+      (gst_rate !== null && (gst_rate < 0 || gst_rate > 100))) return null;
 
   const blocked = optionalString(r.blocked_credit_reason, 500);
   const untaxed = optionalString(r.untaxed_kind, 40);

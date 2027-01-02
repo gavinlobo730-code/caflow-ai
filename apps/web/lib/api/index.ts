@@ -9117,7 +9117,7 @@ export const api = {
   },
   onboarding: {
     /** Start a 10-step Product Bible Ch. 7 onboarding checklist for a client. */
-    start: (body: { client_id: string; entity_type: string; notes?: string }) =>
+    start: (body: { client_id: string; notes?: string }) =>
       request("/api/lifecycle/onboarding/checklist", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/lifecycle/onboarding/checklist">) }),
     /** Get full onboarding progress for a specific checklist workflow. */
     get: (workflowId: string) =>
@@ -10992,8 +10992,8 @@ export const api = {
     create: (body: {
       client_id: string;
       gstin: string;
-      registration_type?: string;
-      filing_frequency?: string;
+      registration_type: string;
+      filing_frequency: string | null;
       trade_name?: string | null;
       effective_from?: string | null;
       composition_category?: string | null;

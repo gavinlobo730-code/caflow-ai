@@ -99,8 +99,9 @@ test("ONE bad line discards the draft rather than quietly dropping a line of the
 test("a GST rate that is not a plausible percentage discards the draft", () => {
   assert.equal(validateBillDraft({ ...GOOD, lines: [{ ...GOOD.lines[0], gst_rate: -1 }] }), null);
   assert.equal(validateBillDraft({ ...GOOD, lines: [{ ...GOOD.lines[0], gst_rate: 1800 }] }), null);
-  // JSON turns NaN into null, so a NaN rate comes back as a type error, not a rate.
-  assert.equal(validateBillDraft(roundTrip({ ...GOOD, lines: [{ ...GOOD.lines[0], gst_rate: NaN }] })), null);
+  assert.equal(validateBillDraft({ ...GOOD, lines: [{ ...GOOD.lines[0], gst_rate: "18" }] }), null);
+  // A line whose rate nobody had chosen comes back the same way, and the save asks for it (POST-A-998).
+  assert.equal(validateBillDraft(roundTrip({ ...GOOD, lines: [{ ...GOOD.lines[0], gst_rate: null }] }))?.lines[0].gst_rate, null);
   assert.notEqual(validateBillDraft({ ...GOOD, lines: [{ ...GOOD.lines[0], gst_rate: 0 }] }), null,
     "0% is a real rate and not an absent one");
 });

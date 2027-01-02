@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/dates/format";
 import { codesOf, rateHints, type RecordedForCode } from "@/lib/invoices/recordedRates";
 
 export function RecordedRateHint({ lines, invoiceDate, onUse }: {
-  lines: readonly { hsn_sac: string; gst_rate: number; chargeKind?: unknown }[];
+  lines: readonly { hsn_sac: string; gst_rate: number | null; chargeKind?: unknown }[];
   invoiceDate: string;
   onUse: (line: number, rate: number) => void;
 }) {

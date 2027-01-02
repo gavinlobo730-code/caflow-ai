@@ -95,7 +95,7 @@ interface Lead {
   phone: string;
   email: string;
   businessName: string;
-  entityType: EntityType;
+  entityType: EntityType | "";   // "" where nobody has said
   estimatedMonthlyFee: number; // stored in paise (integer arithmetic — CGST Act compliance)
   source: Source;
   notes: string;
@@ -194,7 +194,7 @@ function fromApiLead(row: Record<string, unknown>): Lead {
   let lastContactDate = todayIstISO();
   let nextFollowUpDate = "";
   let notes = meta;
-  let entityType: EntityType = "Proprietorship";
+  let entityType: EntityType | "" = "";
   try {
     const parsed = JSON.parse(meta) as Record<string, string>;
     if (parsed.__caflow_meta__) {
@@ -336,7 +336,7 @@ const EMPTY_FORM = {
   phone: "",
   email: "",
   businessName: "",
-  entityType: "Proprietorship" as EntityType,
+  entityType: "" as EntityType | "",
   estimatedMonthlyFeeRupees: "",
   source: "Referral" as Source, // maps to "referral" in DB
   notes: "",
@@ -382,6 +382,8 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
     e.preventDefault();
     if (saving) return; // guard against duplicate submissions (double-click / Enter)
     if (dates.first) { dates.refuseWith(setErr); return; }
+    // A prospect recorded before this was asked can still be edited: what kind of client it is, is asked again when it becomes one.
+    if (!form.entityType && !(initial && !initial.entityType)) { setErr("Choose the entity type."); return; }
     const feePaise = rupeesToPaise(form.estimatedMonthlyFeeRupees);
     if (feePaise === null) {
       setErr("Estimated monthly fee isn't an amount — enter rupees, like 15000 or 15000.50.");
@@ -505,6 +507,7 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
                   setForm({ ...form, entityType: e.target.value as EntityType })
                 }
               >
+                <option value="">Choose</option>
                 {ENTITY_TYPES.map((t) => (
                   <option key={t}>{t}</option>
                 ))}
@@ -694,7 +697,7 @@ function LeadCard({ lead, withWhom, onEdit, onMoveNext, onConvert, onDelete }: L
       <div className="space-y-1.5">
         <div className="flex items-center gap-1.5 text-xs text-ps-label">
           <span className="px-1.5 py-0.5 bg-ps-muted text-ps-body rounded text-3xs font-medium">
-            {lead.entityType}
+            {lead.entityType || "Kind not recorded"}
           </span>
           <span className="px-1.5 py-0.5 bg-ps-bg text-ps-label rounded text-3xs font-medium">
             {lead.source}
@@ -804,6 +807,7 @@ interface ConvertModalProps {
 function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
   const [pan, setPan] = useState("");
   const [gstin, setGstin] = useState("");
+  const [kind, setKind] = useState<EntityType | "">("");         // asked only where the lead does not say
   const [converting, setConverting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -816,6 +820,8 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
   if (!lead) return null;
 
   async function handleConvert() {
+    const entityType = lead!.entityType || kind;
+    if (!entityType) { setErr("Choose the entity type: the client's returns and dates follow from it."); return; }
     setConverting(true);
     setErr(null);
     try {
@@ -826,7 +832,7 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
           company_name: lead!.businessName,
           email: lead!.email || null,
           phone: lead!.phone || null,
-          entity_type: lead!.entityType,
+          entity_type: entityType,
           pan: pan.trim().toUpperCase() || null,
           gstin: gstin.trim().toUpperCase() || null,
           create_onboarding: true,
@@ -903,6 +909,15 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
               Creates a new client, engagement, and onboarding workflow for <strong>{lead.name}</strong>.
             </p>
             <div className="space-y-3">
+              {!lead.entityType && (
+                <div>
+                  <label className="text-xs text-ps-label font-medium">Entity Type</label>
+                  <Select aria-label="Entity Type" value={kind} onChange={(e) => setKind(e.target.value as EntityType | "")} className="mt-1">
+                    <option value="">Choose</option>
+                    {ENTITY_TYPES.map((t) => <option key={t}>{t}</option>)}
+                  </Select>
+                </div>
+              )}
               <div>
                 <label className="text-xs text-ps-label font-medium">PAN (optional)</label>
                 <Input aria-label="PAN (optional)"

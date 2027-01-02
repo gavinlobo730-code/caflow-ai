@@ -190,30 +190,6 @@ BASIS_NOTE: dict[str, str] = {
 }
 
 
-#: The ITR form a NEW filing starts on, by assessee — a STARTING POINT the CA
-#: can change in the picker, never a computed answer, and SERVED by
-#: `GET /api/income-tax/assessee-kind` so the filing screen holds a fallback
-#: and not a rule. The individual's is ITR-3 because a proprietorship (which is
-#: an individual) most often has business income here. A HUF starts on ITR-2:
-#: ITR-1 is for an individual alone, and the commoner HUF holds investments or
-#: property and has no business — one that does moves to ITR-3 in the picker.
-#: An AOP and a BOI file ITR-5 with the firms and LLPs. Form ELIGIBILITY is not
-#: enforced anywhere (any of the seven is accepted for any client); this is
-#: where a client's filing starts, not what it may file.
-DEFAULT_ITR_FORM: dict[str, str] = {
-    "individual": "ITR-3",
-    "huf": "ITR-2",
-    "aop": "ITR-5",
-    "boi": "ITR-5",
-    "firm": "ITR-5",
-    "llp": "ITR-5",
-    "domestic_company": "ITR-6",
-    # A trust that claims the exemption files ITR-7 (s.139(4A)); a private one, and a co-operative society, ITR-5. The commoner trust is the first.
-    "trust": "ITR-7",
-    "cooperative_society": "ITR-5",
-}
-
-
 #: Entity types the Act treats as necessarily carrying business or
 #: professional income — the proprietor's whole assessment IS the business,
 #: and a firm or an LLP is one by its own constitution. §115BAC(6)'s two

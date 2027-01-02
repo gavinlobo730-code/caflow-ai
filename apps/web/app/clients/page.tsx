@@ -48,7 +48,8 @@ const CLIENT_IMPORT_COLUMNS = [
   { key: "city",         label: "City",           required: false, hint: "e.g. Mumbai" },
   { key: "state",        label: "State",          required: false, hint: "e.g. Maharashtra" },
   { key: "pincode",      label: "Pincode",        required: false, hint: "6-digit" },
-  { key: "gst_filing_frequency", label: "GST Frequency", required: false, hint: "monthly | quarterly" },
+  { key: "gst_registration_type", label: "GST Registration Type", required: false, hint: "regular | composition — needed where there is a GSTIN; any other type is recorded on the client afterwards" },
+  { key: "gst_filing_frequency", label: "GST Frequency", required: false, hint: "monthly | quarterly — needed for a regular registration" },
 ];
 
 // Raw entity_type (not the friendly ENTITY_LABELS) so an exported CSV can be
@@ -508,6 +509,11 @@ export default function ClientsPage() {
     let imported = 0;
     const errors: string[] = [];
     for (const row of rows) {
+      const kind = (row.gst_registration_type || "").trim().toLowerCase(), often = (row.gst_filing_frequency || "").trim().toLowerCase();
+      if (row.gstin?.trim() && (!kind || (kind === "regular" && !often))) {
+        errors.push(`${row.client_name}: say ${kind ? "whether it files GST returns monthly or quarterly" : "what type of GST registration it has"}`);
+        continue;
+      }
       try {
         const res = (await api.clients.create({
           client_name: row.client_name,
@@ -519,7 +525,8 @@ export default function ClientsPage() {
           city: row.city || null,
           state: row.state || null,
           pincode: row.pincode || null,
-          gst_filing_frequency: (row.gst_filing_frequency || "monthly") as Body<"POST /api/clients">["gst_filing_frequency"],
+          gst_registration_type: kind || null,
+          gst_filing_frequency: (often || null) as Body<"POST /api/clients">["gst_filing_frequency"],
         })) as { success?: boolean; error?: string | null };
         if (!res?.success) errors.push(`${row.client_name}: ${res?.error || "not created"}`);
         else imported++;

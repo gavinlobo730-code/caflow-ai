@@ -166,12 +166,13 @@ test("vendors: garbage opening_balance is a clear per-row error, not a silent Na
 });
 
 // ── Products & Services ──────────────────────────────────────────────────────
-test("services: only name required, rest defaults sensibly", () => {
-  const { records, errors } = buildServices([row({ name: "Bare Minimum" })], "c1");
+test("services: a name and its kind are required, and nothing else is filled in", () => {
+  assert.match(buildServices([row({ name: "Bare Minimum" })], "c1").errors[0], /say whether it is a "product" or a "service"/);
+  const { records, errors } = buildServices([row({ name: "Bare Minimum", kind: "service" })], "c1");
   assert.equal(errors.length, 0);
   assert.equal(records[0].name, "Bare Minimum");
   assert.equal(records[0].kind, "service");
-  assert.equal(records[0].gst_rate_bps, 1800); // defaults to 18%
+  assert.equal(records[0].gst_rate_bps, undefined, "a blank rate was recorded as 18%");
   assert.equal(records[0].default_rate_paise, 0);
   assert.equal(records[0].purchase_price_paise, undefined);
   assert.equal(records[0].hsn_sac, undefined);
@@ -207,8 +208,8 @@ test("services: \"product\" is accepted as an alias for the internal \"good\" va
 test("services: invalid kind and duplicate name reported", () => {
   const { records, errors } = buildServices([
     row({ name: "Bad Kind", kind: "widget" }),
-    row({ name: "Dup" }),
-    row({ name: "dup" }),
+    row({ name: "Dup", kind: "service" }),
+    row({ name: "dup", kind: "service" }),
   ], "c1");
   assert.equal(records.length, 1); // only "Dup" survives
   assert.match(errors.join(" "), /kind must be/i);

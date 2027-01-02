@@ -42,7 +42,7 @@ export const CHALLAN_SUB_TYPES: [string, string][] = [
 export const OTHERS = "8";
 
 const BLANK: EwayMovement = {
-  dispatch_from: "", ship_to: "", goods_description: "", hsn_code: "", distance_km: "", vehicle_type: "regular", transport_mode: "road",
+  dispatch_from: "", ship_to: "", goods_description: "", hsn_code: "", distance_km: "", vehicle_type: "", transport_mode: "",
   vehicle_number: "", transporter_id: "", transporter_name: "", transport_doc_no: "", transport_doc_date: "", sub_supply_type: "", sub_supply_desc: "",
   dispatch_address: "", dispatch_place: "", dispatch_pincode: "", ship_to_address: "", ship_to_place: "", ship_to_pincode: "",
 };

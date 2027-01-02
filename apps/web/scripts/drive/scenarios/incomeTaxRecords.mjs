@@ -157,6 +157,7 @@ export const scenarios = [
       await page.getByLabel("Short-Term Capital Gains (₹)").fill("4,00,000");
       assert.equal(await box.count(), 0, "asked with no loss");
       await page.getByLabel("Business Income (₹)").fill("-500000");
+      await page.getByLabel("Resident in India in the year").selectOption("yes");   // the age decides nothing under the new regime, so it is not asked
       await box.getByLabel("Against short-term gains (₹)").fill("3,00,000");
       await page.getByRole("button", { name: /^Compute/ }).click();
       await until(async () => stub.writesTo(COMPUTE).length === 1, "the computation to be sent");

@@ -20,6 +20,7 @@ from core.authz import (
     assert_client_access, assert_lead_access, can_reach_client, can_see_lead, change_refusal, filter_by_client, filter_by_client_or_lead, of_client, scope_query_to_leads,
 )
 from core.permissions import can_user, rbac
+from repositories.client_repository import client_repo
 from services.audit_service import audited
 from domain.validators import validate_pan, validate_gstin
 from services.timeline_service import timeline_service
@@ -35,7 +36,6 @@ from core.db_provider import privileged_for
 from core.observability import capture_soft_failure
 from models.iso_date import OptionalIsoDate, PatchIsoDate
 from models.clearable import patch_dict
-from models.said import fact
 from services.lead_stage_service import (
     _letters_db, _VALID_STAGES)
 
@@ -193,20 +193,6 @@ _ONBOARDING_CHECKLIST_STEPS = [
     (9,  "Portal Invitation",          "Primary contact invited, accepts, welcome message, first portal task"),
     (10, "Go-Live Verification",       "System checks all steps complete, first work item created, partner signs off"),
 ]
-
-# Average days to complete onboarding by entity type
-_AVG_DAYS_BY_ENTITY = {
-    "Individual":      7,
-    "Proprietorship":  7,
-    "Partnership":    10,
-    "LLP":            14,
-    "Private Limited": 21,
-    "Public Limited":  30,
-    "Trust":          14,
-    "Society":        14,
-    "HUF":             7,
-}
-
 
 # ─── Pydantic Models ──────────────────────────────────────────────────────────
 
@@ -438,7 +424,6 @@ class ChecklistStepIn(BaseModel):
 
 class ChecklistStartIn(BaseModel):
     client_id: str
-    entity_type: Optional[str] = fact("Individual")
     notes: Optional[str] = None
 
 
@@ -697,6 +682,13 @@ def _record_conversion_event(db, firm_id: str, client_id: str, now: str) -> None
         capture_soft_failure(swallowed, operation="lifecycle.convert_event", firm_id=firm_id, client_id=client_id)
 
 
+def _entity_type_said(entity_type: Optional[str]) -> str:
+    """What kind of client a lead becomes, which nobody had said where it was recorded as an Individual (POST-A-998)."""
+    if not entity_type:
+        raise HTTPException(status_code=422, detail="Say what kind of client this is (its entity type): its returns and due dates follow from it.")
+    return entity_type
+
+
 @router.post("/leads/{lead_id}/convert")
 def convert_lead(
     lead_id: str,
@@ -764,7 +756,7 @@ def convert_lead(
             or existing.get("company_name", "")
         )
         # entity_type CHECK: Proprietorship|Partnership|LLP|Private Limited|Public Limited|Trust|Society|Individual|HUF|AOP|BOI (migration 453 added the last three)
-        entity_type = data.entity_type or "Individual"
+        entity_type = _entity_type_said(data.entity_type)
 
         # Validate the Indian tax identifiers BEFORE the insert (Objective 2 —
         # never rely on a DB constraint for validation). Both are OPTIONAL at
@@ -1327,7 +1319,6 @@ def _build_checklist_workflow(
     notes: Optional[str] = None,
 ) -> tuple[dict, list[dict]]:
     """Construct workflow dict and 10 step dicts for mock or DB insert."""
-    avg_days = _AVG_DAYS_BY_ENTITY.get(entity_type, 14)
     workflow = {
         "id":                    workflow_id,
         "firm_id":               firm_id,
@@ -1335,7 +1326,6 @@ def _build_checklist_workflow(
         "entity_type":           entity_type,
         "status":                "in_progress",
         "progress_pct":          0,
-        "avg_days_for_entity_type": avg_days,
         "notes":                 notes,
         "started_at":            now,
         "completed_at":          None,
@@ -1402,10 +1392,11 @@ def start_onboarding_checklist(
     workflow_id = str(uuid.uuid4())
     firm_id = current_user["firm_id"]
 
-    workflow, steps = _build_checklist_workflow(
-        workflow_id, firm_id, data.client_id,
-        data.entity_type or "Individual", now, data.notes,
-    )
+    # What kind of client it is, is on the client's own record: it was asked of the caller, and an Individual where the caller did not say (POST-A-998).
+    entity_type = (client_repo.find_by_id(data.client_id, firm_id=firm_id) or {}).get("entity_type")
+    if not entity_type:
+        raise HTTPException(status_code=409, detail="This client's record does not say what kind of client it is. Record its entity type first.")
+    workflow, steps = _build_checklist_workflow(workflow_id, firm_id, data.client_id, entity_type, now, data.notes)
 
     privileged_for(db).table("onboarding_checklists").insert(workflow).execute()
     if steps:
@@ -1413,7 +1404,7 @@ def start_onboarding_checklist(
 
     timeline_service.log(
         data.client_id, "lifecycle", "Checklist Onboarding Started",
-        f"10-step onboarding checklist started ({data.entity_type})", "info",
+        f"10-step onboarding checklist started ({entity_type})", "info",
         firm_id=firm_id,
         entity_type="onboarding_checklist", entity_id=workflow_id,
         actor_id=current_user.get("auth_user_id"),

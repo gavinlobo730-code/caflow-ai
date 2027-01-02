@@ -41,7 +41,7 @@ export function linesAChargeCanGoWith<L extends ChargeableLine>(lines: readonly 
   return lines.flatMap((l, i) => {
     if (!isALine(l) || seen.has(taxedAs(l))) return [];
     seen.add(taxedAs(l));
-    return [{ key: l._k, label: `Line ${i + 1}: ${l.hsn_sac.trim() || "no HSN/SAC"}, ${l.gst_rate}%${l.cessPercent?.trim() ? ` and cess ${l.cessPercent.trim()}%` : ""}` }];
+    return [{ key: l._k, label: `Line ${i + 1}: ${l.hsn_sac.trim() || "no HSN/SAC"}, ${l.gst_rate === null ? "no rate chosen" : `${l.gst_rate}%`}${l.cessPercent?.trim() ? ` and cess ${l.cessPercent.trim()}%` : ""}` }];
   });
 }
 
@@ -60,7 +60,7 @@ export function followTheirLines<L extends ChargeableLine>(lines: readonly L[]):
     if (!l.chargeKind) return l;
     const own = { ...l, qty: "1", unit: "", serviceCatalogueId: null, salesOrderLineId: null, cessPerUnit: undefined };
     const goods = lineItGoesWith(l, lines);
-    // Undecided, it has no code and no rate: the 18% a new row starts at would be shown and added up as if somebody had chosen it.
+    // Undecided, it has no code and bears no tax yet.
     return goods ? { ...own, hsn_sac: goods.hsn_sac, gst_rate: goods.gst_rate, cessPercent: goods.cessPercent } : { ...own, hsn_sac: "", gst_rate: 0, cessPercent: undefined };
   });
 }

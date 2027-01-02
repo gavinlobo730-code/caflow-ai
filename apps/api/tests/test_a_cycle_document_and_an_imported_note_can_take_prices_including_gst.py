@@ -81,7 +81,7 @@ def test_a_cycle_line_is_priced_as_the_rule_prices_it_so_the_answer_is_the_line_
     svc = importlib.import_module(f"services.{service}")
     answer = ip.rate_for_inclusive(inclusive_paise=typed, basis="unit", quantity=quantity, gst_rate_bps=rate)
     _lines, totals = svc.compute_lines([{"quantity": quantity, "rate_paise": answer.rate_paise,
-                                         "gst_rate_percent": rate / 100}], is_inter_state=False)
+                                         "gst_rate_percent": rate / 100, "is_service": False}], is_inter_state=False)
     assert totals["taxable_paise"] == answer.list_value_paise
     assert totals["total_paise"] == answer.list_total_paise
 

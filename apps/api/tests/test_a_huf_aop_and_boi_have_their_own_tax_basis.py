@@ -40,7 +40,7 @@ from fastapi import HTTPException
 
 from domain.income_tax import aop_boi, relief_reach
 from domain.income_tax.assessee import (
-    ALL_ASSESSEE_KINDS, BASIS_NOTE, DEFAULT_ITR_FORM, SLAB_KINDS,
+    ALL_ASSESSEE_KINDS, BASIS_NOTE, SLAB_KINDS,
     assessee_kind_for_entity_type, implies_business_income,
 )
 from domain.income_tax.chapter_vi_a import ChapterVIAClaims
@@ -473,27 +473,19 @@ def test_the_assessee_kind_endpoint_serves_the_form_the_reliefs_and_the_question
         return it.resolve_assessee_kind(entity, CALLER)["data"]
 
     huf, aop, ind = ask("HUF"), ask("AOP"), ask("Individual")
-    assert (huf["kind"], huf["default_itr_form"], huf["asks_about_members"]) == ("huf", "ITR-2", False)
-    assert (aop["kind"], aop["default_itr_form"], aop["asks_about_members"]) == ("aop", "ITR-5", True)
-    assert (ask("BOI")["default_itr_form"], ask("BOI")["asks_about_members"]) == ("ITR-5", True)
-    assert ind["default_itr_form"] == "ITR-3" and ind["unavailable_reliefs"] == []
-    assert ask("Private Limited")["default_itr_form"] == "ITR-6"
+    assert (huf["kind"], huf["asks_about_members"]) == ("huf", False)
+    assert (aop["kind"], aop["asks_about_members"]) == ("aop", True)
+    assert ask("BOI")["asks_about_members"] is True
+    assert ind["unavailable_reliefs"] == []
     assert ask("Private Limited")["unavailable_reliefs"] == [], \
         "a company's own branch already refuses an individual's inputs by name"
     assert "salary_head" in huf["unavailable_reliefs"] and "s80c" not in huf["unavailable_reliefs"]
     assert "s80c" in aop["unavailable_reliefs"]
     assert huf["basis_note"] == BASIS_NOTE["huf"] and ind["basis_note"] is None
     trust, society = ask("Trust"), ask("Society")
-    assert (trust["kind"], trust["default_itr_form"], trust["asks_about_members"]) == ("trust", "ITR-7", False)
+    assert (trust["kind"], trust["asks_about_members"]) == ("trust", False)
     assert "s80c" in trust["unavailable_reliefs"] and trust["asks_about_trust"]["natures"] and not trust["society_kinds"]
-    assert society["kind"] is None and society["default_itr_form"] is None and society["refusal"] and society["society_kinds"]
-
-
-def test_the_default_form_table_covers_every_kind_with_a_form_the_picker_knows():
-    from domain.income_tax.itr_json import ITR_FORMS
-    assert set(DEFAULT_ITR_FORM) == set(ALL_ASSESSEE_KINDS)
-    assert set(DEFAULT_ITR_FORM.values()) <= set(ITR_FORMS)
-    assert DEFAULT_ITR_FORM["huf"] != "ITR-1", "ITR-1 is an individual's alone"
+    assert society["kind"] is None and society["refusal"] and society["society_kinds"]
 
 
 # ══ the browser's lists, pinned from this side ═══════════════════════════════
@@ -537,15 +529,6 @@ def test_the_typed_unions_and_label_maps_carry_the_three():
     for value in ("HUF", "AOP", "BOI"):
         assert f'| "{value}"' in types
         assert re.search(rf'\b{value}: "{value}"', fmt)
-
-
-def test_the_filing_pages_fallback_form_map_equals_the_servers_table():
-    src = (WEB / "app" / "clients" / "[id]" / "tax" / "filing" / "page.tsx").read_text(encoding="utf-8")
-    start = src.index("const FORM_BY_ASSESSEE_KIND")
-    body = src[start:src.index("};", start)]
-    parsed = dict(re.findall(r'\b(\w+):\s*"(ITR-\d)"', body))
-    assert parsed == DEFAULT_ITR_FORM
-    assert "default_itr_form" in src, "the page must prefer the served answer"
 
 
 def test_the_computation_screen_hides_what_the_server_says_is_unavailable_and_holds_no_list():

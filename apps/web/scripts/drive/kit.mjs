@@ -111,6 +111,10 @@ export async function sameTickDouble(locator) {
   await locator.page().evaluate((el) => { el.click(); el.click(); }, handle);
 }
 
+/** Answer the select inside `scope` that offers `value`, as a person does on a form that starts on "Choose": for a form whose labels are
+ *  not tied to their boxes, so the question is found by the answer it takes. */
+export const choose = (scope, value) => scope.locator(`select:has(> option[value="${value}"]), select:has(> option:text-is("${value}"))`).first().selectOption(value);
+
 /** Pick an option in one of the product's own comboboxes. Scoped to the open listbox: an unscoped
  *  `getByRole("option")` also matches an ordinary `<select>`'s options elsewhere on the same screen. */
 export async function pick(page, trigger, optionText) {

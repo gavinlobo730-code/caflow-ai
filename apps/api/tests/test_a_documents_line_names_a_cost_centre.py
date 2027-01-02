@@ -250,9 +250,9 @@ DOORS = {
     "bill": lambda db: _bill(db, [_bought(1_00, WORKS), _bought(1_00, THEIRS)]),
     **{kind: (lambda db, kind=kind: _note(db, kind, [(1_00, WORKS), (1_00, THEIRS)])) for kind in NOTES},
     "recurring invoice": lambda db: rinv.create_recurring(rinv.RecurringTemplateIn(client_id=CLIENT, customer_id="CUST1", title="t", frequency="monthly", start_date="2025-07-01", lines=[
-        rinv.RecurringLineIn(service_catalogue_id=SVC, description="x", rate_paise=100, cost_centre_id=c) for c in (WORKS, THEIRS)]), CALLER),
+        rinv.RecurringLineIn(service_catalogue_id=SVC, description="x", is_service=True, rate_paise=100, cost_centre_id=c) for c in (WORKS, THEIRS)]), CALLER),
     "recurring bill": lambda db: rbill.create_recurring_bill(rbill.RecurringBillTemplateIn(client_id=CLIENT, vendor_id="VEND1", title="t", frequency="monthly", start_date="2025-07-01", lines=[
-        rbill.RecurringBillLineIn(service_catalogue_id=SVC, description="x", rate_paise=100, cost_centre_id=c) for c in (WORKS, THEIRS)]), CALLER),
+        rbill.RecurringBillLineIn(service_catalogue_id=SVC, description="x", is_service=True, rate_paise=100, cost_centre_id=c) for c in (WORKS, THEIRS)]), CALLER),
 }
 
 

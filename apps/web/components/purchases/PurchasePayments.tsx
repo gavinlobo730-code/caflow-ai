@@ -149,7 +149,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
   const [amount, setAmount] = useState("");
   // A DISCOUNT THE SUPPLIER ALLOWED AT SETTLEMENT (POST-B-172): the rest of the bills ticked below, books-only to Discount Received.
   const [discount, setDiscount] = useState("");
-  const [mode, setMode] = useState("bank");
+  const [mode, setMode] = useState("");   // cash posts to Cash in Hand and the rest to a bank, so nobody's word is taken for it (POST-A-998)
   // WHICH ACCOUNT THE MONEY LEFT (ACC-03). `PurchasePaymentIn.bank_account_id`
   // has been accepted all along and neither vendor-payment door ever sent one,
   // so every payment posted to the firm's generic Bank ledger whichever of the
@@ -277,7 +277,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
   }
   // Whether the server said this supplier is outside India, kept while the next answer is on its way so the two boxes do not come and go.
   const [asksForTheTdsRate, setAsksForTheTdsRate] = useState(false);
-  const askable = showForm && !!vendorId && !!payDate && (amountPaiseTyped ?? 0) > 0 && !allocInvalid && discountPaise !== null && unallocatedPaise >= 0
+  const askable = showForm && !!vendorId && !!payDate && !!mode && (amountPaiseTyped ?? 0) > 0 && !allocInvalid && discountPaise !== null && unallocatedPaise >= 0
     && (!isForeign || rateNum > 0);
   const advanceTax = useAdvanceTax(askable ? paymentBody(amountPaiseTyped as number) : null);
   useEffect(() => {
@@ -370,6 +370,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
     // check raises on text that is not a date and the person got a failure with no sentence, for a payment that posts to the books.
     if (!payDate) { setMsg({ type: "err", text: "Date: enter the date the payment was made." }); return; }
     if (!vendorId) { setMsg({ type: "err", text: "Select a vendor" }); return; }
+    if (!mode) { setMsg({ type: "err", text: "Choose how the money was paid: the mode." }); return; }
     const amtPaise = readAmount(amount);
     if (isForeign && amtPaise === null) {
       setMsg({ type: "err", text: currencyUnit === null ? `How ${currency} is counted could not be read, so its amounts cannot be. Reload the page and try again.`
@@ -437,7 +438,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
           : `Payment recorded.${gapText ? " " + gapText : ""}`,
       });
       setShowForm(false);
-      setVendorId(""); setBillId(""); setAlloc({}); setAmount(""); setDiscount(""); setRefNo(""); setMode("bank");
+      setVendorId(""); setBillId(""); setAlloc({}); setAmount(""); setDiscount(""); setRefNo(""); setMode("");
       setCurrency(""); setExchangeRate(""); setTdsRate(""); setTdsRateDay("");
       load();
     } catch (e) {
@@ -650,6 +651,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Mode</label>
               <Select aria-label="Mode" value={mode} onChange={(e) => setMode(e.target.value)} className="py-1.5">
+                <option value="">Choose</option>
                 {PAYMENT_MODES.map((m) => <option key={m}>{m}</option>)}
               </Select>
             </div>

@@ -118,7 +118,7 @@ def db(monkeypatch):
 
 def _order(d, *lines, number="PO/1", vendor=SUPPLIER):
     made = R.create_order(PurchaseOrderIn(client_id=CLIENT, vendor_id=vendor, document_no=number, document_date="2026-03-01", lines=[
-        {"description": "Steel rod", "quantity": 10, "rate_paise": 50_00, "gst_rate_percent": 18, "unit": "KGS", "service_catalogue_id": STEEL, **ln} for ln in lines or [{}]]), PARTNER)
+        {"description": "Steel rod", "quantity": 10, "rate_paise": 50_00, "gst_rate_percent": 18, "unit": "KGS", "is_service": False, "service_catalogue_id": STEEL, **ln} for ln in lines or [{}]]), PARTNER)
     order = made["data"]["id"]
     R.update_order(order, PurchaseOrderUpdateIn(status="approved"), CLIENT, PARTNER)
     return order, [r["id"] for r in sorted((r for r in d.rows("purchase_order_lines") if r["order_id"] == order), key=lambda r: r["line_order"])]
@@ -388,7 +388,7 @@ def test_the_screen_is_told_what_may_be_done_with_an_order(db):
     R.update_order(order, PurchaseOrderUpdateIn(status="closed"), CLIENT, PARTNER)
     assert said() == [("partially_received", "Open it again")]
     draft = R.create_order(PurchaseOrderIn(client_id=CLIENT, vendor_id=SUPPLIER, document_no="PO/9", document_date="2026-03-01", lines=[
-        {"description": "Bolts", "quantity": 1, "rate_paise": 1}]), PARTNER)["data"]["id"]
+        {"description": "Bolts", "quantity": 1, "rate_paise": 1, "is_service": False}]), PARTNER)["data"]["id"]
     assert [m["status"] for m in R.order_position(draft, CLIENT, PARTNER)["data"]["moves"]] == ["approved", "cancelled"]
 
 

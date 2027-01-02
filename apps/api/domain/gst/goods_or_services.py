@@ -42,6 +42,7 @@ WHAT TURNS ON IT.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable, Mapping
 from typing import Optional
 
 #: The tariff chapter services are classified under. A Service Accounting Code
@@ -120,3 +121,18 @@ def resolve(*, recorded: Optional[bool],
     if from_code is not None:
         return from_code, SOURCE_CODE
     return None, SOURCE_UNKNOWN
+
+
+def each_line_said(lines: Iterable[Mapping], *, goods_only: bool = False) -> list[bool]:
+    """Goods (False) or services (True) for every line of a quotation, an order, a challan or a recurring document, whose own column takes no "not known".
+
+    A line that said nothing was recorded as goods (POST-A-998), and an order line counted as goods waits for a delivery that never comes. So where neither the
+    line nor its code says, nothing is saved and the lines are named. Raises ValueError with the sentence. `goods_only` is a delivery challan: CGST Rule 55 is the
+    document for goods that move, so its own law answers for a line that says nothing."""
+    answers = [resolve(recorded=ln.get("is_service"), hsn_sac_code=ln.get("hsn_sac"))[0] for ln in lines]
+    unsaid = [] if goods_only else [str(i + 1) for i, answer in enumerate(answers) if answer is None]
+    if unsaid:
+        which = (f"Line {unsaid[0]} does not say whether it is goods or a service." if len(unsaid) == 1 else
+                 f"Lines {', '.join(unsaid[:-1])} and {unsaid[-1]} do not say whether they are goods or services.")
+        raise ValueError(f"{which} Choose the product or service, or enter the HSN or SAC code.")
+    return [bool(answer) for answer in answers]

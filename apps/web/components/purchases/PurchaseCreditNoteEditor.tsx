@@ -58,10 +58,11 @@ import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { mainAction } from "@/lib/keys/onScreen";
 import type { Body } from "@/lib/api/contract";
 import { useTaxHeads } from "@/lib/gst/useTaxHeads";
+import { chosenRate, gstRatePercentFromSelect, rateNotChosen } from "@/lib/invoices/rateChosen";
 import { TaxHeadsChoice } from "@/components/gst/TaxHeadsChoice";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-const EMPTY_LINE: PurchaseCreditNoteEditorLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "", service_catalogue_id: "" };
+const EMPTY_LINE: PurchaseCreditNoteEditorLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: null, unit: "", service_catalogue_id: "" };
 
 type EditorLine = PurchaseCreditNoteEditorLine & { _k: number; product?: ServiceCatalogueItem | null };
 
@@ -74,7 +75,7 @@ function purchaseServiceToLine(item: ServiceCatalogueItem): Partial<PurchaseCred
     description: (item.description ?? "").trim(),
     hsn_sac: item.hsn_sac ?? "",
     rate: item.purchase_price_paise ? String(item.purchase_price_paise / 100) : "",
-    gst_rate: item.gst_rate_bps == null ? 0 : item.gst_rate_bps / 100,
+    gst_rate: item.gst_rate_bps == null ? null : item.gst_rate_bps / 100,
     unit: item.unit ?? "",
   };
 }
@@ -315,6 +316,9 @@ export function PurchaseCreditNoteEditor({
   const { confirmLeave } = useUnsavedChanges(dirty && !saving, undefined, confirmDialog);
 
   const totals = previewPurchaseCreditNoteTotals(currency.linesRead, isInterstate);
+  // No tax and no total is drawn while a line has no rate: 18% was what a new line started on (POST-A-998).
+  const noRate = rateNotChosen(currency.linesRead, isValidPurchaseCreditNoteLine);
+  const withTax = (minor: number) => (noRate ? "—" : currency.money(minor));
   // Under reverse charge the supplier charged no tax, so the note moves its value alone on their account: the tax is the client's own.
   const owed = isReverseCharge ? { ...totals, cgst_paise: 0, sgst_paise: 0, igst_paise: 0, cess_paise: 0, grand_total_paise: totals.taxable_paise } : totals;
   const validation = validatePurchaseCreditNoteEditor({ vendorId, creditNoteDate: cnDate, lines: currency.linesRead });
@@ -410,7 +414,7 @@ export function PurchaseCreditNoteEditor({
         // Math.round((parseFloat(l.rate) || 0) * 100) — exact for a plain
         // decimal and silently 100 paise for "1,25,000".
         rate_paise: parseLineAmounts(l.qty, l.rate)!.ratePaise,
-        gst_rate_percent: l.gst_rate,
+        gst_rate_percent: chosenRate(l),
         service_catalogue_id: l.service_catalogue_id || undefined,
         ...(l.costCentreId ? { cost_centre_id: l.costCentreId } : {}),
         // The two cess limbs, through the one parser every editor uses (omitted when nothing was typed).
@@ -492,15 +496,15 @@ export function PurchaseCreditNoteEditor({
       <p className="font-semibold text-ps-body">Summary{currency.foreign ? ` (${currency.currency})` : ""}</p>
       <Row label="Taxable value" value={currency.money(totals.taxable_paise)} />
       {isInterstate ? (
-        <Row label="IGST" value={currency.money(totals.igst_paise)} />
+        <Row label="IGST" value={withTax(totals.igst_paise)} />
       ) : (
         <>
-          <Row label="CGST" value={currency.money(totals.cgst_paise)} />
-          <Row label="SGST" value={currency.money(totals.sgst_paise)} />
+          <Row label="CGST" value={withTax(totals.cgst_paise)} />
+          <Row label="SGST" value={withTax(totals.sgst_paise)} />
         </>
       )}
       {/* Its own row, below the GST heads and never folded into them: Compensation Act s.11(2) proviso. */}
-      {totals.cess_paise > 0 && <Row label="Compensation cess" value={currency.money(totals.cess_paise)} />}
+      {totals.cess_paise > 0 && <Row label="Compensation cess" value={withTax(totals.cess_paise)} />}
       <p className="text-3xs text-ps-hint">
         {heads.unknown ? "Which GST applies is not known yet." : isInterstate ? "Interstate — IGST" : "Intra-state — CGST + SGST"}
       </p>
@@ -511,8 +515,9 @@ export function PurchaseCreditNoteEditor({
       )}
       <div className="flex justify-between font-semibold text-ps-ink border-t border-ps-border pt-1.5 mt-1">
         <span>Credit Note Total</span>
-        <span className="font-mono">{currency.money(owed.grand_total_paise)}</span>
+        <span className="font-mono">{withTax(owed.grand_total_paise)}</span>
       </div>
+      {noRate && <p className="text-3xs text-state-attention">{noRate}</p>}
       {!isLocked && picked && (
         <NoteAgainstItsDocument kind="purchase_credit_note" note={currency} totals={owed} openPaise={billOutstanding(picked)} />
       )}
@@ -715,8 +720,9 @@ export function PurchaseCreditNoteEditor({
                         )}
                       </td>
                       <td data-label="GST %" className="py-1.5 px-1">
-                        <Select value={line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: parseFloat(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
+                        <Select value={line.gst_rate ?? ""} onChange={(e) => setLine(idx, { gst_rate: gstRatePercentFromSelect(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
                           size="row">
+                          <option value="">Choose</option>
                           {gstRateOptions(line.gst_rate).map((r) => <option key={r} value={r}>{r}%</option>)}
                         </Select>
                       </td>
@@ -736,7 +742,7 @@ export function PurchaseCreditNoteEditor({
                           </td>
                         </>
                       )}
-                      <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{g.grand_total_paise > 0 ? currency.money(g.grand_total_paise) : "—"}</span></td>
+                      <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{line.gst_rate !== null && g.grand_total_paise > 0 ? currency.money(g.grand_total_paise) : "—"}</span></td>
                       <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && (
                           <button onClick={() => removeLine(idx)} className="text-ps-hint hover:text-state-problem" aria-label="Remove line">

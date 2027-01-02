@@ -60,7 +60,7 @@ def _india_today_is_fixed(monkeypatch):
 # ── a recurring sales template's window ───────────────────────────────────────────────────────────────────────────────────────────────
 
 def _template(**over):
-    line = RecurringLineIn.model_validate({"service_catalogue_id": "sc1", "description": "Bookkeeping", "quantity": 1, "rate_paise": 500_000, "gst_rate_percent": 18})
+    line = RecurringLineIn.model_validate({"service_catalogue_id": "sc1", "description": "Bookkeeping", "quantity": 1, "rate_paise": 500_000, "gst_rate_percent": 18, "is_service": True})
     base = dict(client_id="c1", customer_id="cu1", title="Monthly bookkeeping", frequency="monthly", start_date="2026-11-01", lines=[line])
     base.update(over)
     return RecurringTemplateIn(**base)
@@ -192,7 +192,7 @@ def client():
 
 
 def test_the_recurring_invoice_doors_answer_422_with_the_sentence(client):
-    line = {"service_catalogue_id": "sc1", "description": "Bookkeeping", "quantity": 1, "rate_paise": 500_000, "gst_rate_percent": 18}
+    line = {"service_catalogue_id": "sc1", "description": "Bookkeeping", "quantity": 1, "rate_paise": 500_000, "gst_rate_percent": 18, "is_service": True}
     r = client.post("/api/recurring-invoices", json=dict(client_id="c1", customer_id="cu1", title="t", frequency="monthly", start_date="30/09/2026", lines=[line]))
     assert r.status_code == 422, r.text
     assert "start_date must be a date written YYYY-MM-DD." in r.text
@@ -217,7 +217,7 @@ def test_an_edit_that_clears_the_stop_date_clears_it_through_the_door_and_one_th
     """The route dumps the body with `exclude_unset`, so a stop date the screen cleared (it sends null) arrives as an explicit None and one the edit does not mention is not in the dump at all.
     The model and the service are tested apart above; this holds the link between them, which was a comment until the independent read of the server half found the route could be changed to
     `exclude_none` with every test still green."""
-    line = {"service_catalogue_id": "sc1", "description": "Bookkeeping", "quantity": 1, "rate_paise": 500_000, "gst_rate_percent": 18}
+    line = {"service_catalogue_id": "sc1", "description": "Bookkeeping", "quantity": 1, "rate_paise": 500_000, "gst_rate_percent": 18, "is_service": True}
     body = dict(client_id="c1", customer_id="cu1", title="t", frequency="monthly", start_date="2026-11-01", end_date="2027-10-31", lines=[line])
     created = client.post("/api/recurring-invoices", json=body)
     assert created.status_code == 200, created.text
@@ -241,7 +241,7 @@ def test_an_edit_that_clears_the_stop_date_clears_it_through_the_door_and_one_th
 def test_a_manual_run_for_a_day_that_is_not_one_is_a_422_naming_the_field_and_a_blank_is_today(client):
     """`as_of` was a bare query string handed to the date parser: a 500 for a script (the screen never sends one). The caller's access is asked FIRST (a template that is not theirs is a 404
     before the day is judged: `tests/test_recurring_client_scope.py` holds that order for every template route, and a first version of the fix judged the day before it and broke it)."""
-    line = {"service_catalogue_id": "sc1", "description": "Bookkeeping", "quantity": 1, "rate_paise": 500_000, "gst_rate_percent": 18}
+    line = {"service_catalogue_id": "sc1", "description": "Bookkeeping", "quantity": 1, "rate_paise": 500_000, "gst_rate_percent": 18, "is_service": True}
     # The template starts in 2099, so the blank-day run below (which is for the REAL today) has nothing due and generates nothing, whatever day the suite runs on: a first version started it on
     # 1 November 2026, and run on or after that day it left a draft invoice and a run row in the mock stores (found by the independent read of the eighteenth slice's last edits).
     body = dict(client_id="c1", customer_id="cu1", title="t", frequency="monthly", start_date="2099-01-01", lines=[line])

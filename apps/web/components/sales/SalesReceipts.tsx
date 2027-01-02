@@ -473,7 +473,7 @@ function ReceiptForm({
   // Discount Allowed. No GST effect: reducing the tax on the supply is a credit note, a separate document.
   const [writeoff, setWriteoff] = useState("");
   const [writeoffKind, setWriteoffKind] = useState<"" | "bad_debt" | "discount">("");
-  const [paymentMode, setPaymentMode] = useState("bank");
+  const [paymentMode, setPaymentMode] = useState("");   // cash posts to Cash in Hand and the rest to a bank, so nobody's word is taken for it (POST-A-998)
   // WHICH ACCOUNT THE MONEY WAS RECEIVED INTO (SALES-08). The API has accepted
   // ReceiptIn.bank_account_id since the model was written and this form never
   // sent it, so every receipt posted to one firm-wide Bank ledger regardless of
@@ -660,6 +660,7 @@ function ReceiptForm({
       return;
     }
     if (amountPaise <= 0) { setError("Amount must be greater than zero"); return; }
+    if (!paymentMode) { setError("Choose how the money was received: the payment mode."); return; }
     if (tdsPaise === null) {
       setError("TDS must be a number of rupees, e.g. 10000 or 10000.50 (commas only where an amount is usually grouped, as in 1,25,000).");
       return;
@@ -847,6 +848,7 @@ function ReceiptForm({
             onChange={(e) => setPaymentMode(e.target.value)}
             size="sm"
           >
+            <option value="">Choose</option>
             {PAYMENT_MODES.map((m) => (
               <option key={m} value={m}>{m.toUpperCase()}</option>
             ))}

@@ -28,6 +28,7 @@ import { formatMoney } from "@/lib/services/formatting";
 import { baseTotalOfHeads } from "@/lib/services/currencyPreview";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { toInvoiceLinePayload } from "@/lib/invoices/lineItemPayload";
+import { gstRatePercentFromSelect, rateNotChosen } from "@/lib/invoices/rateChosen";
 import { joinSentences, stockEffectProblem } from "@/lib/documents/stockEffect";
 import { computeLineGst, discountPaise, gstRateBpsFromPercent,
          quantityFromInput, splitLineGst } from "@/lib/money/gstLine";
@@ -62,7 +63,7 @@ import { invoiceBreadcrumbs } from "@/lib/invoices/workspaceNav";
 
 import {
   apiCall, apiGet, getAuthToken, fmt,
-  gstRateOptions, gstRateToPercent, gstRatePercentFromSelect, INDIAN_STATES, STATUS_BADGE,
+  gstRateOptions, gstRateToPercent, INDIAN_STATES, STATUS_BADGE,
   percentBpsOf, previewTotals, validateInvoiceEditor, isValidLine,
   type Customer, type InvoiceDetail, type InvoiceLine,
 } from "@/lib/invoices/shared";
@@ -106,7 +107,7 @@ function stateNameForCode(code: string): string {
   return INDIAN_STATES.find((s) => s.code === code)?.name ?? code;
 }
 
-const EMPTY_LINE: InvoiceLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "" };
+const EMPTY_LINE: InvoiceLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: null, unit: "" };
 
 // A stable per-row key so React reconciles line rows by identity, not array
 // index — otherwise a mid-list delete would reuse a row's DOM/caret/ref for a
@@ -679,8 +680,11 @@ export function InvoiceEditor({
     () => previewTotals(linesRead, isInterstate, !isForeign && roundOffEnabled, documentDiscount),
     [linesRead, isInterstate, isForeign, roundOffEnabled, documentDiscount],
   );
+  // No tax and no total is drawn while a line has no rate: 18% was what a new line started on (POST-A-998). A charge takes its line's.
+  const noRate = rateNotChosen(linesRead, (l) => isValidLine(l) && !l.chargeKind);
+  const withTax = (minor: number) => (noRate ? "—" : fmtAmt(minor));
   const taxCollected = useTaxCollected(tcs, {
-    client_id: clientId, customer_id: customerId, invoice_date: invoiceDate, taxable_paise: totals.taxable_paise, payable_paise: totals.grand_total_paise - totals.round_off_paise,
+    client_id: clientId, customer_id: customerId, invoice_date: invoiceDate, taxable_paise: totals.taxable_paise, payable_paise: noRate ? 0 : totals.grand_total_paise - totals.round_off_paise,
     currency: isForeign ? currency : null, supply_state_code: supplyStateCode || null, supply_type: supplyType, invoice_type: invoiceType,
     destination_country: destination.destinationCountry || null, round_off_enabled: !isForeign && roundOffEnabled,
   }, totals, isLocked ? existing ?? null : null);
@@ -700,7 +704,7 @@ export function InvoiceEditor({
   // The INR total the save will store: each head converted at the typed rate and the results added, the save's own rule
   // (lib/services/currencyPreview, pinned to the server). Nothing for a rate it cannot read or a currency the master has not
   // described; a foreign invoice is never rupee-rounded, so there is no round-off head.
-  const basePaise = isForeign && totals.grand_total_paise > 0
+  const basePaise = isForeign && !noRate && totals.grand_total_paise > 0
     ? baseTotalOfHeads(
         [totals.taxable_paise, totals.cgst_paise, totals.sgst_paise, totals.igst_paise, totals.cess_paise],
         exchangeRate, currencies.find((c) => c.code === currency)?.minor_unit)
@@ -1221,10 +1225,8 @@ export function InvoiceEditor({
     <>
     <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs shadow-sm">
       <p className="font-semibold text-ps-body">Summary{isForeign ? ` (${currency})` : ""}</p>
-      {/* CGST §15(3)(a): the discount is EXCLUDED from the value of supply, so
-          the gross and the deduction are both shown and the taxable value is
-          what is left. Showing only the net would hide the relief the section
-          makes conditional on the invoice recording it. */}
+      {/* CGST §15(3)(a): the discount is EXCLUDED from the value of supply, so the gross and the deduction are both shown. Showing only the net would hide
+          the relief the section makes conditional on the invoice recording it. */}
       {(totals.discount_paise ?? 0) > 0 && (
         <>
           <Row label="Gross value" value={fmtAmt(totals.gross_paise ?? 0)} />
@@ -1251,31 +1253,27 @@ export function InvoiceEditor({
       )}
       {docDiscount.trim() !== "" && (totals.discount_paise ?? 0) === 0 && (
         <p className="text-3xs text-state-problem">
-          {/* The preview refuses rather than capping: the server returns 422 on
-              a discount larger than the bill, and a preview that quietly showed
-              a capped figure would show a total that cannot be saved. */}
+          {/* The preview refuses rather than capping: the server returns 422 on a discount larger than the bill, and a capped figure could not be saved. */}
           That discount is more than the invoice is worth, or is not a number. The
           figures above ignore it.
         </p>
       )}
       {isInterstate ? (
-        <Row label={uniformRate != null ? `IGST @ ${uniformRate}%` : "IGST"} value={fmtAmt(totals.igst_paise)} />
+        <Row label={uniformRate != null ? `IGST @ ${uniformRate}%` : "IGST"} value={withTax(totals.igst_paise)} />
       ) : (
         <>
-          <Row label={uniformRate != null ? `CGST @ ${uniformRate / 2}%` : "CGST"} value={fmtAmt(totals.cgst_paise)} />
-          <Row label={uniformRate != null ? `SGST @ ${uniformRate / 2}%` : "SGST"} value={fmtAmt(totals.sgst_paise)} />
+          <Row label={uniformRate != null ? `CGST @ ${uniformRate / 2}%` : "CGST"} value={withTax(totals.cgst_paise)} />
+          <Row label={uniformRate != null ? `SGST @ ${uniformRate / 2}%` : "SGST"} value={withTax(totals.sgst_paise)} />
         </>
       )}
-      {/* Its own row, below the three GST heads and never folded into them:
-          GST (Compensation to States) Act 2017 s.11(2), proviso — credit of
-          this cess "shall be utilised only towards payment of cess", so it is
-          a separate head all the way to the challan. */}
+      {/* Its own row, below the three GST heads and never folded into them: GST (Compensation to States) Act 2017 s.11(2), proviso — credit of this cess
+          "shall be utilised only towards payment of cess", so it is a separate head all the way to the challan. */}
       {totals.cess_paise > 0 && (
         <Row label="Compensation cess" value={fmtAmt(totals.cess_paise)} />
       )}
       {/* Below the tax heads and in none of them: it is the buyer's income tax, collected with the price (Income-tax Act 2025, s.394). */}
       {tcs.kind && <Row label="TCS (income tax)" value={taxCollected.figure ? fmt(taxCollected.figure.taxPaise) : "—"} />}
-      {!isForeign && roundOffEnabled && owed && owed.roundOff !== 0 && (
+      {!isForeign && !noRate && roundOffEnabled && owed && owed.roundOff !== 0 && (
         <Row label="Round-off" value={`${owed.roundOff < 0 ? "-" : ""}${fmt(Math.abs(owed.roundOff))}`} />
       )}
       {!isForeign && !isLocked && (
@@ -1291,8 +1289,9 @@ export function InvoiceEditor({
       )}
       <div className="flex justify-between font-semibold text-ps-ink border-t border-ps-border pt-1.5 mt-1">
         <span>Grand Total{isForeign ? ` (${currency})` : ""}</span>
-        <span className="font-mono">{owed ? fmtAmt(owed.total) : "—"}</span>
+        <span className="font-mono">{owed ? withTax(owed.total) : "—"}</span>
       </div>
+      {noRate && <p className="text-3xs text-state-attention">{noRate}</p>}
       {isForeign && basePaise != null && (
         <Row label="INR total at this rate" value={fmt(basePaise)} muted />
       )}
@@ -1700,7 +1699,7 @@ export function InvoiceEditor({
                   // being qty x rate less this line's own discount.
                   const lineTotal = (() => {
                     const read = linesRead[idx];
-                    const heads = computeLineGst(read, isInterstate);
+                    const heads = computeLineGst({ ...read, gst_rate: read.gst_rate ?? 0 }, isInterstate);
                     const bps = percentBpsOf(read.discountPercent);
                     // Compensation cess rides on whatever taxable value the
                     // §15(3)(a) branch below settles on, and is added to the
@@ -1724,7 +1723,7 @@ export function InvoiceEditor({
                     }
                     const net = splitLineGst(
                       heads.taxable_paise - d,
-                      gstRateBpsFromPercent(read.gst_rate),
+                      gstRateBpsFromPercent(read.gst_rate ?? 0),
                       isInterstate,
                     );
                     return net.line_total_paise + cessOn(heads.taxable_paise - d);
@@ -1855,12 +1854,13 @@ export function InvoiceEditor({
                             always lands on the NEXT row's Product/Service
                             cell, creating that row first if this is the last
                             one (see onGstKeyDown). */}
-                        {line.chargeKind ? <span className="block text-ps-label">{taxed.hsn_sac || taxed.gst_rate ? `${taxed.gst_rate}%` : "—"}</span> : (
-                        <Select value={line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: gstRatePercentFromSelect(e.target.value) })}
+                        {line.chargeKind ? <span className="block text-ps-label">{taxed.gst_rate !== null && (taxed.hsn_sac || taxed.gst_rate) ? `${taxed.gst_rate}%` : "—"}</span> : (
+                        <Select value={line.gst_rate ?? ""} onChange={(e) => setLine(idx, { gst_rate: gstRatePercentFromSelect(e.target.value) })}
                           onKeyDown={(e) => onGstKeyDown(e, idx)}
                           disabled={isLocked}
                           aria-label={`Line ${idx + 1} GST rate`}
                           size="sm" className="pl-2 py-1">
+                          <option value="">Choose</option>
                           {gstRateOptions(line.gst_rate).map((r) => <option key={r} value={r}>{r}%</option>)}
                         </Select>
                         )}
@@ -1904,7 +1904,7 @@ export function InvoiceEditor({
                             ariaLabel={`Line ${idx + 1} sales ledger`} placeholder="Item's own, or Sales" />
                         </td>
                       )}
-                      <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{lineTotal > 0 ? fmtAmt(lineTotal) : "—"}</span></td>
+                      <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{taxed.gst_rate !== null && lineTotal > 0 ? fmtAmt(lineTotal) : "—"}</span></td>
                       <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && !isLocked && (
                           <button onClick={() => removeLine(idx)} className="text-ps-hint hover:text-state-problem" aria-label="Remove line">

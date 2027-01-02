@@ -152,7 +152,7 @@ interface InviteModalProps {
 function InviteModal({ onClose, onInvite, onAddToPayroll }: InviteModalProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<Role>("Executive");
+  const [role, setRole] = useState<Role | "">("");
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [emailProblem, setEmailProblem] = useState<string | null>(null);
@@ -176,6 +176,7 @@ function InviteModal({ onClose, onInvite, onAddToPayroll }: InviteModalProps) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim() || !email.trim()) return;
+    if (!role) { setError("Choose the role: it decides what they can open until you change their ticks."); return; }
     setSaving(true);
     setError(null);
     try {
@@ -283,6 +284,7 @@ function InviteModal({ onClose, onInvite, onAddToPayroll }: InviteModalProps) {
             value={role}
             onChange={e => setRole(e.target.value as Role)}
           >
+            <option value="">Choose</option>
             {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
           </Select>
         </div>

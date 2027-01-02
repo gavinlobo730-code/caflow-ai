@@ -592,15 +592,17 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
   const [form, setForm] = useState({
     asset_name:            "",
     asset_category:        "",
-    schedule_ii_class:     0,
+    schedule_ii_class:     null as number | null,
     asset_code:            "",
     location:              "",
     custodian:             "",
     component_of:          "",
     purchase_date:         todayIstISO(),
     purchase_cost_paise:   "",
-    salvage_value_paise:   "0",
-    depreciation_method:   "WDV" as "WDV" | "SL",
+    // The category, its Schedule II class, the salvage value, the method and how it was paid for all begin unanswered: the first two fill the life and the
+    // rate, and each of the five moves the charge or the entry (POST-A-998).
+    salvage_value_paise:   "",
+    depreciation_method:   "" as "" | "WDV" | "SL",
     wdv_rate_percent:      "",
     useful_life_years:     "",
     notes:                 "",
@@ -611,11 +613,11 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
     // leg for each mode. No screen collected any of it, so every asset created
     // from the product defaulted to `paid` with no bank account, and a machine
     // bought on credit was booked as if cash had left the building.
-    acquisition_mode:      "paid" as "paid" | "credit" | "from_bill",
+    acquisition_mode:      "" as "" | "paid" | "credit" | "from_bill",
     vendor_id:             "",
     purchase_bill_id:      "",
     bank_account_id:       "",
-    payment_mode:          "bank",
+    payment_mode:          "",
     igst_paise:            "",
     cgst_paise:            "",
     sgst_paise:            "",
@@ -675,8 +677,11 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
   // Picking a category (or one of its Schedule II classes) pre-fills BOTH the
   // life and the rate from the same served row — they are one figure and its
   // derivation, so they can never be filled in from different places again.
-  const applyClass = useCallback((cats: AssetCategory[], category: string, index: number) => {
-    const cls = cats.find(c => c.category === category)?.classes[index];
+  const applyClass = useCallback((cats: AssetCategory[], category: string, chosen: number | null) => {
+    // One class under the heading is no choice; several are asked.
+    const classes = cats.find(c => c.category === category)?.classes ?? [];
+    const index = chosen ?? (classes.length === 1 ? 0 : null);
+    const cls = index === null ? undefined : classes[index];
     setForm(f => ({
       ...f,
       asset_category:    category,
@@ -697,13 +702,12 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
       const cats = assetCategoriesOf(j.data);
       setCategories(cats);
       setCatsFailed(cats.length === 0);
-      if (cats.length) applyClass(cats, cats[0].category, 0);
     } catch {
       setCategories([]); setCatsFailed(true);
     } finally {
       setCatsLoading(false);
     }
-  }, [clientId, applyClass]);
+  }, [clientId]);
 
   useEffect(() => { loadCategories(); }, [loadCategories]);
 
@@ -748,17 +752,22 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
   }, [clientId, form.acquisition_mode, form.vendor_id]);
 
   const selected = categories.find(c => c.category === form.asset_category);
-  const selectedClass = selected?.classes[form.schedule_ii_class];
+  const selectedClass = form.schedule_ii_class === null ? undefined : selected?.classes[form.schedule_ii_class];
 
   async function save() {
     if (submittingRef.current) return;
     if (dates.first) { dates.refuseWith(setError, undefined, ""); return; }
     if (!form.asset_name || !form.purchase_cost_paise) { setError("Asset name and cost are required."); return; }
     if (!form.asset_category) { setError("Pick a category."); return; }
+    if ((selected?.classes ?? []).length > 1 && form.schedule_ii_class === null) { setError("Pick the Schedule II class: the life and the rate come from it."); return; }
+    if (form.salvage_value_paise.trim() === "") { setError("Salvage value: enter what it is expected to fetch at the end of its life, or 0."); return; }
+    const { depreciation_method, acquisition_mode } = form;
+    if (!depreciation_method) { setError("Choose the depreciation method."); return; }
+    if (!acquisition_mode) { setError("Say how it was acquired: paid for, on credit, or from a bill already entered."); return; }
     // The field names still say _paise (they are the payload keys); what the CA
     // types into them is rupees, and this is what reads it exactly.
     const cost = paiseFromRupeeInput(form.purchase_cost_paise);
-    const salvage = paiseFromRupeeInput(form.salvage_value_paise || "0");
+    const salvage = paiseFromRupeeInput(form.salvage_value_paise);
     if (cost === null || salvage === null) {
       setError("Cost and salvage value must be amounts in rupees, e.g. 125000 or "
                + "125000.50 (commas only where an amount is usually grouped, as in 1,25,000).");
@@ -773,6 +782,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
       return;
     }
     const taxTotal = igst + cgst + sgst;
+    if (form.acquisition_mode === "paid" && !form.payment_mode) { setError("Choose how the asset was paid for: the payment mode."); return; }
     submittingRef.current = true;
     setSaving(true); setError("");
     try {
@@ -789,7 +799,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
         // wrong once and every Schedule II charge after it is wrong too.
         purchase_cost_paise:   cost,
         salvage_value_paise:   salvage,
-        depreciation_method:   form.depreciation_method,
+        depreciation_method,
         // BOTH are sent whichever method is chosen: the life is what Schedule
         // II prescribes and the rate is derived from it, so storing only one
         // of them is what let the two drift apart. A blank field is sent as
@@ -805,7 +815,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
         // vendor_id riding along on a `paid` asset is a fact the entry does
         // not use and the register would then carry a payee for something
         // nobody is owed.
-        acquisition_mode:      form.acquisition_mode,
+        acquisition_mode,
         vendor_id:             form.acquisition_mode === "paid" ? undefined : (form.vendor_id || undefined),
         purchase_bill_id:      form.acquisition_mode === "from_bill" ? (form.purchase_bill_id || undefined) : undefined,
         bank_account_id:       form.acquisition_mode === "paid" && !isCashMode(form.payment_mode)
@@ -889,23 +899,25 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
               size="sm"
               value={form.asset_category}
               disabled={catsLoading || categories.length === 0}
-              onChange={e => applyClass(categories, e.target.value, 0)}
+              onChange={e => applyClass(categories, e.target.value, null)}
             >
               {catsLoading && <option value="">Loading Schedule II categories…</option>}
               {!catsLoading && categories.length === 0 && <option value="">Unavailable</option>}
+              {!catsLoading && categories.length > 0 && !form.asset_category && <option value="">Choose</option>}
               {categories.map(c => <option key={c.category}>{c.category}</option>)}
             </Select>
           </Field>
           {/* Schedule II gives several classes under one heading — a server is
               six years and a laptop three, a lorry on hire six and a company
-              car eight. The CA picks; only the ordinary case is the default. */}
+              car eight. The CA picks. */}
           {selected && (selected.classes ?? []).length > 1 && (
             <Field label="Schedule II class">
               <Select
                 size="sm"
-                value={form.schedule_ii_class}
-                onChange={e => applyClass(categories, form.asset_category, Number(e.target.value))}
+                aria-label="Schedule II class" value={form.schedule_ii_class ?? ""}
+                onChange={e => applyClass(categories, form.asset_category, e.target.value === "" ? null : Number(e.target.value))}
               >
+                {form.schedule_ii_class === null && <option value="">Choose</option>}
                 {selected.classes.map((c, i) => (
                   <option key={c.label} value={i}>
                     {c.label}{c.useful_life_years ? ` — ${c.useful_life_years} years` : ""}
@@ -937,7 +949,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
             </div>
           </Field>
 
-          {form.depreciation_method === "WDV" ? (
+          {form.depreciation_method === "" ? null : form.depreciation_method === "WDV" ? (
             <Field label="WDV Rate (% per year)">
               <Input type="number" step="0.01" size="sm" value={form.wdv_rate_percent} onChange={e => setForm(f => ({ ...f, wdv_rate_percent: e.target.value }))} />
               <p className="text-3xs text-ps-hint mt-1">{scheduleIINote(selected, selectedClass, "WDV")}</p>
@@ -989,6 +1001,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
                 <Field label="Payment Mode">
                   <Select size="sm" value={form.payment_mode}
                           onChange={e => setForm(f => ({ ...f, payment_mode: e.target.value }))}>
+                    <option value="">Choose</option>
                     {PAYMENT_MODES.map(m => <option key={m} value={m}>{m.toUpperCase()}</option>)}
                   </Select>
                 </Field>
@@ -1013,7 +1026,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
               </div>
             )}
 
-            {form.acquisition_mode !== "paid" && (
+            {(form.acquisition_mode === "credit" || form.acquisition_mode === "from_bill") && (
               <Field label="Vendor *">
                 <Select size="sm" value={form.vendor_id}
                         onChange={e => setForm(f => ({ ...f, vendor_id: e.target.value, purchase_bill_id: "" }))}>

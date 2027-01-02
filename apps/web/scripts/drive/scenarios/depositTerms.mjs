@@ -42,6 +42,7 @@ async function openTheForm(env) {
   await form.getByLabel("Fixed deposit start date").fill("01/04/2026");
   await form.getByLabel("Fixed deposit maturity date").fill("15/05/2027");
   await form.getByLabel("Fixed deposit maturity date").blur();
+  await form.getByLabel("Does the bank deduct TDS on its interest?").selectOption("no");
   return form;
 }
 

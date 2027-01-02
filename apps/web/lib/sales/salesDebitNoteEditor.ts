@@ -8,6 +8,7 @@
  * a debit note's total_paise is NOT rupee-rounded by the backend — callers
  * must pass applyRoundOff=false to previewTotals.
  */
+import { rateNotChosen } from "../invoices/rateChosen.ts";
 import { isValidLine, type InvoiceLine } from "../invoices/gst.ts";
 
 export interface SalesDebitNoteEditorValidationInput {
@@ -32,5 +33,8 @@ export function validateSalesDebitNoteEditor(input: SalesDebitNoteEditorValidati
   if (input.lines.filter(isValidLine).length === 0) {
     errors.lines = "Add at least one line with a Product/Service, quantity and rate.";
   }
+  // A freight, packing or insurance line too: a note corrects the charge itself, so its rate is the one on the invoice it corrects and is stated here (POST-A-998).
+  const noRate = rateNotChosen(input.lines, isValidLine);
+  if (!errors.lines && noRate) errors.lines = noRate;
   return { errors, ok: Object.keys(errors).length === 0 };
 }

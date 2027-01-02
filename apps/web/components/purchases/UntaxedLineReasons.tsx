@@ -7,7 +7,7 @@
 import { UNTAXED_KINDS, asksWhyUntaxed } from "@/lib/purchases/untaxedKinds";
 import { Select } from "@/components/ui/field";
 
-interface Line { gst_rate: number; description: string; untaxed_kind?: string; unread?: readonly string[] }
+interface Line { gst_rate: number | null; description: string; untaxed_kind?: string; unread?: readonly string[] }
 
 export function UntaxedLineReasons({ lines, onChange }: {
   lines: readonly Line[]; onChange: (index: number, kind: string) => void;

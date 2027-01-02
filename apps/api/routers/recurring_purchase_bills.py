@@ -48,7 +48,8 @@ class RecurringBillLineIn(NamesACostCentre):
     quantity: float = fact(1.0)
     rate_paise: int
     gst_rate_percent: float = fact(18.0)
-    is_service: bool = fact(False)
+    # None is "not said": the HSN or SAC code answers, and where it cannot the line is refused (domain/gst/goods_or_services.each_line_said).
+    is_service: Optional[bool] = None
     # CGST §17(5) — CA-set only, never inferred from the HSN or the expense
     # account (migration 240). Blocked tax is a COST of the supply (PUR-04),
     # and on a goods line it is capitalised into stock (INV-05a), so getting

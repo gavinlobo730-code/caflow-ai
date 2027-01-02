@@ -64,8 +64,9 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { mainAction } from "@/lib/keys/onScreen";
 import type { Body } from "@/lib/api/contract";
 import { useTaxHeads } from "@/lib/gst/useTaxHeads";
+import { gstRatePercentFromSelect, rateNotChosen } from "@/lib/invoices/rateChosen";
 import { TaxHeadsChoice } from "@/components/gst/TaxHeadsChoice";
-const EMPTY_LINE: InvoiceLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "" };
+const EMPTY_LINE: InvoiceLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: null, unit: "" };
 
 type EditorLine = InvoiceLine & { _k: number; product?: ServiceCatalogueItem | null };
 
@@ -301,6 +302,9 @@ export function SalesDebitNoteEditor({
   // ── Live preview totals + validation — total is NOT rupee-rounded (the
   // backend applies no round-off to a debit note, unlike a Sales Invoice).
   const totals = previewTotals(currency.linesRead, isInterstate, false);
+  // No tax and no total is drawn while a line has no rate: 18% was what a new line started on (POST-A-998).
+  const noRate = rateNotChosen(currency.linesRead, isValidLine);
+  const withTax = (minor: number) => (noRate ? "—" : currency.money(minor));
   const validation = validateSalesDebitNoteEditor({ customerId, debitNoteDate: dnDate, lines: currency.linesRead });
 
   function onCustomerChange(id: string) {
@@ -447,22 +451,23 @@ export function SalesDebitNoteEditor({
       <p className="font-semibold text-ps-body">Summary{currency.foreign ? ` (${currency.currency})` : ""}</p>
       <Row label="Taxable value" value={currency.money(totals.taxable_paise)} />
       {isInterstate ? (
-        <Row label="IGST" value={currency.money(totals.igst_paise)} />
+        <Row label="IGST" value={withTax(totals.igst_paise)} />
       ) : (
         <>
-          <Row label="CGST" value={currency.money(totals.cgst_paise)} />
-          <Row label="SGST" value={currency.money(totals.sgst_paise)} />
+          <Row label="CGST" value={withTax(totals.cgst_paise)} />
+          <Row label="SGST" value={withTax(totals.sgst_paise)} />
         </>
       )}
       {/* Its own row, below the GST heads and never folded into them: Compensation Act s.11(2) proviso. */}
-      {totals.cess_paise > 0 && <Row label="Compensation cess" value={currency.money(totals.cess_paise)} />}
+      {totals.cess_paise > 0 && <Row label="Compensation cess" value={withTax(totals.cess_paise)} />}
       <p className="text-3xs text-ps-hint">
         {heads.unknown ? "Which GST applies is not known yet." : isInterstate ? "Interstate — IGST" : "Intra-state — CGST + SGST"}
       </p>
       <div className="flex justify-between font-semibold text-ps-ink border-t border-ps-border pt-1.5 mt-1">
         <span>Debit Note Total</span>
-        <span className="font-mono">{currency.money(totals.grand_total_paise)}</span>
+        <span className="font-mono">{withTax(totals.grand_total_paise)}</span>
       </div>
+      {noRate && <p className="text-3xs text-state-attention">{noRate}</p>}
       {!isLocked && picked && (
         <NoteAgainstItsDocument kind="sales_debit_note" note={currency} totals={totals} openPaise={invoiceOutstanding(picked)} />
       )}
@@ -650,8 +655,9 @@ export function SalesDebitNoteEditor({
                         )}
                       </td>
                       <td data-label="GST %" className="py-1.5 px-1">
-                        <Select value={line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: parseFloat(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
+                        <Select value={line.gst_rate ?? ""} onChange={(e) => setLine(idx, { gst_rate: gstRatePercentFromSelect(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
                           size="row">
+                          <option value="">Choose</option>
                           {gstRateOptions(line.gst_rate).map((r) => <option key={r} value={r}>{r}%</option>)}
                         </Select>
                       </td>
@@ -673,7 +679,7 @@ export function SalesDebitNoteEditor({
                           </td>
                         </>
                       )}
-                      <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{g.grand_total_paise > 0 ? currency.money(g.grand_total_paise) : "—"}</span></td>
+                      <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{line.gst_rate !== null && g.grand_total_paise > 0 ? currency.money(g.grand_total_paise) : "—"}</span></td>
                       <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && (
                           <button onClick={() => removeLine(idx)} className="text-ps-hint hover:text-state-problem" aria-label="Remove line">

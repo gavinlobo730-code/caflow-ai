@@ -44,6 +44,7 @@ async function atTheSale(env, preview) {
   await page.getByRole("button", { name: "Disposal", exact: true }).click();
   await page.getByRole("button", { name: "Dispose", exact: true }).first().click();
   await page.getByText("Dispose: Lathe").waitFor();
+  await page.getByLabel("How it left").selectOption("Sale");
   await page.getByLabel("Disposal date").fill("05/10/2026");
   await page.locator("label:has-text('Sale Proceeds') input").fill("900000");
   return sent;

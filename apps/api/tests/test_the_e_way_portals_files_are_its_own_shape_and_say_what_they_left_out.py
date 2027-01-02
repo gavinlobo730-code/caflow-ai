@@ -266,8 +266,10 @@ def test_each_way_of_moving_is_written_with_the_vehicle_type_the_portal_takes():
     assert (by_rail["transMode"], by_rail["vehicleType"], by_rail["vehicleNo"], by_rail["transDocNo"]) == (2, "R", "", "RR/77")
     assert _written(_bill(transport=replace(ROAD, mode="ship")))["vehicleType"] == "O"
     assert _written(_bill(transport=replace(ROAD, vehicle_type="over_dimensional")))["vehicleType"] == "O"
-    handed_over = _written(_bill(transport=rule.Transport(mode="road", distance_km=840, transporter_id="27aaacg0569p1z3", transporter_name="Sample Transport")))
+    handed_over = _written(_bill(transport=rule.Transport(mode="road", vehicle_type="regular", distance_km=840, transporter_id="27aaacg0569p1z3", transporter_name="Sample Transport")))
     assert (handed_over["transporterId"], handed_over["vehicleNo"], handed_over["transDocDate"]) == ("27AAACG0569P1Z3", "", "")
+    # The format makes it "Mandatory If Trans Mode is Road", and a kind nobody had said was written as regular.
+    assert "Say whether the vehicle is a regular one" in _refused(_bill(transport=replace(ROAD, vehicle_type=None)))
 
 
 @pytest.mark.parametrize("number, taken", [("MH12AB1234", True), ("MH12A1234", True), ("MH121234", True), ("MHA1234", True), ("MH123A1234", True), ("MH12ABC1234", True),
@@ -490,7 +492,7 @@ def test_the_routes_answer_the_files_and_change_no_record(routes):
     data = router.make_the_portals_generation_file(router.BulkFileRequest(client_id=CLIENT, record_ids=["R1", "R2"]), CALLER)["data"]
     assert (data["ready"], data["left_out"]) == (1, 1)
     moved = router.make_the_portals_vehicle_file(
-        router.VehicleFileRequest(client_id=CLIENT, record_ids=["R2"], reason=1, from_place="Kolhapur", vehicle_number="MH09CD4321"), CALLER)["data"]
+        router.VehicleFileRequest(client_id=CLIENT, record_ids=["R2"], reason=1, from_place="Kolhapur", vehicle_number="MH09CD4321", vehicle_type="regular"), CALLER)["data"]
     assert moved["ready"] == 1 and db.table("eway_bill_records").select("*").execute().data == before
     assert [(a[1], k["new_data"]["documents"]) for a, k in kept] == [("eway_generation_file", ["N/R1"]), ("eway_vehicle_file", ["291000000001"])]
 

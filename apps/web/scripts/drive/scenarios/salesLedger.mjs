@@ -12,7 +12,7 @@
  */
 import assert from "node:assert/strict";
 import { ACCOUNTS, ITEM, invoiceDetail } from "../fixtures.mjs";
-import { until } from "../kit.mjs";
+import { choose, until } from "../kit.mjs";
 import { ok, refuse } from "../stub.mjs";
 
 export const group = "sales-ledger";
@@ -105,6 +105,7 @@ export const scenarios = [
       await page.getByRole("button", { name: "New Product/Service" }).click();
       const form = page.getByRole("dialog", { name: "New Product/Service" });
       await form.getByPlaceholder("e.g. Statutory Audit, Steel Rod").fill("Export consulting");
+      await choose(form, "service");
       await form.getByLabel("Sales ledger", { exact: true }).click();
       await page.getByRole("option", { name: /Export Sales/ }).click();
       await form.getByRole("button", { name: "Create", exact: true }).click();

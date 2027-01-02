@@ -8,6 +8,7 @@
  * an activity timeline, and Record-Payment / Create-Credit-Note actions that reuse
  * the existing receipts and credit-notes endpoints.
  */
+import { PaymentAccountPicker } from "@/components/banking/PaymentAccountPicker";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { LineCentreName, useCentresOf } from "@/components/journal/LineCostCentre";
 import { isAbroad, OwnCurrencyFigures, asBilled } from "@/components/documents/OwnCurrency";
@@ -524,7 +525,9 @@ function RecordPaymentModal({ invoice, clientId, outstanding, onClose, onDone, o
   const today = todayIstISO();
   const [amount, setAmount] = useState(String(outstanding / 100));
   const [date, setDate] = useState(today);
-  const [mode, setMode] = useState("bank");
+  const [mode, setMode] = useState("");
+  // Which of the client's accounts took the money. It was never asked here, so the receipt went to the general Bank ledger with no word of it.
+  const [receivedInto, setReceivedInto] = useState("");
   const [reference, setReference] = useState("");
   const [saving, setSaving] = useState(false);
   // A date typed as text that is not a date reads as blank; the save has to
@@ -540,6 +543,7 @@ function RecordPaymentModal({ invoice, clientId, outstanding, onClose, onDone, o
     }
     if (amountPaise <= 0) { onError("Enter a valid amount."); return; }
     if (amountPaise > outstanding) { onError("Amount exceeds the outstanding balance."); return; }
+    if (!mode) { onError("Choose how the money was received: the mode."); return; }
     setSaving(true);
     try {
       const token = await getAuthToken();
@@ -551,6 +555,7 @@ function RecordPaymentModal({ invoice, clientId, outstanding, onClose, onDone, o
         amount_paise: amountPaise,
         payment_mode: mode,
         reference_no: reference.trim() || undefined,
+        bank_account_id: receivedInto || undefined,
         allocations: [{ sales_invoice_id: invoice.id, allocated_paise: amountPaise }],
       } satisfies Body<"POST /api/receipts/">, token, { saveKey: saveKey.current() });
       if (!r.success) throw new Error(r.error ?? "Failed to record payment");
@@ -570,10 +575,12 @@ function RecordPaymentModal({ invoice, clientId, outstanding, onClose, onDone, o
       <Field label="Date"><DateInput value={date} onChange={setDate} onStateChange={dates.watch("date", "Payment date")} aria-label="Payment date" size="sm" /></Field>
       <Field label="Mode">
         <Select value={mode} onChange={(e) => setMode(e.target.value)} size="sm">
+          <option value="">Choose</option>
           {PAYMENT_MODE_OPTIONS.map((m) => <option key={m} value={m}>{m}</option>)}
         </Select>
       </Field>
       <Field label="Reference (optional)"><Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="UTR / cheque no." size="sm" /></Field>
+      <PaymentAccountPicker clientId={clientId} value={receivedInto} onChange={setReceivedInto} label="Deposited Into" paymentMode={mode} />
       <ModalActions onClose={onClose} onSubmit={submit} saving={saving} label="Record Payment" />
     </ModalShell>
   );

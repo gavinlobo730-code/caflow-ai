@@ -322,9 +322,9 @@ function AddDSCModal({ onClose, onAdded }: {
   const { toast } = useToast();
   const [holderName, setHolderName] = useState("");
   const [pan, setPan] = useState("");
-  const [dscType, setDscType] = useState<"Class 2" | "Class 3">("Class 3");
+  const [dscType, setDscType] = useState<"" | "Class 2" | "Class 3">("");
   const [purpose, setPurpose] = useState("All");
-  const [issuingCA, setIssuingCA] = useState("eMudhra");
+  const [issuingCA, setIssuingCA] = useState("");
   const [issueDate, setIssueDate] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
   const [notes, setNotes] = useState("");
@@ -340,6 +340,8 @@ function AddDSCModal({ onClose, onAdded }: {
       setErr("Name, issue date and expiry date are required.");
       return;
     }
+    if (!dscType) { setErr("Choose its class: it is printed on the certificate."); return; }
+    if (!issuingCA) { setErr("Choose who issued it: the name is printed on the certificate."); return; }
     setSaving(true); setErr(null);
     try {
       const res = await apiFetch("/api/dsc", {
@@ -387,6 +389,7 @@ function AddDSCModal({ onClose, onAdded }: {
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Type</label>
             <Select aria-label="Type" value={dscType} onChange={e => setDscType(e.target.value as "Class 2" | "Class 3")}>
+              <option value="">Choose</option>
               {DSC_TYPES.map(t => <option key={t}>{t}</option>)}
             </Select>
           </div>
@@ -399,6 +402,7 @@ function AddDSCModal({ onClose, onAdded }: {
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Issuing CA</label>
             <Select aria-label="Issuing CA" value={issuingCA} onChange={e => setIssuingCA(e.target.value)}>
+              <option value="">Choose</option>
               {ISSUING_CAS.map(c => <option key={c}>{c}</option>)}
             </Select>
           </div>

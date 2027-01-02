@@ -14,6 +14,7 @@
 import assert from "node:assert/strict";
 import { DRIVE_REFUSAL } from "./dates.mjs";
 import { CLIENT_ID, CLIENT_ROW } from "../fixtures.mjs";
+import { until } from "../kit.mjs";
 import { ok } from "../stub.mjs";
 
 export const group = "refused-saves";
@@ -41,6 +42,7 @@ export const scenarios = [
       await page.getByRole("button", { name: /Add (a )?ledger/i }).first().click();
       await page.getByLabel("Ledger name").fill("Office Rent");
       await page.getByLabel("Code").fill("5105");
+      await page.getByLabel("Account type").selectOption("Expense");
       await refusedAt(env, /api\/accounting\/accounts/, page.getByRole("dialog").getByRole("button", { name: "Add ledger", exact: true }),
         { what: "a new ledger" });
     },
@@ -66,6 +68,7 @@ export const scenarios = [
       await page.locator("[role=listbox] [role=option]", { hasText: "Bookkeeping retainer" }).first().click();
       await page.getByLabel("Fee (₹)").fill("25000");
       await page.getByLabel("Service code (SAC)").selectOption("998222");
+      await page.getByLabel(/GST/).first().fill("18");
       await refusedAt(env, /api\/billing\/schedules/, page.getByRole("button", { name: "Create", exact: true }),
         { what: "a fee schedule" });
     },
@@ -158,7 +161,10 @@ export const scenarios = [
     async run(env) {
       const { page } = env;
       await page.goto(`${env.base}/income-tax/deductions/?client_id=${CLIENT_ID}`, { waitUntil: "networkidle" });
-      await refusedAt(env, /api\/(income-tax|itr|tax-planning)/, page.getByRole("button", { name: "Save for Client" }),
+      await page.getByLabel("Resident in India in the year").selectOption("yes");
+      await page.getByLabel("Age in the year").selectOption("under_60");
+      await until(async () => page.getByRole("button", { name: "Save for Client" }).isEnabled(), "both regimes to be worked out");
+      await refusedAt(env, /api\/(itr|tax-planning|income-tax\/(?!compute))/, page.getByRole("button", { name: "Save for Client" }),
         { what: "a tax plan" });
       // Said as a refusal, not in the "saved" green it was drawn in until POST-A-669.
       const said = page.getByText(DRIVE_REFUSAL).first();

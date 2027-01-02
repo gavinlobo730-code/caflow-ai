@@ -36,7 +36,7 @@ test("an e-way bill record says what stands and what to do next", () => {
 test("a distance left blank is sent as nothing and never as zero", () => {
   const f = movementFrom({ dispatch_from: " 27 ", ship_to: "24" });
   const sent = JSON.parse(JSON.stringify(movementBody(f, "Goods per challan")));
-  assert.deepEqual(sent, { dispatch_from: "27", ship_to: "24", goods_description: "Goods per challan", vehicle_type: "regular", transport_mode: "road" });
+  assert.deepEqual(sent, { dispatch_from: "27", ship_to: "24", goods_description: "Goods per challan" }, "how the goods move and in what was sent as road and regular on nobody's word");
   assert.equal(movementBody({ ...f, distance_km: "320" }, "x").distance_km, 320);
 });
 

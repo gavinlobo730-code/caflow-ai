@@ -68,7 +68,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     export = str(inv.get("supply_state_code") or "") == EXPORT_PLACE_OF_SUPPLY
 
     distance = rec.get("distance_km")
-    gap = eway_validity.expiry_gap(distance)
+    gap = eway_validity.expiry_gap(distance, rec.get("vehicle_type"))
     if gap:
         validity_rows = [[{"text": "Valid until"}, {"text": gap}]]
     else:

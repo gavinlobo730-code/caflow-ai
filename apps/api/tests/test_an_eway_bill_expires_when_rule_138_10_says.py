@@ -139,7 +139,13 @@ def test_odc_by_ship_is_odc_and_carries_no_caveat():
 def test_no_distance_is_a_named_gap_not_a_guess():
     assert expiry_gap(None) and "distance" in expiry_gap(None)
     assert expiry_gap(0)
-    assert expiry_gap(120) is None
+    assert expiry_gap(120, "regular") is None and expiry_gap(120, "over_dimensional") is None
+
+
+def test_a_vehicle_type_nobody_recorded_is_a_named_gap_wherever_it_changes_the_days():
+    """It was counted as an ordinary vehicle (POST-A-998). Up to 20 km the rule gives one day to either kind, so nothing is asked."""
+    assert expiry_gap(20) is None
+    assert "vehicle type was not recorded" in expiry_gap(21) and "vehicle type was not recorded" in expiry_gap(480)
 
 
 # ---------------------------------------------------------------------------
@@ -171,7 +177,7 @@ def test_a_record_prepared_without_a_distance_refuses_to_compute(client):
 
 
 def test_the_validity_route_needs_the_bills_own_date(client):
-    rid = _prepare(client, distance_km=480)
+    rid = _prepare(client, distance_km=480, vehicle_type="regular")
     d = client.get(f"/api/eway-bill/records/{rid}/validity").json()["data"]
     assert d["valid_upto"] is None and "date" in d["gap"]
 
@@ -190,7 +196,7 @@ def test_recording_a_date_that_disagrees_is_reported_and_NOT_refused(client):
     # an extension already granted. So the typed date is stored and the
     # disagreement is reported — a refusal here would stop a CA recording a
     # bill that genuinely exists.
-    rid = _prepare(client, distance_km=480)
+    rid = _prepare(client, distance_km=480, vehicle_type="regular")
     g = client.post(f"/api/eway-bill/records/{rid}/generated", json={
         "ewb_number": "EWB123456789012", "ewb_date": "2026-07-06",
         "ewb_valid_upto": "2026-07-20"})

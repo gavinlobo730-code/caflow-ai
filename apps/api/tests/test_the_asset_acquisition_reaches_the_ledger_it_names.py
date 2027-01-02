@@ -204,7 +204,7 @@ def test_the_drawer_sends_every_acquisition_fact(field):
     key in the form's own state, so a field collected into state and then left
     out of the request reads identically to one that is sent.
     """
-    assert f"{field}:" in _PAYLOAD, f"the Add Asset drawer never SENDS {field}"
+    assert re.search(rf"^\s*{field}[:,]", _PAYLOAD, re.M), f"the Add Asset drawer never SENDS {field}"
 
 
 def test_the_three_modes_are_offered_by_name():
@@ -213,7 +213,8 @@ def test_the_three_modes_are_offered_by_name():
 
 
 def test_a_vendor_is_asked_for_where_the_mode_names_one():
-    assert 'form.acquisition_mode !== "paid"' in _DRAWER, (
+    # Said for each of the two, since the form starts on none of the three (POST-A-998).
+    assert '(form.acquisition_mode === "credit" || form.acquisition_mode === "from_bill") && (' in _DRAWER, (
         "credit and from_bill both name a counterparty; the model refuses "
         "either without one")
 

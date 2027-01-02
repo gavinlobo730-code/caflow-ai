@@ -87,7 +87,7 @@ interface UploadModalProps {
 function UploadModal({ onClose, onUploaded, clientId }: UploadModalProps) {
   const [docName, setDocName] = useState("");
   const { toast } = useToast();
-  const [category, setCategory] = useState<DocCategory>("Identity");
+  const [category, setCategory] = useState<DocCategory | "">("");
   const [expiryDate, setExpiryDate] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -100,6 +100,7 @@ function UploadModal({ onClose, onUploaded, clientId }: UploadModalProps) {
 
   async function handleUpload() {
     if (!file || !docName) { setError("Enter document name and select a file"); return; }
+    if (!category) { setError("Choose the category it is filed under."); return; }
     if (dates.first) { dates.refuseWith(setError); return; }
     setUploading(true);
     try {
@@ -146,6 +147,7 @@ function UploadModal({ onClose, onUploaded, clientId }: UploadModalProps) {
       <div>
         <label className="text-xs font-medium text-ps-body block mb-1">Category</label>
         <Select aria-label="Category" value={category} onChange={e => setCategory(e.target.value as DocCategory)}>
+          <option value="">Choose</option>
           {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
         </Select>
       </div>

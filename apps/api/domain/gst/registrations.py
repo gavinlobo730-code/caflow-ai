@@ -451,7 +451,7 @@ class Refusal:
 def problem_with_new(client: dict[str, Any], existing: list[dict[str, Any]],
                      *, gstin: str, state_code: Optional[str] = None,
                      registration_type: str = REGULAR,
-                     filing_frequency: str = MONTHLY,
+                     filing_frequency: Optional[str] = MONTHLY,
                      composition_category: Optional[str] = None) -> Refusal:
     """Whether this registration can be added to this client.
 
@@ -474,7 +474,12 @@ def problem_with_new(client: dict[str, Any], existing: list[dict[str, Any]],
         reasons.append(
             f"{registration_type!r} is not a registration type. One of: "
             f"{', '.join(REGISTRATION_TYPES)}.")
-    if filing_frequency not in FILING_FREQUENCIES:
+    if filing_frequency is None:
+        # Monthly or quarterly is a question about GSTR-1 and GSTR-3B (the proviso to CGST s.39(1), Rule 61A). A registration that files neither
+        # has its own period and is not asked; one that files them is never taken to be monthly (POST-A-998).
+        if registration_type in FILES_GSTR1_AND_3B:
+            reasons.append("Say whether this GSTIN files its GSTR-1 and GSTR-3B monthly or quarterly.")
+    elif filing_frequency not in FILING_FREQUENCIES:
         reasons.append(
             f"{filing_frequency!r} is not a filing frequency — "
             f"{' or '.join(FILING_FREQUENCIES)}.")

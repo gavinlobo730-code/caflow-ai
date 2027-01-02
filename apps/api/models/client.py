@@ -137,7 +137,7 @@ class ClientCreate(BaseModel):
     state: Optional[str] = None
     pincode: Optional[str] = None
     state_code: Optional[str] = None
-    gst_filing_frequency: Optional[GSTFilingFrequency] = GSTFilingFrequency.MONTHLY
+    gst_filing_frequency: Optional[GSTFilingFrequency] = None      # None is "not recorded", and the calendar says so
     # What the PRIMARY registration (the gstin above) IS under s.25 — see
     # domain/gst/registrations.py. None means NOT STATED, and POST /api/clients
     # then leaves the key out of the insert: the column is NOT NULL DEFAULT

@@ -289,13 +289,14 @@ function InviteEmployeeModal({ employee, onClose, onDone }: {
 }) {
   const [name, setName] = useState(employee.name);
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<(typeof INVITE_ROLES)[number]>("Executive");
+  const [role, setRole] = useState<(typeof INVITE_ROLES)[number] | "">("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (saving || !name.trim() || !email.trim()) return;
+    if (!role) { setError("Choose the role: it decides what they can open until their ticks are changed."); return; }
     setSaving(true);
     setError(null);
     let invited: { id: string; mailProblem: string | null } | null = null;
@@ -346,6 +347,7 @@ function InviteEmployeeModal({ employee, onClose, onDone }: {
         <div>
           <label className="text-xs font-medium text-ps-body block mb-1" htmlFor="invite-employee-role">Role</label>
           <Select id="invite-employee-role" value={role} onChange={(e) => setRole(e.target.value as (typeof INVITE_ROLES)[number])}>
+            <option value="">Choose</option>
             {INVITE_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
           </Select>
         </div>

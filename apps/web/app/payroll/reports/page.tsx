@@ -984,15 +984,15 @@ function TdsProjectionTab({ employees, fyOptions }: {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
             <div className="p-3 bg-ps-bg rounded-lg border border-ps-border">
               <p className="text-xs text-ps-label">Est. Annual Gross</p>
-              <p className="text-base font-bold text-ps-ink mt-0.5">{formatPaise(estimatedAnnualGross)}</p>
+              <p className="text-base font-bold text-ps-ink mt-0.5">{proj ? formatPaise(estimatedAnnualGross) : "—"}</p>
             </div>
             <div className="p-3 bg-ps-bg rounded-lg border border-ps-border">
               <p className="text-xs text-ps-label">Est. Annual Tax</p>
-              <p className="text-base font-bold text-ps-ink mt-0.5">{formatPaise(estimatedAnnualTds)}</p>
+              <p className="text-base font-bold text-ps-ink mt-0.5">{proj ? formatPaise(estimatedAnnualTds) : "—"}</p>
             </div>
             <div className="p-3 bg-ps-bg rounded-lg border border-ps-border">
               <p className="text-xs text-ps-label">TDS Deducted So Far</p>
-              <p className="text-base font-bold text-ps-ink mt-0.5">{formatPaise(cumulativeActual)}</p>
+              <p className="text-base font-bold text-ps-ink mt-0.5">{proj ? formatPaise(cumulativeActual) : "—"}</p>
             </div>
             <div className="p-3 bg-brand-surface rounded-lg border border-brand-light">
               <p className="text-xs text-ps-label">Suggested Monthly TDS</p>

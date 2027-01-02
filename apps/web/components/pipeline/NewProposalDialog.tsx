@@ -41,7 +41,7 @@ export function NewProposalDialog({ leads, onClose, onSaved }: { leads: { id: st
   const [codes, setCodes] = useState<readonly SacOption[]>([]);
   const [serviceId, setServiceId] = useState("");
   const [sac, setSac] = useState("");
-  const [gst, setGst] = useState("18");
+  const [gst, setGst] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {

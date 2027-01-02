@@ -370,6 +370,19 @@ def _another_returns_note(kind: str, financial_year: str, dated: bool, ended: bo
     return " ".join(said)
 
 
+def _what_the_gst_dates_rest_on(client: dict) -> Optional[str]:
+    """Said for a client with a GSTIN whose record does not say what kind of registration it is or how often it files (POST-A-998). The monthly dates of an
+    ordinary registration are drawn meanwhile, because they come first: an early date costs nothing and a late one costs section 47's fee."""
+    if not (client.get("gstin") or "").strip() or client.get("gst_registration_type") == _gst_types.COMPOSITION:
+        return None        # a composition dealer's statement is quarterly for every one of them (Rule 62), so there is nothing to ask
+    missing = [words for column, words in (("gst_registration_type", "what type of GST registration it has"), ("gst_filing_frequency", "whether it files monthly or quarterly"))
+               if not (client.get(column) or "").strip()]
+    if not missing:
+        return None
+    return (f"This client's record does not say {' or '.join(missing)}. Until it does, the dates here are those of a regular registration filing every month, "
+            "which come first. Record it on the client's details.")
+
+
 def gst_return_profile(client_id: str, firm_id: Optional[str], financial_year: str) -> tuple[Optional[str], Optional[bool], Optional[str]]:
     """(the primary registration's type, whether GSTR-9C is owed for the year, the sentence when that cannot be told) (POST-B-099).
 
@@ -389,8 +402,9 @@ def gst_return_profile(client_id: str, firm_id: Optional[str], financial_year: s
     if kind == _gst_types.CASUAL:
         note = CASUAL_OWES_NO_ANNUAL_RETURN.format(fy=financial_year)
         return kind, None, note if c.get("gst_registration_date") else f"{note} {SHORT_LIVED_WITH_NO_DATE}"
+    said = _what_the_gst_dates_rest_on(c)
     if kind == "composition" or not firm_id:
-        return kind, None, None
+        return kind, None, said
     try:
         from core.supabase_client import get_supabase
         from services import client_gst_turnover_service as turnover
@@ -402,7 +416,7 @@ def gst_return_profile(client_id: str, firm_id: Optional[str], financial_year: s
     if owed is None and ist_today() > date.fromisoformat(fy_bounds(financial_year)[1]):
         gap = (f"GSTR-9C for FY {financial_year} is not on the calendar: the client's aggregate turnover for the year is not "
                "recorded (GST > Registrations), and Rule 80(3) asks for GSTR-9C only above Rs 5 crore.")
-    return kind, owed, gap
+    return kind, owed, " ".join(filter(None, (said, gap))) or None
 
 
 def gst_registered_from(client_id: str, firm_id: Optional[str] = None) -> Optional[date]:

@@ -466,7 +466,7 @@ def test_the_service_computes_the_same_gst_the_invoice_path_does():
     from services import sales_cycle_service as svc
     priced, totals = svc.compute_lines(
         [{"description": "W", "quantity": 3, "rate_paise": 33333,
-          "gst_rate_percent": 18}], is_inter_state=False)
+          "gst_rate_percent": 18, "is_service": False}], is_inter_state=False)
     expect = compute_line_gst(99999, 1800, False)
     assert (priced[0]["cgst_paise"], priced[0]["sgst_paise"],
             priced[0]["igst_paise"]) == expect
@@ -483,9 +483,9 @@ def test_a_document_level_discount_is_allocated_across_the_lines_before_tax():
     from services import sales_cycle_service as svc
     priced, totals = svc.compute_lines(
         [{"description": "A", "quantity": 1, "rate_paise": 100000,
-          "gst_rate_percent": 18},
+          "gst_rate_percent": 18, "is_service": False},
          {"description": "B", "quantity": 1, "rate_paise": 100000,
-          "gst_rate_percent": 5}],
+          "gst_rate_percent": 5, "is_service": False}],
         is_inter_state=False, document_percent_bps=1000)
     assert totals["taxable_paise"] == 180000
     assert priced[0]["taxable_amount_paise"] == 90000
@@ -524,7 +524,7 @@ def test_a_supply_challan_DOES_carry_tax():
         "client_id": "C1", "document_no": "DC/2", "document_date": "2026-04-05",
         "reason": dc.REASON_INVOICE_TO_FOLLOW, "is_inter_state": False,
         "lines": [{"description": "Widget", "quantity": 1,
-                   "rate_paise": 100000, "gst_rate_percent": 18}],
+                   "rate_paise": 100000, "gst_rate_percent": 18, "is_service": False}],
     })
     assert row["cgst_paise"] == 9000 and row["sgst_paise"] == 9000
 
@@ -856,7 +856,7 @@ def test_the_gross_is_quantity_times_rate_in_DECIMAL_never_a_float():
     from services import sales_cycle_service as svc
     priced, totals = svc.compute_lines(
         [{"description": "Cable", "quantity": "1.005", "rate_paise": 10000,
-          "gst_rate_percent": 18}], is_inter_state=False)
+          "gst_rate_percent": 18, "is_service": False}], is_inter_state=False)
     assert priced[0]["taxable_amount_paise"] == 10050
     assert totals["taxable_paise"] == 10050
 
@@ -908,7 +908,7 @@ def test_two_documents_may_not_bear_one_number():
     payload = {"client_id": "C1", "customer_id": "X1", "kind": "quotation",
                "document_no": "QT/1", "document_date": "2026-04-01",
                "lines": [{"description": "W", "quantity": 1,
-                          "rate_paise": 1000, "gst_rate_percent": 18}]}
+                          "rate_paise": 1000, "gst_rate_percent": 18, "is_service": False}]}
     svc.create_quotation(db, "F1", payload)
     with pytest.raises(HTTPException) as e:
         svc.create_quotation(db, "F1", dict(payload))
@@ -926,7 +926,7 @@ def test_a_quotation_and_a_proforma_MAY_share_a_number():
     base = {"client_id": "C1", "customer_id": "X1", "document_no": "D/1",
             "document_date": "2026-04-01",
             "lines": [{"description": "W", "quantity": 1, "rate_paise": 1000,
-                       "gst_rate_percent": 18}]}
+                       "gst_rate_percent": 18, "is_service": False}]}
     svc.create_quotation(db, "F1", {**base, "kind": "quotation"})
     svc.create_quotation(db, "F1", {**base, "kind": "proforma"})
     assert len(db.store["sales_quotations"]) == 2
@@ -959,7 +959,7 @@ def test_an_expired_quotation_is_derived_on_every_read():
         "document_no": "QT/9", "document_date": "2020-01-01",
         "valid_until": "2020-02-01",
         "lines": [{"description": "W", "quantity": 1, "rate_paise": 1,
-                   "gst_rate_percent": 18}]})
+                   "gst_rate_percent": 18, "is_service": False}]})
     row = svc.list_quotations(db, "F1", "C1")[0]
     assert row["is_expired"] is True
     assert row["title"] == "Quotation"
@@ -979,19 +979,19 @@ def test_amending_the_lines_KEEPS_the_document_level_discount():
         "document_no": "QT/7", "document_date": "2026-04-01",
         "discount_percent_bps": 1000,
         "lines": [{"description": "A", "quantity": 1, "rate_paise": 100000,
-                   "gst_rate_percent": 18}]})
+                   "gst_rate_percent": 18, "is_service": False}]})
     assert q["taxable_paise"] == 90000
     assert q["discount_percent_bps"] == 1000, "the figure the CA typed is stored"
     out = svc.update_quotation(db, "F1", q["id"], {
         "lines": [{"description": "A (rev 2)", "quantity": 1,
-                   "rate_paise": 100000, "gst_rate_percent": 18}]})
+                   "rate_paise": 100000, "gst_rate_percent": 18, "is_service": False}]})
     assert out["taxable_paise"] == 90000, (
         "the stored document discount was dropped on an amendment")
     # And sending a NEW one replaces it.
     out2 = svc.update_quotation(db, "F1", q["id"], {
         "discount_percent_bps": 2000,
         "lines": [{"description": "A", "quantity": 1, "rate_paise": 100000,
-                   "gst_rate_percent": 18}]})
+                   "gst_rate_percent": 18, "is_service": False}]})
     assert out2["taxable_paise"] == 80000
 
 
@@ -1006,7 +1006,7 @@ def test_a_CONVERTED_quotation_cannot_be_amended():
         "client_id": "C1", "customer_id": "X1", "kind": "quotation",
         "document_no": "QT/5", "document_date": "2026-04-01",
         "lines": [{"description": "W", "quantity": 1, "rate_paise": 1000,
-                   "gst_rate_percent": 18}]})
+                   "gst_rate_percent": 18, "is_service": False}]})
     svc.update_quotation(db, "F1", q["id"], {"notes": "chased"})
     db.store["sales_quotations"][0]["status"] = "converted"
     with pytest.raises(HTTPException) as e:
@@ -1024,13 +1024,13 @@ def test_amending_a_quotations_lines_REPLACES_them_and_re_totals():
         "client_id": "C1", "customer_id": "X1", "kind": "quotation",
         "document_no": "QT/6", "document_date": "2026-04-01",
         "lines": [{"description": "A", "quantity": 1, "rate_paise": 100000,
-                   "gst_rate_percent": 18},
+                   "gst_rate_percent": 18, "is_service": False},
                   {"description": "B", "quantity": 1, "rate_paise": 100000,
-                   "gst_rate_percent": 18}]})
+                   "gst_rate_percent": 18, "is_service": False}]})
     assert q["taxable_paise"] == 200000
     out = svc.update_quotation(db, "F1", q["id"], {
         "lines": [{"description": "A", "quantity": 1, "rate_paise": 100000,
-                   "gst_rate_percent": 18}]})
+                   "gst_rate_percent": 18, "is_service": False}]})
     assert out["taxable_paise"] == 100000
     assert len(svc.quotation_lines(db, "F1", q["id"])) == 1
 
@@ -1053,7 +1053,7 @@ def test_an_order_with_a_delivery_against_it_keeps_its_lines():
     with pytest.raises(HTTPException) as e:
         svc.update_order(db, "F1", "O1", {
             "lines": [{"description": "Widget", "quantity": 99,
-                       "rate_paise": 100, "gst_rate_percent": 18}]})
+                       "rate_paise": 100, "gst_rate_percent": 18, "is_service": False}]})
     assert e.value.status_code == 409
     assert "over-delivery" in str(e.value.detail)
 

@@ -259,7 +259,7 @@ class TestConvertLeadIntegrity:
         with patch("routers.lifecycle._db", return_value=db), \
              patch("routers.lifecycle.timeline_service"), \
              patch("routers.lifecycle.log_event"):
-            return convert_lead("L1", LeadConvertIn(create_onboarding=True), current_user=USER)
+            return convert_lead("L1", LeadConvertIn(create_onboarding=True, entity_type="Private Limited"), current_user=USER)
 
     def test_fee_engagement_uses_real_signed_data(self):
         db = self._base_db()

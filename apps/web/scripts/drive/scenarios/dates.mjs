@@ -30,7 +30,7 @@
  * Mark as Filed does, so the claim there is a disabled button, the field's own sentence, and no write.
  */
 import assert from "node:assert/strict";
-import { TZ_MATRIX, pick, sameTickDouble, expectWrites, until } from "../kit.mjs";
+import { TZ_MATRIX, choose, pick, sameTickDouble, expectWrites, until } from "../kit.mjs";
 import { openBillDrawer, openInvoiceDrawer, openTdsChallanForm, openTdsDeductionFormOnASection } from "../flows.mjs";
 import { ok, refuse } from "../stub.mjs";
 import { CLIENT_ID, CLIENT_ROW, CUSTOMER, ITEM, PAYROLL_RUN, VENDOR, billRow, invoiceDetail, invoiceRow } from "../fixtures.mjs";
@@ -396,11 +396,17 @@ async function openAddAsset(env) {
   await page.getByRole("button", { name: "Add Asset" }).first().click();
   const name = page.getByPlaceholder("e.g. Dell Laptop SN12345");
   await name.waitFor();
-  // The category list lands after the drawer opens; the form is not ready until it has chosen the first one.
+  // The category list lands after the drawer opens.
   await page.locator("select", { has: page.locator("option", { hasText: "Computers and data processing" }) })
     .and(page.locator("select")).first().waitFor();
+  await page.locator("select", { has: page.locator("option", { hasText: "Computers and data processing" }) }).first().selectOption("Computers and data processing");
   await name.fill("Dell Laptop");
   await page.getByPlaceholder("100000").fill("125000");
+  // The salvage value, the method and how it was paid for are asked (POST-A-998).
+  await page.getByPlaceholder("0", { exact: true }).first().fill("0");
+  await page.locator('input[name="dep_method"][value="WDV"]').check();
+  await page.locator('input[name="acq_mode"][value="paid"]').check();
+  await choose(page, "cash");
 }
 
 /** The Disposal tab with one live asset chosen and the proceeds typed, so only the date is left. */
@@ -575,6 +581,12 @@ async function openCwipCapitalise(env) {
 }
 
 /** The Orders & Goods Receipts tab with the "New" form open on a supplier, a number and one line. `tab` is "orders" or "receipts". */
+/** A line of an order, a quotation or a challan starts with neither: its price and its GST rate are asked before it is saved (POST-A-998). */
+async function priceTheLine(page) {
+  await page.getByLabel("Line 1 rate (₹)", { exact: true }).fill("500");
+  await page.getByLabel("Line 1 GST rate (%)", { exact: true }).fill("18");
+}
+
 function openPurchaseCycleForm(tab) {
   return async (env) => {
     const { page, stub } = env;
@@ -586,6 +598,7 @@ function openPurchaseCycleForm(tab) {
     await page.locator("label:has-text('Supplier') select").first().selectOption("v1");
     await page.locator("label:has-text('Number') input").first().fill(tab === "orders" ? "PO/2026-27/0001" : "GRN/2026-27/0001");
     await page.getByLabel("Line 1 description").fill("Paper");
+    if (tab === "orders") await priceTheLine(page);
   };
 }
 
@@ -609,7 +622,9 @@ export function openSalesCycleForm(tab, number) {
     await page.getByText("Number", { exact: true }).waitFor();
     await page.locator("select:has(option[value='cu1'])").first().selectOption("cu1");
     await page.locator("label:has-text('Number') input").first().fill(number);
+    if (tab === "Delivery Challans") await choose(page, "supply");
     await page.getByLabel("Line 1 description").fill("Consulting");
+    await priceTheLine(page);
   };
 }
 
@@ -622,6 +637,7 @@ async function openCustomerReceipt(env) {
   await page.locator("#receipt-date").waitFor();
   await pick(page, page.locator('button[aria-label="Customer"]'), "Beta Stores");
   await page.getByLabel("Amount (₹)").fill("25000");
+  await choose(page, "cash");   // how the money came is asked (POST-A-998)
 }
 
 /** One of the four note editors, opened on a new note with the party and one line chosen so only the date is left. */
@@ -642,11 +658,16 @@ async function openClientForm(env) {
   // The save is answered with the client it made, as the server answers it (POST /api/clients since POST-A-619): the list puts the saved
   // client at its top, and an empty answer drew a client with no name, which threw on the list's initial.
   stub.route({ method: "POST", re: /api\/clients$/, reply: (req, body) => ok({ client: { id: "c-new", status: "active", created_at: "2026-10-01T00:00:00Z", ...JSON.parse(body) } }) });
+  stub.route({ method: "GET", re: /client-gst-registrations\/kinds$/, reply: () => ok({ composition_categories: [], filing_frequencies: ["monthly", "quarterly"],
+    registration_types: [{ value: "regular", files_gstr1_and_3b: true, files_cmp08: false, files_gstr8: false, other_return_form: null }] }) });
   await page.goto(`${env.base}/clients/`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Add Client" }).first().click();
   await page.getByPlaceholder("e.g. Sharma Enterprises").fill("Demo Traders");
+  await choose(page, "Partnership");   // the entity type is asked (POST-A-998)
   await page.getByLabel("PAN", { exact: true }).fill("AAPFU0939F");
   await page.getByLabel("GSTIN", { exact: true }).fill("27AAPFU0939F1ZV");
+  await page.locator("#client-gst-registration-type").selectOption("regular");
+  await choose(page, "monthly");
 }
 
 /** A client on the list opened with Edit, on its GSTIN: the form then asks the day a registration ended, which Add Client does not (POST-A-851). */
@@ -735,6 +756,7 @@ function openLoanOrDeposit(kind) {
       await form.getByPlaceholder("e.g. State Bank of India").fill("State Bank of India");
       await amounts.nth(0).fill("500000");    // principal
       await amounts.nth(1).fill("7");         // rate
+      await form.getByLabel("Does the bank deduct TDS on its interest?").selectOption("yes");
     }
   };
 }
@@ -750,7 +772,7 @@ function openStockForm(kind) {
     stub.route({ method: "POST", re: /api\/inventory\/items\/sc1\/(adjust|writedown)$/, reply: () => ok({ id: "mv-1" }) });
     await page.goto(env.at("/inventory/"), { waitUntil: "networkidle" });
     await page.getByRole("button", { name: kind === "adjust" ? "Adjust" : "Write down", exact: true }).first().click();
-    if (kind === "adjust") await page.getByLabel("Quantity", { exact: true }).fill("2");
+    if (kind === "adjust") { await page.getByLabel("Quantity", { exact: true }).fill("2"); await page.getByLabel("Reason", { exact: true }).selectOption("damage"); }
     else await page.getByLabel("Net realisable value / unit (₹)").fill("200");
   };
 }
@@ -1086,6 +1108,7 @@ export function openMcaTracker(how) {
     if (how === "add" || how === "add-filed") {
       await page.getByRole("button", { name: /Add Filing/ }).first().click();
       await pick(page, page.locator('button[aria-label="Client"]'), "Acme Traders");
+      await page.getByLabel("Form Type", { exact: true }).last().selectOption("AOC-4");
       await page.getByLabel("CIN / LLPIN", { exact: true }).fill("U12345MH2020PTC123456");
       // The default period is the CURRENT financial year, which has not ended: a form cannot be recorded as filed for it, so the form is for the last one.
       await page.locator("input[aria-label='Period']").last().fill("FY 2025-26");
@@ -1248,6 +1271,7 @@ export async function openStatutoryValues(env) {
   await page.getByRole("button", { name: "Record a notification" }).click();
   await page.getByLabel("State", { exact: true }).selectOption("GJ");
   await page.getByLabel("Notification reference", { exact: true }).fill("PFT/2026/12");
+  await page.getByLabel("Read against", { exact: true }).selectOption("monthly");
   await page.getByLabel("Band 1: tax (₹)", { exact: true }).fill("200");
 }
 
@@ -1387,6 +1411,8 @@ export function openGstRegistrations(how) {
       await page.getByRole("button", { name: "Add a registration" }).click();
       await page.locator("#gst-reg-registered-from").waitFor();
       await page.getByPlaceholder("29AABCU9603R1ZJ").fill("29AABCU9603R1ZJ"); // a valid GSTIN the client does not hold yet
+      await page.getByLabel("Registration type").selectOption("regular");
+      await page.getByLabel("Filing frequency").selectOption("monthly");
       return;
     }
     await page.getByRole("button", { name: "Cancelled…" }).click();
@@ -1537,6 +1563,7 @@ async function openNewRevisedReturn(env) {
   stub.setTable("itr_filings", []);
   await page.goto(env.at("/tax/filing/"), { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "New Filing" }).first().click();
+  await page.getByLabel("Form", { exact: true }).selectOption("ITR-3");
   await page.getByLabel("Kind of return", { exact: true }).selectOption("revised");
   await page.getByLabel("Earlier return's acknowledgement number").fill("123456789012345");
 }
@@ -1877,6 +1904,11 @@ export async function openTdsReturnMarkFiled(env) {
 }
 
 /** Tax > Computation for an individual on the old regime, the Run Computation section open: the "Loan sanctioned on" claim date (it alone decides section 80EE or 80EEA). */
+/** Who the person is, which the computation asks and starts on no answer for (POST-A-998). */
+export async function sayWhoIsTaxed(page) {
+  await page.getByLabel("Resident in India in the year").selectOption("yes");
+  await page.getByLabel("Age in the year").selectOption("under_60");
+}
 async function openComputationLoanDate(env) {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "approve", "compute"] } }) });
@@ -1888,6 +1920,7 @@ async function openComputationLoanDate(env) {
   await page.goto(env.at("/tax/computation/"), { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Run Computation" }).click();
   await page.getByLabel("Tax regime", { exact: true }).selectOption("old");
+  await sayWhoIsTaxed(page);
   await page.locator("#computation-loan-sanctioned-on").waitFor();
 }
 
@@ -2099,6 +2132,7 @@ export async function openVendorPayment(env) {
   await page.getByRole("button", { name: "Record Payment" }).first().click();
   await pick(page, page.locator('button[aria-label="Vendor"]'), "Gamma Supplies");
   await page.getByLabel("Amount (₹)", { exact: true }).fill("25000");
+  await choose(page, "cash");
 }
 
 /** Purchases > Payments > Apply on a payment made in dollars before its bill (POST-A-957): the dialog, with the whole of it typed against the one bill it can go to. */
@@ -2215,6 +2249,8 @@ async function openFxRates(env) {
   stub.route({ method: "GET", re: /api\/currencies\/rates\?/, reply: () => ok({ rates: [] }) });
   stub.route({ method: "PUT", re: /api\/currencies\/rates$/, reply: () => ok({ rate: "83.42", replaced: false }) });
   await page.goto(`${env.base}/settings/multi-currency/`, { waitUntil: "networkidle" });
+  await page.locator("#fx-base").fill("USD");
+  await page.locator("#fx-type").selectOption("booking");
   await page.locator("#fx-rate").fill("83.42");
 }
 
@@ -2390,12 +2426,14 @@ async function openInvoicePayment(env) {
   env.stub.route({ method: "POST", re: /receipts\/$/, reply: () => ok({ id: "r1" }) });
   await drawer.getByRole("button", { name: "Record Payment" }).first().click();
   await modalOf(env.page).getByRole("button", { name: "Record Payment", exact: true }).waitFor();
+  await choose(modalOf(env.page), "cash");
 }
 async function openBillPayment(env) {
   const drawer = await openBillDrawer(env, "received");
   env.stub.route({ method: "POST", re: /purchase-payments$/, reply: () => ok({ id: "pp1" }) });
   await drawer.getByRole("button", { name: "Record Payment" }).first().click();
   await modalOf(env.page).getByRole("button", { name: "Record Payment", exact: true }).waitFor();
+  await choose(modalOf(env.page), "cash");
 }
 /** The invoice drawer for an issued invoice that has a DRAFT e-invoice record and a DRAFT e-way bill record, which is when it offers Record. */
 const IRN_RECORD = { id: "ei-1", sales_invoice_id: "inv-9", status: "draft", irn: null, created_at: "2026-10-01T00:00:00Z" };
@@ -2534,6 +2572,7 @@ export async function openDscAdd(env) {
   await env.page.getByRole("button", { name: "Add DSC", exact: true }).first().click();
   const add = dscOverlay(env.page, "Add DSC Record");
   await add.getByLabel("Full Name", { exact: true }).fill("Ravi Menon");
+  await add.getByLabel("Issuing CA").selectOption("eMudhra");
 }
 
 export async function openAddLead(env) {
@@ -2545,6 +2584,7 @@ export async function openAddLead(env) {
   await page.getByLabel("Contact Name", { exact: true }).fill("Meera Iyer");
   await page.getByLabel("Phone", { exact: true }).fill("9820012345");
   await page.getByLabel("Business Name", { exact: true }).fill("Iyer Textiles");
+  await choose(page.getByRole("dialog").last(), "Proprietorship");   // what kind of client it would be is asked (POST-A-998)
 }
 const leadDates = (b) => { try { return JSON.parse(b.notes); } catch { return {}; } };
 
@@ -2689,10 +2729,12 @@ export async function openDataProtectionRequest(env) {
   await atDataProtection(env);
   await env.page.getByLabel("Who asked", { exact: true }).fill("R. Person");
   await env.page.getByLabel("What it is about", { exact: true }).fill("their payslips");
+  await choose(env.page, "access");   // what they asked for is asked (POST-A-998)
 }
 export async function openDataProtectionCloseRequest(env) {
   await atDataProtection(env, { request: DP_REQUEST });
   await env.page.getByRole("button", { name: "Close…", exact: true }).first().click();
+  await env.page.getByLabel("How it ended", { exact: true }).selectOption("answered");
   await env.page.getByLabel("What the answer was, or why it was refused", { exact: true }).fill("sent a copy");
 }
 export async function openDataProtectionCloseBreach(env) {
@@ -3285,6 +3327,7 @@ const EDITORS = [
       await typeAndLeave(page.locator("#drawer-last-working-day"), "30/06/2026");
       await page.getByRole("button", { name: "Compute", exact: true }).click();
       await page.locator("#settlement-payment-date").waitFor();
+      await page.getByLabel(/^Recorded as/).selectOption("resigned");
       await page.getByRole("button", { name: "Record settlement", exact: true }).click();
     },
     fields: [{ box: (p) => p.locator("#settlement-payment-date"), label: "Payment date", key: "payment_date", full: "05/07/2026", iso: "2026-07-05" }],
@@ -5854,7 +5897,8 @@ export const scenarios = [
       assert.equal(stub.writesTo(/statutory-values\/pt$/).length, 0, "a refusal the screen could make itself SENT A WRITE");
       // The server's refusal of a set with a hole in it (the first band does not start at zero) comes back as an HTTP 422 whose detail is the sentence.
       stub.route({ method: "PUT", re: /api\/payroll\/statutory-values\/pt$/, ...refuse(PT_UNCOVERED_SENTENCE, 422) });
-      await page.getByLabel("Band 1: tax (₹)", { exact: true }).fill("200");
+      await page.getByLabel("Read against", { exact: true }).selectOption("monthly");
+  await page.getByLabel("Band 1: tax (₹)", { exact: true }).fill("200");
       await page.getByLabel("Band 1: from (₹)", { exact: true }).fill("100");
       await record.click();
       await shownInTheDialog(page, PT_UNCOVERED_SENTENCE, "the server's refusal was not said inside the dialog");

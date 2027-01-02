@@ -21,6 +21,7 @@ import { serviceToLine, type ServiceCatalogueItem } from "@/lib/catalogue/servic
 import { ServiceCataloguePicker } from "@/components/lookups/ServiceCataloguePicker";
 import { apiCall, apiGet, getAuthToken, fmt, type Customer, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import { gstRateOptions } from "@/lib/invoices/gst";
+import { chosenRate, gstRatePercentFromSelect, rateNotChosen } from "@/lib/invoices/rateChosen";
 import { Callout } from "@/components/ui/callout";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -64,7 +65,7 @@ interface RecurringRun {
   invoice: { id: string; invoice_no: string | null; status: string | null; total_paise: number | null } | null;
 }
 type RecEditorLine = {
-  description: string; hsn_sac: string; quantity: string; rate: string; gst: number; is_service: boolean;
+  description: string; hsn_sac: string; quantity: string; rate: string; gst: number | null; is_service: boolean | null;
   service_catalogue_id?: string; product?: ServiceCatalogueItem | null; costCentreId?: string;
 };
 
@@ -408,10 +409,10 @@ function RecurringEditor({
     existing?.lines?.length
       ? existing.lines.map((l) => ({
           description: l.description, hsn_sac: l.hsn_sac ?? "", quantity: String(l.quantity ?? 1),
-          rate: String((l.rate_paise ?? 0) / 100), gst: (l.gst_rate_bps ?? 1800) / 100, is_service: l.is_service,
+          rate: String((l.rate_paise ?? 0) / 100), gst: l.gst_rate_bps / 100, is_service: l.is_service,
           service_catalogue_id: l.service_catalogue_id ?? undefined, costCentreId: l.cost_centre_id ?? undefined,
         }))
-      : [{ description: "", hsn_sac: "", quantity: "1", rate: "", gst: 18, is_service: true }]
+      : [{ description: "", hsn_sac: "", quantity: "1", rate: "", gst: null, is_service: null }]
   );
   const costCentres = useCostCentres(clientId);
   const [saving, setSaving] = useState(false);
@@ -419,7 +420,7 @@ function RecurringEditor({
 
   const setLine = (i: number, patch: Partial<RecEditorLine>) =>
     setLines((ls) => ls.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
-  const addLine = () => setLines((ls) => [...ls, { description: "", hsn_sac: "", quantity: "1", rate: "", gst: 18, is_service: true }]);
+  const addLine = () => setLines((ls) => [...ls, { description: "", hsn_sac: "", quantity: "1", rate: "", gst: null, is_service: null }]);
   const removeLine = (i: number) => setLines((ls) => (ls.length > 1 ? ls.filter((_, idx) => idx !== i) : ls));
   // A Product/Service pick pre-fills description/HSN/rate/GST — the CA can
   // still edit description afterwards, same as every other line editor.
@@ -427,7 +428,7 @@ function RecurringEditor({
     const mapped = serviceToLine(item);
     setLine(i, {
       description: mapped.description, hsn_sac: mapped.hsn_sac ?? "", gst: mapped.gst_rate,
-      rate: mapped.rate, service_catalogue_id: item.id, product: item,
+      rate: mapped.rate, service_catalogue_id: item.id, product: item, is_service: item.kind ? item.kind === "service" : null,
     });
   }
 
@@ -470,11 +471,13 @@ function RecurringEditor({
                + "numbers — e.g. 125000 (or 1,25,000) and 2.");
       return;
     }
+    const noRate = rateNotChosen(lines.map((l) => ({ gst_rate: l.gst, described: !!l.description.trim() })), (l) => l.described);
+    if (noRate) { setError(noRate); return; }
     const payloadLines = filled.map((l) => ({
       service_catalogue_id: l.service_catalogue_id as string,            // a line without one was refused above
       description: l.description.trim(), hsn_sac: l.hsn_sac.trim() || null,
       quantity: l.quantity as number, rate_paise: l.rate as number,
-      gst_rate_percent: l.gst, is_service: l.is_service, cost_centre_id: l.costCentreId,
+      gst_rate_percent: chosenRate({ gst_rate: l.gst }), is_service: l.is_service, cost_centre_id: l.costCentreId,
     }));
     if (payloadLines.length === 0) { setError("Add at least one line item"); return; }
     setSaving(true); setError(null);
@@ -581,8 +584,9 @@ function RecurringEditor({
                       size="sm" className="col-span-2 max-sm:col-span-1 text-right w-auto" />
                     <Input aria-label={`Line ${i + 1} rate (₹)`} value={l.rate} onChange={(e) => setLine(i, { rate: e.target.value })} placeholder="Rate ₹" inputMode="decimal"
                       size="sm" className="col-span-2 max-sm:col-span-1 text-right w-auto" />
-                    <Select aria-label={`Line ${i + 1} GST rate`} value={l.gst} onChange={(e) => setLine(i, { gst: parseFloat(e.target.value) })}
+                    <Select aria-label={`Line ${i + 1} GST rate`} value={l.gst ?? ""} onChange={(e) => setLine(i, { gst: gstRatePercentFromSelect(e.target.value) })}
                       size="sm" className="col-span-2 max-sm:col-span-1 pl-1 py-1.5 w-auto">
+                      <option value="">Choose</option>
                       {gstRateOptions(l.gst).map((g) => <option key={g} value={g}>{g}%</option>)}
                     </Select>
                     <button aria-label={`Remove line ${i + 1}`} type="button" onClick={() => removeLine(i)} className="col-span-1 max-sm:col-span-2 max-sm:justify-end text-ps-hint hover:text-state-problem flex justify-center"><Trash2 size={13} /></button>

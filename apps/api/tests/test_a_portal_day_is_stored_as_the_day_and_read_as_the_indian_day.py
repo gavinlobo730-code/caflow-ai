@@ -70,7 +70,7 @@ def test_the_e_invoice_record_stores_the_day_the_portal_printed_and_refuses_junk
 # ── the readers ──────────────────────────────────────────────────────────────────────────────────────────────────────
 def test_the_validity_check_reads_a_stored_instant_as_the_indian_day():
     from routers.eway_bill import _computed_validity
-    rec = {"distance_km": 100}
+    rec = {"distance_km": 100, "vehicle_type": "regular"}
     stored_instant = "2026-07-15T20:00:00+00:00"                     # 01:30 IST on the 16th
     as_the_16th = _computed_validity(rec, "2026-07-16")
     assert as_the_16th["valid_upto"], "a 100 km bill has a computed validity"
@@ -82,7 +82,7 @@ def test_the_validity_check_reads_a_stored_instant_as_the_indian_day():
 def test_a_validity_with_no_readable_date_says_so_in_words():
     from routers.eway_bill import _computed_validity
     for bad in (None, "", "soon"):
-        answer = _computed_validity({"distance_km": 100}, bad)
+        answer = _computed_validity({"distance_km": 100, "vehicle_type": "regular"}, bad)
         assert answer["valid_upto"] is None and "e-way bill's own date is needed" in answer["gap"]
 
 

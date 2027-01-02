@@ -161,7 +161,7 @@ function NewClaim({ clientId, row, authorities, onChanged, onClose }: Shared & {
   const bases = arrayOrEmpty<BillOfEntryAuthorities["refund_bases"][number]>(authorities?.refund_bases);
   const [appliedOn, setAppliedOn] = useState("");
   const [amount, setAmount] = useState("");
-  const [basis, setBasis] = useState<Basis>("payment");
+  const [basis, setBasis] = useState<Basis | "">("");
   const [basisDate, setBasisDate] = useState("");
   const [reason, setReason] = useState("");
   const [passedOn, setPassedOn] = useState("");
@@ -176,6 +176,7 @@ function NewClaim({ clientId, row, authorities, onChanged, onClose }: Shared & {
     if (dates.first) { dates.refuseWith(setErr); return; }
     const paise = paiseFromRupeeInput(amount);
     if (paise === null) { setErr("Enter the amount claimed in rupees, for example 4000 or 4000.50."); return; }
+    if (!basis) { setErr("Choose why it is refundable: the time to claim is counted from a different day for each."); return; }
     setBusy(true); setErr(null);
     try {
       const res = await api.billsOfEntry.claimRefund(row.id, clientId, {
@@ -195,7 +196,7 @@ function NewClaim({ clientId, row, authorities, onChanged, onClose }: Shared & {
           <DateInput id="boe-refund-applied-on" max={todayIstISO()} notAfter={todayIstISO()} value={appliedOn} onChange={setAppliedOn} onStateChange={dates.watch("applied_on", "Applied on", { afterMax: true })} className="px-2.5 py-1.5" />
         </label>
         <Field label="Amount claimed (₹)"><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-        <Field label="Why it is refundable"><Select value={basis} onChange={(e) => setBasis(e.target.value as Basis)}>{bases.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}</Select></Field>
+        <Field label="Why it is refundable"><Select value={basis} onChange={(e) => setBasis(e.target.value as Basis)}><option value="">Choose</option>{bases.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}</Select></Field>
         {dayLabel && (
           <label className="text-xs font-medium text-ps-label">{dayLabel}
             <DateInput id="boe-refund-basis-date" max={todayIstISO()} notAfter={todayIstISO()} value={basisDate} onChange={setBasisDate} onStateChange={dates.watch("basis_date", dayLabel, { afterMax: true })} className="px-2.5 py-1.5" />

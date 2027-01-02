@@ -91,6 +91,7 @@ import { mainAction } from "@/lib/keys/onScreen";
 import type { PurchaseBillDetail, PurchaseBillLineDetail } from "@/lib/purchases/billDetail";
 import type { Body } from "@/lib/api/contract";
 import { useTaxHeads } from "@/lib/gst/useTaxHeads";
+import { gstRatePercentFromSelect, rateNotChosen } from "@/lib/invoices/rateChosen";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -110,7 +111,7 @@ type EditorLine = PurchaseBillLine & {
    *  "looked up, no match". One match links itself; several are one-click chips. */
   hsnMatches?: ServiceCatalogueItem[];
 };
-const EMPTY_LINE: PurchaseBillLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "", expense_account_id: "", service_catalogue_id: "" };
+const EMPTY_LINE: PurchaseBillLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: null, unit: "", expense_account_id: "", service_catalogue_id: "" };
 
 /** AI-01 — a field the document did not state, drawn so the CA cannot mistake it
  *  for one that was read. Tokens only: `state-attention` is the palette's amber. */
@@ -517,6 +518,9 @@ export function PurchaseBillEditor({
 
   // ── Live preview totals + validation ────────────────────────────────────
   const totals = previewBillTotals(linesRead, isInterstate);
+  // No tax and no total is drawn, and the server is asked nothing, while a line has no rate: 18% was what a new line started on (POST-A-998).
+  const noRate = rateNotChosen(linesRead, isValidBillLine);
+  const withTax = (minor: number) => (noRate ? "—" : fmtAmt(minor));
   // RCM (CGST Act §9(3)/(4)): the vendor invoices WITHOUT tax — the GST shown
   // is self-assessed (paid via GSTR-3B, ITC claimable), so the amount owed to
   // the vendor is the taxable value alone. Mirrors the backend's
@@ -615,7 +619,7 @@ export function PurchaseBillEditor({
   // The figures are the server's wherever the supplier's own are in the bill: which paise go where is its rule, and nothing here copies it.
   const byTheServer = !!printedSent || linesRead.some((l) => l.printedValuePaise !== undefined);
   const tds = useServerTdsPreview({
-    clientId, vendorId, billDate, bookedOn, lines: buildLinePayload(linesRead), isReverseCharge,
+    clientId, vendorId, billDate, bookedOn, lines: noRate ? [] : buildLinePayload(linesRead), isReverseCharge,
     currency: isForeign ? currency : undefined,
     exchangeRate: isForeign ? exchangeRate : undefined,
     excludeBillId: isEdit ? existing?.id : undefined,
@@ -1099,11 +1103,11 @@ export function PurchaseBillEditor({
       <p className="font-semibold text-ps-body">Summary{isForeign ? ` (${currency})` : ""}</p>
       <Row label="Taxable value" value={fmtAmt(shown.taxable_paise)} />
       {isInterstate ? (
-        <Row label="IGST" value={fmtAmt(shown.igst_paise)} />
+        <Row label="IGST" value={withTax(shown.igst_paise)} />
       ) : (
         <>
-          <Row label="CGST" value={fmtAmt(shown.cgst_paise)} />
-          <Row label="SGST" value={fmtAmt(shown.sgst_paise)} />
+          <Row label="CGST" value={withTax(shown.cgst_paise)} />
+          <Row label="SGST" value={withTax(shown.sgst_paise)} />
         </>
       )}
       {/* Its own row, never folded into the GST heads: GST (Compensation to
@@ -1138,8 +1142,9 @@ export function PurchaseBillEditor({
       {shown.round_off_paise !== 0 && <Row label="Round-off" value={fmt(shown.round_off_paise)} />}
       <div className="flex justify-between font-semibold text-ps-ink border-t border-ps-border pt-1.5 mt-1">
         <span>{isReverseCharge ? "Payable to Vendor" : "Grand Total"}{isForeign ? ` (${currency})` : ""}</span>
-        <span className="font-mono">{byTheServer && tds.loading ? "…" : fmtAmt(shown.total_paise)}</span>
+        <span className="font-mono">{byTheServer && tds.loading ? "…" : withTax(shown.total_paise)}</span>
       </div>
+      {noRate && <p className="text-3xs text-state-attention">{noRate}</p>}
       {byTheServer && !tds.loading && tds.error && !selectedVendor?.tds_applicable && (
         <p role="alert" className="text-3xs text-state-problem bg-state-problem-surface rounded px-2 py-1.5">{tds.error}</p>
       )}
@@ -1147,7 +1152,7 @@ export function PurchaseBillEditor({
         <PrintedFiguresFields boxes={printedShown} locked={isLocked} open={printedOpen} onOpen={setPrintedOpen}
           onChange={(key, value) => setPrinted((p) => ({ ...p, [key]: value }))} />
       )}
-      {isForeign && baseTotal !== null && <Row label="INR total at this rate" value={fmt(baseTotal)} muted />}
+      {isForeign && !noRate && baseTotal !== null && <Row label="INR total at this rate" value={fmt(baseTotal)} muted />}
       {selectedVendor?.tds_applicable && (
         <div className="border-t border-ps-border pt-2 mt-1 space-y-1.5">
           {/* The SECTION and the RATE come back with the figure. Neither is the
@@ -1772,10 +1777,10 @@ export function PurchaseBillEditor({
                         )}
                       </td>
                       <td data-label="GST %" className="py-1.5 px-1">
-                        <Select value={unreadOn(line, "gst_rate") ? "" : line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: parseFloat(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
+                        <Select value={unreadOn(line, "gst_rate") ? "" : line.gst_rate ?? ""} onChange={(e) => setLine(idx, { gst_rate: gstRatePercentFromSelect(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
                           title={unreadOn(line, "gst_rate") ? NOT_STATED_TITLE : undefined}
                           size="row" className={`${unreadOn(line, "gst_rate") ? UNREAD_CLASS : "border-ps-border"}`}>
-                          {unreadOn(line, "gst_rate") && <option value="">— rate? —</option>}
+                          <option value="">{unreadOn(line, "gst_rate") ? "— rate? —" : "Choose"}</option>
                           {gstRateOptions(line.gst_rate).map((r) => <option key={r} value={r}>{r}%</option>)}
                         </Select>
                       </td>
@@ -1797,7 +1802,7 @@ export function PurchaseBillEditor({
                           </td>
                         </>
                       )}
-                      <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{g.grand_total_paise > 0 ? fmtAmt(g.grand_total_paise) : "—"}</span></td>
+                      <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{line.gst_rate !== null && g.grand_total_paise > 0 ? fmtAmt(g.grand_total_paise) : "—"}</span></td>
                       <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && (
                           <button onClick={() => removeLine(idx)} className="text-ps-hint hover:text-state-problem" aria-label="Remove line">

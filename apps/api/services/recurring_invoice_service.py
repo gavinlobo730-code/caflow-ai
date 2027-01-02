@@ -29,6 +29,7 @@ from fastapi import HTTPException
 # §15(3)(a) discount. See models/invoices.SalesInvoiceLineIn for why the
 # credit and debit notes deliberately cannot.
 from domain import recurrence as _rec
+from domain.gst import goods_or_services
 from models.invoices import SalesInvoiceIn, SalesInvoiceLineIn
 from services.numbering import draft_placeholder_invoice_no
 from services import named_row_ownership
@@ -120,6 +121,10 @@ def _validate_classification(data: dict) -> None:
 
 
 def _line_rows(lines: list[dict]) -> list[dict]:
+    try:
+        services = goods_or_services.each_line_said(lines)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
     rows = []
     for i, ln in enumerate(lines):
         rows.append({
@@ -128,9 +133,9 @@ def _line_rows(lines: list[dict]) -> list[dict]:
             "hsn_sac": ln.get("hsn_sac"),
             "quantity": float(ln.get("quantity", 1) or 1),
             "rate_paise": int(ln.get("rate_paise", 0) or 0),
-            "gst_rate_bps": int(round(float(ln.get("gst_rate_percent", 18) or 0) * 100))
-            if "gst_rate_percent" in ln else int(ln.get("gst_rate_bps", 1800) or 0),
-            "is_service": bool(ln.get("is_service", False)),
+            "gst_rate_bps": int(round(float(ln["gst_rate_percent"]) * 100))
+            if "gst_rate_percent" in ln else int(ln["gst_rate_bps"]),
+            "is_service": services[i],
             "cost_centre_id": ln.get("cost_centre_id"),
             "sort_order": int(ln.get("sort_order", i)),
         })
@@ -370,7 +375,7 @@ def _generate_one(firm_id: str, template: dict, actor: dict, occurrence_iso: str
             hsn_sac=ln.get("hsn_sac"),
             quantity=float(ln.get("quantity", 1) or 1),
             rate_paise=int(ln.get("rate_paise", 0) or 0),
-            gst_rate_percent=float(ln.get("gst_rate_bps", 1800) or 0) / 100.0,
+            gst_rate_percent=float(ln["gst_rate_bps"]) / 100.0,
             is_service=bool(ln.get("is_service", False)),
             cost_centre_id=ln.get("cost_centre_id"),
         )

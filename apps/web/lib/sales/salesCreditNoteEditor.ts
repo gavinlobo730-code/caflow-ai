@@ -10,6 +10,7 @@
  * concept here (unlike a debit note, a credit note has nothing to preview
  * exceeding at the line level — the ceiling check is server-side on issue).
  */
+import { rateNotChosen } from "../invoices/rateChosen.ts";
 import { isValidLine, type InvoiceLine } from "../invoices/gst.ts";
 
 export interface SalesCreditNoteEditorValidationInput {
@@ -34,5 +35,8 @@ export function validateSalesCreditNoteEditor(input: SalesCreditNoteEditorValida
   if (input.lines.filter(isValidLine).length === 0) {
     errors.lines = "Add at least one line with a Product/Service, quantity and rate.";
   }
+  // A freight, packing or insurance line too: a note corrects the charge itself, so its rate is the one on the invoice it corrects and is stated here (POST-A-998).
+  const noRate = rateNotChosen(input.lines, isValidLine);
+  if (!errors.lines && noRate) errors.lines = noRate;
   return { errors, ok: Object.keys(errors).length === 0 };
 }

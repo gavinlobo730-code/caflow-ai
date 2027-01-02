@@ -60,7 +60,7 @@ const ENTITY_TYPES: EntityType[] = [
 
 interface EntityFormValues {
   full_name: string;
-  entity_type: EntityType;
+  entity_type: EntityType | "";
   pan: string;
   gstin: string;
   email: string;
@@ -90,7 +90,7 @@ async function apiFetch(path: string, opts?: RequestInit) {
 
 const EMPTY_EDIT_FORM: EntityFormValues = {
   full_name: "",
-  entity_type: "Individual",
+  entity_type: "",
   pan: "",
   gstin: "",
   email: "",
@@ -139,7 +139,7 @@ function EntityFormModal({
         </button>
         <button
           onClick={onSave}
-          disabled={saving || !!saveDisabled || !form.full_name.trim()}
+          disabled={saving || !!saveDisabled || !form.full_name.trim() || !form.entity_type}
           className="flex-1 text-sm bg-gold text-brand-dark py-2 rounded-md hover:bg-gold-hover disabled:opacity-50"
         >
           {saving ? savingLabel : saveLabel}
@@ -162,6 +162,7 @@ function EntityFormModal({
           onChange={(e) => setForm((f) => ({ ...f, entity_type: e.target.value as EntityType }))}
           className="mt-1 bg-ps-surface border-ps-border-strong"
         >
+          {!form.entity_type && <option value="">Choose</option>}
           {ENTITY_TYPES.map((t) => (
             <option key={t} value={t}>
               {t}
@@ -376,7 +377,7 @@ export default function EntityDetailPage() {
     if (!entity) return;
     setEditForm({
       full_name: entity.full_name,
-      entity_type: (entity.entity_type as EntityType) || "Individual",
+      entity_type: (entity.entity_type as EntityType) || "",
       pan: entity.pan ?? "",
       gstin: entity.gstin ?? "",
       email: entity.email ?? "",
@@ -387,7 +388,7 @@ export default function EntityDetailPage() {
   }
 
   async function handleSaveEdit() {
-    if (!editForm.full_name.trim()) return;
+    if (!editForm.full_name.trim() || !editForm.entity_type) return;
     // POST-A-399. A PAN or a GSTIN on file is corrected and never removed by an edit (the register tells one person from another across
     // clients by it): said here before anything is sent, in the sentence the server refuses the same edit with.
     const removed = removedIdentifierProblem("PAN", entity?.pan, editForm.pan, ENTITY_IDENTIFIER_WHY)

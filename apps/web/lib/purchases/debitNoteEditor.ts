@@ -9,6 +9,7 @@
  * note reduces ITC already claimed on the linked bill, it doesn't claim new
  * ITC, so the warning wouldn't mean the same thing here.
  */
+import { rateNotChosen } from "../invoices/rateChosen.ts";
 import { parseLineAmounts } from "../money/lineInput.ts";
 import { typedNumber } from "../money/rupeeInput.ts";
 import { blockedCreditProblem, type NoteLineBlockedCredit } from "./noteBlockedCredit.ts";
@@ -20,7 +21,7 @@ export interface DebitNoteEditorLine extends NoteLineBlockedCredit {
   hsn_sac: string;
   qty: string; // string-typed input, parsed on use
   rate: string; // rupees
-  gst_rate: number; // percent, e.g. 18
+  gst_rate: number | null; // percent, e.g. 18; null until somebody chooses
   unit: string;
   service_catalogue_id: string;
   /** The cost centre this line belongs to (POST-A-965). Absent is none. */
@@ -67,7 +68,7 @@ export function previewDebitNoteTotals(lines: DebitNoteEditorLine[], isInterstat
       // that is pinned. parseLineAmounts above reads grouping ("1,25,000"), so
       // the rate goes through typedNumber, the same grouping reader, and never
       // a bare parseFloat, which would answer 1 (POST-A-567).
-      { quantity: parsed.quantity, rate: typedNumber(l.rate), gst_rate_bps: Math.round(l.gst_rate * 100) },
+      { quantity: parsed.quantity, rate: typedNumber(l.rate), gst_rate_bps: Math.round((l.gst_rate ?? 0) * 100) },
       isInterstate,
     );
     taxable += g.taxable_paise; cgst += g.cgst_paise; sgst += g.sgst_paise; igst += g.igst_paise;
@@ -104,6 +105,8 @@ export function validateDebitNoteEditor(input: DebitNoteEditorValidationInput): 
   if (input.lines.filter(isValidDebitNoteLine).length === 0) {
     errors.lines = "Add at least one line with a Product/Service, quantity and rate.";
   }
+  const noRate = rateNotChosen(input.lines, isValidDebitNoteLine);
+  if (!errors.lines && noRate) errors.lines = noRate;
   // CGST Act s.17(5) (POST-A-459): a line marked blocked names its clause, as on the bill. The server refuses it too.
   const blocked = blockedCreditProblem(input.lines);
   if (!errors.lines && blocked) errors.lines = blocked;

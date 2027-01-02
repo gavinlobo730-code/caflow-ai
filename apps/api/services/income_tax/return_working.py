@@ -11,7 +11,7 @@ from core.authz import assert_client_access
 from domain.income_tax.itr_engine import ITRComputeRequest, Deductions80C, Deductions80D, Donation80G, HRADetails, itr_engine
 from domain.income_tax.statutory_rates import current_fy
 from domain.income_tax.assessee import (
-    ALL_ASSESSEE_KINDS, BASIS_NOTE, DEFAULT_ITR_FORM, SLAB_KINDS, SOCIETY_KINDS, assessee_kind_for_entity_type, implies_business_income,
+    ALL_ASSESSEE_KINDS, BASIS_NOTE, SLAB_KINDS, SOCIETY_KINDS, assessee_kind_for_entity_type, implies_business_income,
     normalise_entity_type, is_entity as _is_entity_kind,
 )
 from domain.income_tax.relief_reach import unavailable_for
@@ -471,11 +471,6 @@ def resolve_assessee_kind(*, entity_type: str, current_user: dict, society_kind:
         "kind": kind,
         "is_entity": kind is not None and _is_entity_kind(kind),
         "implies_business_income": implies_business_income(entity_type),
-        # The ITR form a NEW filing starts on, SERVED so the filing screen holds
-        # a fallback and not the rule — the Schedule III caption shape.
-        # `assessee.DEFAULT_ITR_FORM` is the authority; null where the entity
-        # type was refused.
-        "default_itr_form": DEFAULT_ITR_FORM.get(kind) if kind else None,
         # An AOP or a BOI is charged under §167B on facts about its members the
         # computation asks for (`aop_shares_determinate`,
         # `aop_any_member_over_exemption`). Served so the screen offers those

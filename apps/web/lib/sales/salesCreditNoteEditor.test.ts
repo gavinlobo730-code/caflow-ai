@@ -33,3 +33,10 @@ test("sales credit note totals are NOT rupee-rounded (applyRoundOff=false), unli
   assert.equal(t.round_off_paise, 0);
   assert.equal(t.grand_total_paise, t.taxable_paise + t.gst_paise);
 });
+
+test("a line with no GST rate is named and nothing is saved, and the freight is a line like any other", () => {
+  const asked = (lines: InvoiceLine[]) => validateSalesCreditNoteEditor({ customerId: "CUST-1", creditNoteDate: "2026-01-01", lines }).errors.lines;
+  assert.equal(asked([line(), line({ gst_rate: null })]), "Choose the GST rate on line 2.");
+  assert.equal(asked([line(), line({ gst_rate: null, chargeKind: "freight", serviceCatalogueId: undefined })]), "Choose the GST rate on line 2.");
+  assert.equal(asked([line(), line({ gst_rate: 0, chargeKind: "freight", serviceCatalogueId: undefined })]), undefined);
+});

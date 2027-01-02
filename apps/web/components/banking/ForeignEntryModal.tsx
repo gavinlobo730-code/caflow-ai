@@ -34,7 +34,7 @@ export function ForeignEntryModal({ account, banks, ledgers, onClose, onDone }: 
 }) {
   const [minorUnit, setMinorUnit] = useState<number | null>(null);
   const [day, setDay] = useState("");
-  const [direction, setDirection] = useState<"in" | "out">("in");
+  const [direction, setDirection] = useState<"" | "in" | "out">("");
   const [amount, setAmount] = useState("");
   const [rate, setRate] = useState("");
   const [ledger, setLedger] = useState("");
@@ -71,6 +71,7 @@ export function ForeignEntryModal({ account, banks, ledgers, onClose, onDone }: 
   /** The request, or the sentence that stops it. Any change to the form takes the shown entry away, so what is recorded is what was shown. */
   function body(): Parameters<typeof api.banking.foreignEntries.record>[1] | string {
     if (!day) return "Give the day it happened.";
+    if (!direction) return "Say whether the money came in or went out.";
     const minor = minorUnit === null ? null : minorFromCurrencyInput(amount, minorUnit);
     if (minor === null || minor <= 0) return currencyAmountHint(ccy, minorUnit ?? 2);
     if (rate.trim() !== "" && !/^\d+(\.\d+)?$/.test(rate.trim())) return `The rate is the rupees for 1 ${ccy}, like 83.25.`;
@@ -124,7 +125,8 @@ export function ForeignEntryModal({ account, banks, ledgers, onClose, onDone }: 
           </label>
           <label className="text-2xs text-ps-label">
             Money
-            <Select value={direction} onChange={(e) => change(setDirection)(e.target.value === "out" ? "out" : "in")} size="sm" className="mt-0.5 block">
+            <Select value={direction} onChange={(e) => change(setDirection)(e.target.value === "out" ? "out" : e.target.value === "in" ? "in" : "")} size="sm" className="mt-0.5 block">
+              <option value="">Choose</option>
               <option value="in">came into this account</option>
               <option value="out">went out of this account</option>
             </Select>
@@ -139,7 +141,7 @@ export function ForeignEntryModal({ account, banks, ledgers, onClose, onDone }: 
           </label>
         </div>
         <div>
-          <span className="text-2xs text-ps-label">{direction === "in" ? "Where it came from, or what it was" : "What it was for, or where it went"}</span>
+          <span className="text-2xs text-ps-label">{direction === "" ? "The other side" : direction === "in" ? "Where it came from, or what it was" : "What it was for, or where it went"}</span>
           <AccountLookup accounts={ledgers.filter((l) => l.id !== ownLedger)} value={ledger} onChange={change(setLedger)} size="sm" ariaLabel="Other side"
             placeholder="Choose a ledger…" />
         </div>

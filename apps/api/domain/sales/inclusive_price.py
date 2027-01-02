@@ -262,9 +262,11 @@ def work_back_imported_lines(document: dict, *, label: str) -> tuple[dict, list[
         # A rate that is not a whole number of paise is refused by the rule below, as an amount that is not more than zero.
         typed = line.get("rate_paise")
         try:
+            if line.get("gst_rate_percent") is None:
+                raise CannotWorkBack("Give the line's GST rate: the price before tax is worked back from it.")
             answer = rate_for_inclusive(
                 inclusive_paise=typed if isinstance(typed, int) else 0, basis="unit", quantity=line.get("quantity", 1),
-                gst_rate_bps=_gst_bps(line.get("gst_rate_percent", 18)),
+                gst_rate_bps=_gst_bps(line["gst_rate_percent"]),
                 discount_percent_bps=line.get("discount_percent_bps"), discount_paise=line.get("discount_paise"),
                 has_cess=bool(line.get("cess_rate_bps") or line.get("cess_specific_paise_per_unit")))
         except CannotWorkBack as exc:

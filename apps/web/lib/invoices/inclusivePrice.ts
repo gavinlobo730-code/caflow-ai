@@ -19,7 +19,7 @@ export type InclusiveBasis = "unit" | "line";
 /** The line's own facts, as the editor holds them: strings as typed, the GST rate as the percentage chosen. */
 export interface LineFacts {
   qty: string;
-  gstRatePercent: number;
+  gstRatePercent: number | null;
   discountPercent?: string | null;
   cessPercent?: string | null;
   cessPerUnit?: string | null;
@@ -64,6 +64,7 @@ export function inclusiveQuestion(
   if (price === null || price <= 0) return { problem: "Type the price including GST as an amount in rupees, for example 11800 or 11800.50 (commas only where an amount is usually grouped, as in 11,800)." };
   const quantity = parseQuantity(line.qty);
   if (quantity === null || quantity <= 0) return { problem: "Enter this line's quantity first." };
+  if (line.gstRatePercent === null) return { problem: "Choose this line's GST rate first." };
   let discount: number | null = null;
   if (filled(line.discountPercent)) {
     discount = bpsFromPercentInput(line.discountPercent ?? "");

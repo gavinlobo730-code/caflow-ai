@@ -42,6 +42,7 @@ from fastapi import HTTPException
 from core.exceptions import failure_sentence
 from core.observability import capture_soft_failure
 from domain import recurrence as _rec
+from domain.gst import goods_or_services
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
 
 _logger = logging.getLogger("caflow.recurring_purchase")
@@ -105,6 +106,10 @@ def _validate(data: dict) -> None:
 
 
 def _line_rows(lines: list[dict]) -> list[dict]:
+    try:
+        services = goods_or_services.each_line_said(lines)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
     rows = []
     for i, ln in enumerate(lines):
         rows.append({
@@ -116,9 +121,9 @@ def _line_rows(lines: list[dict]) -> list[dict]:
             # The template stores basis points and the bill engine takes a
             # percentage — one conversion, here, so a rate cannot be 18 bps in
             # one place and 18% in another.
-            "gst_rate_bps": int(round(float(ln.get("gst_rate_percent", 18) or 0) * 100))
-            if "gst_rate_percent" in ln else int(ln.get("gst_rate_bps", 1800) or 0),
-            "is_service": bool(ln.get("is_service", False)),
+            "gst_rate_bps": int(round(float(ln["gst_rate_percent"]) * 100))
+            if "gst_rate_percent" in ln else int(ln["gst_rate_bps"]),
+            "is_service": services[i],
             # CGST s.17(5) — CA-set, never inferred (migration 240). Carried on
             # the template because it is a property of what is being bought,
             # not of the month.
@@ -415,7 +420,7 @@ def _generate_one(firm_id: str, template: dict, actor: dict,
             unit=ln.get("unit"),
             quantity=float(ln.get("quantity", 1) or 1),
             rate_paise=int(ln.get("rate_paise", 0) or 0),
-            gst_rate_percent=float(ln.get("gst_rate_bps", 1800) or 0) / 100.0,
+            gst_rate_percent=float(ln["gst_rate_bps"]) / 100.0,
             expense_account_id=ln.get("expense_account_id"),
             service_catalogue_id=ln.get("service_catalogue_id"),
             itc_eligible=bool(ln.get("itc_eligible", True)),
