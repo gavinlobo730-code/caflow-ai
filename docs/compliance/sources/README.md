@@ -1135,3 +1135,16 @@ Both items are built (POST-A-959, POST-A-966), each from its text.
 | `gst-notifications/05-2018-central-tax.txt` | Notification 5/2018-Central Tax, from the GST Council's own site: the late fee of a GSTR-5 is Rs 25 a day (central tax), and Rs 10 where its central tax is nil (POST-A-966, fetched 31-12-2026) |
 
 `SHA256SUMS-2026-12-30.txt` in each folder records the original PDF and the text.
+
+### Papers of the States, brought by the owner and fetched by Claude on 02-01-2027 (IST)
+
+`SHA256SUMS-2027-01-02.txt` in each folder records the original file. Each text says at its top whether it is the file's own text or was read from the page pictures, and what it does not settle.
+
+- `state-professional-tax/`: Gujarat from the Surat corporation's answers; Telangana's Rules, Schedule, Form V and help page; Kerala's order of 27-6-2024; Puducherry's G.O.Ms. 24/F3/2017.
+- `state-labour-welfare-fund/`: Gujarat's gazette of 15-11-2016; Haryana's page with its yearly limits to January 2026.
+- `labour-codes/gujarat-code-on-wages-rules-2021-10-05.txt`: Gujarat's final wage rules. The text layer is poor.
+- `e-way-bill/cag-report-12-2025-appendix-i.txt`: the national auditor's table of every State's limit for goods moving inside it. A secondary source: a State's own notification outranks it.
+
+### `state-minimum-wages/`: five States, brought by the owner or fetched by Claude on 02-01-2027 (IST)
+
+Each from the State's own labour site or gazette, fetched 02-01-2027 (IST); the address and the day stand at the top of each text. Haryana from 1-4-2026 with the Labour Commissioner's letter of 5-10-2026; Uttar Pradesh from 1-10-2026 to 31-3-2027 (its second group is "districts with a municipal corporation" and the order names none); Gujarat's allowance for the same half-year over five basic orders; Goa's basic wages of 11-8-2023; Andhra Pradesh's index for the half-year, which has no wage in it; Andhra Pradesh's contract-labour wages to 31-3-2026, lapsed.

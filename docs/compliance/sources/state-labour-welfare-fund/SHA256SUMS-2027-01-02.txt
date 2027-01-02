@@ -1,0 +1,3 @@
+# 2-1-2027 (IST): the original file each text was made from
+8f2f9a61c2e126b17617fc82c4fa9935b40b9bac8786f8658ef7cbf37fecd6a3     208947  gujarat-gazette-634-2016-11-15.txt
+e4babe5b55a2e503e5586db0068be8141ee502de237e6bff43dc95a5058fd60b     414136  haryana-board-page-2027-01-02.txt
