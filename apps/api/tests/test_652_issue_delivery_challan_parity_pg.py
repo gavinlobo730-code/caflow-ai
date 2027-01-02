@@ -46,8 +46,8 @@ def _world(dsn, ordered="10") -> tuple[str, str]:
         INSERT INTO customers (id, firm_id, client_id, name) VALUES ('{CUSTOMER}', '{FIRM}', '{CLIENT}', 'Cust') ON CONFLICT DO NOTHING;
         INSERT INTO sales_orders (id, firm_id, client_id, customer_id, document_no, document_date, status)
              VALUES ('{order}', '{FIRM}', '{CLIENT}', '{CUSTOMER}', 'SO/{order[:4]}', '2026-04-01', 'confirmed');
-        INSERT INTO sales_order_lines (id, firm_id, client_id, order_id, description, quantity)
-             VALUES ('{line}', '{FIRM}', '{CLIENT}', '{order}', 'Widget', {ordered});""")
+        INSERT INTO sales_order_lines (id, firm_id, client_id, order_id, description, quantity, gst_rate_percent)
+             VALUES ('{line}', '{FIRM}', '{CLIENT}', '{order}', 'Widget', {ordered}, 18);""")
     return order, line
 
 

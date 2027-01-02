@@ -7,6 +7,7 @@ from datetime import date, datetime, timezone
 from typing import Any, Optional
 from core.ist_clock import IST, ist_now, ist_today, ist_date_of
 from domain.practice.compliance_overdue import is_settled, overdue_records
+from domain.practice.task_urgency import compute_task_urgency
 from core.observability import capture_soft_failure
 
 logger = logging.getLogger("caflow.memory")
@@ -80,9 +81,10 @@ class MemoryPipeline:
 
             total = len(all_tasks)
             completed = [t for t in all_tasks if t.get("status") == "completed"]
-            overdue = [t for t in all_tasks if t.get("status") == "overdue"]
+            # Derived by date: no task is ever stored as "overdue" (the column's CHECK takes no such word), so this counted none and every client's tasks were 100% in time.
+            overdue = [t for t in all_tasks if compute_task_urgency(t.get("due_date"), t.get("status") or "") == "overdue"]
 
-            # Response time: average days between task creation and completion
+            # How long the practice's own tasks for this client take, from being made to being finished. Not how fast the client answers: nothing measures that.
             response_times = []
             for t in completed:
                 if t.get("created_at") and t.get("updated_at"):
@@ -96,12 +98,11 @@ class MemoryPipeline:
                         continue  # one malformed stamp skips that one data point
 
             avg_response = round(sum(response_times) / len(response_times), 1) if response_times else None
-            # Portal engagement = % of tasks completed on time
-            engagement_score = round((len(completed) / total) * 100, 1) if total > 0 else 50.0
-
+            # The columns' names are older than what is in them: the share of the client's tasks that is finished, and the share that is not late. None, never 50 or
+            # 100, for a client with no task (POST-A-998).
             profile_data["avg_response_time_days"] = avg_response
-            profile_data["portal_engagement"] = engagement_score
-            profile_data["doc_upload_reliability"] = round(100 - (len(overdue) / max(1, total) * 100), 1)
+            profile_data["portal_engagement"] = round(len(completed) / total * 100, 1) if total else None
+            profile_data["doc_upload_reliability"] = round(100 - len(overdue) / total * 100, 1) if total else None
         except Exception as e:
             logger.warning("Behavioural profile error for %s: %s", client_id, e)
 
@@ -115,7 +116,8 @@ class MemoryPipeline:
             missed = overdue_records(client_compliance, ist_today())
 
             profile_data["missed_deadline_count"] = len(missed)
-            profile_data["compliance_score"] = max(0, round(100 - (len(missed) / max(1, len(client_compliance)) * 50), 1))
+            # None for a client with nothing on the calendar: a full score was given for it.
+            profile_data["compliance_score"] = max(0, round(100 - (len(missed) / len(client_compliance) * 50), 1)) if client_compliance else None
 
             # Recurring issues: look for types that appear more than once as overdue
             issue_counts: dict[str, int] = {}
@@ -362,7 +364,7 @@ class MemoryPipeline:
                 evidence = [
                     f"Historical pattern: {issue_type} delayed {count} times in past",
                     f"{len(matching_upcoming)} upcoming {issue_type} filing(s) detected",
-                    f"Average compliance score: {profile.get('compliance_score', 75)}",
+                    *([f"Compliance score: {profile['compliance_score']}"] if profile.get("compliance_score") is not None else []),
                 ]
 
                 trigger = _get_memory_repo().create_trigger(
@@ -383,11 +385,14 @@ class MemoryPipeline:
 
     def detect_deadline_at_risk(self, firm_id: str, client_id: str) -> list[dict]:
         """
-        Predict deadline risk based on behavioural profile and response time history.
+        A filing that falls due sooner than this client's tasks usually take to finish. Nothing is said of a client with no finished task to measure: five days was
+        taken for one, and the warning told the CA it was how long the client "typically takes" (POST-A-998).
         """
         triggers: list[dict] = []
         profile = _get_memory_repo().get_current_profile(firm_id, client_id)
-        avg_response_days = (profile or {}).get("avg_response_time_days") or 5
+        avg_response_days = (profile or {}).get("avg_response_time_days")
+        if avg_response_days is None:
+            return triggers
 
         today = ist_today()
         compliance_items = _get_compliance_records_repo().find_all(firm_id=firm_id)
@@ -420,9 +425,8 @@ class MemoryPipeline:
 
                 confidence = min(95, round(70 + (avg_response_days - days_until_due) * 5))
                 evidence = [
-                    f"Client avg response time: {avg_response_days} days",
+                    f"Tasks for this client take {avg_response_days} days on average, from being made to being finished",
                     f"Days until {ct} deadline: {days_until_due}",
-                    f"Portal engagement score: {(profile or {}).get('portal_engagement', 50)}",
                 ]
 
                 trigger = _get_memory_repo().create_trigger(
@@ -430,9 +434,9 @@ class MemoryPipeline:
                     client_id=client_id,
                     trigger_type="deadline_at_risk",
                     title=f"Deadline At Risk: {ct} due in {days_until_due} days",
-                    what_detected=f"Client typically takes {avg_response_days} days to respond but {ct} deadline is only {days_until_due} days away.",
+                    what_detected=f"Tasks for this client take {avg_response_days} days on average to finish, and the {ct} deadline is {days_until_due} days away.",
                     evidence=evidence,
-                    why_it_matters=f"Based on historical response patterns, this client is unlikely to meet the {ct} deadline without proactive intervention.",
+                    why_it_matters=f"At the pace of earlier tasks, the {ct} work would not be finished in time.",
                     recommended_action="Contact client immediately. Expedite document collection. Consider filing extension if available.",
                     confidence=confidence,
                     severity="critical" if days_until_due <= 2 else "high",
@@ -502,7 +506,7 @@ class MemoryPipeline:
             if profile.get("missed_deadline_count", 0) > 0:
                 lessons.append(f"Client missed {profile['missed_deadline_count']} deadlines this year — build earlier reminders.")
             if profile.get("avg_response_time_days"):
-                lessons.append(f"Avg document response time: {profile['avg_response_time_days']} days — request documents 2 weeks early.")
+                lessons.append(f"Tasks for this client took {profile['avg_response_time_days']} days on average to finish: ask for documents 2 weeks early.")
             recurring = profile.get("recurring_issues", [])
             for issue in recurring:
                 bottlenecks.append(f"Recurring {issue.get('type')} issue — pre-verify before filing")

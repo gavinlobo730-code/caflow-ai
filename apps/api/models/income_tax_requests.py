@@ -739,8 +739,9 @@ class SelfAssessmentChallanIn(BaseModel):
     fee_paise: int = Field(default=0, ge=0)
     #: What Schedule IT's Amount column takes and what §140A(1) appropriates.
     total_paise: int = Field(ge=0)
-    major_head: str = sa_domain.MAJOR_HEAD_OTHER
-    minor_head: str = sa_domain.MINOR_HEAD_SELF_ASSESSMENT
+    #: Both as the counterfoil prints them.
+    major_head: str = fact(sa_domain.MAJOR_HEAD_OTHER)
+    minor_head: str = fact(sa_domain.MINOR_HEAD_SELF_ASSESSMENT)
     bank_name: Optional[str] = None
     notes: Optional[str] = None
 

@@ -227,7 +227,7 @@ def _svc_answer(*, business, asset_flag, put_to_use="2025-05-01"):
         "id": "A1", "firm_id": "F1", "client_id": "C1",
         "asset_code": "LATHE", "asset_name": "Lathe", "asset_category": "Plant & Machinery",
         "purchase_cost_paise": 10 * L, "purchase_date": "2025-05-01",
-        "put_to_use_date": put_to_use, "it_block_key": "plant",
+        "put_to_use_date": put_to_use, "it_block_key": "plant", "depreciation_method": "wdv",
         "additional_depreciation_eligible": asset_flag}).execute()
     return section_32_service.assemble(db, "F1", "C1", "2025-26")
 

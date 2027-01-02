@@ -140,7 +140,10 @@ export const scenarios = [
       track(env, /memory\/triggers/, () => ok({ triggers: [], returned: 0, has_more: false, limit: 50, max_limit: 100 }));
       track(env, /memory\/profiles/, () => win("profiles", [{
         id: "p1", client_id: "c1", compliance_score: 41, portal_engagement: 50, doc_upload_reliability: 60,
-        recurring_issues: [], missed_deadline_count: 2, last_computed_at: "2026-10-17T05:00:00Z" }],
+        client_name: "Acme Traders", recurring_issues: [], missed_deadline_count: 2, last_computed_at: "2026-10-17T05:00:00Z" }, {
+        // Nothing on record to measure: a dash each, and not 75, 50 and 100 (POST-A-998).
+        id: "p2", client_id: "c2", client_name: "Nothing Recorded Ltd", compliance_score: null, portal_engagement: null, doc_upload_reliability: null,
+        avg_response_time_days: null, recurring_issues: [], missed_deadline_count: 0, last_computed_at: "2026-10-17T05:00:00Z" }],
       { hasMore: true, limit: 100, max: 100 }));
       track(env, /memory\/anomalies/, () => win("anomalies", [{
         id: "n1", client_id: "c1", anomaly_type: "revenue_spike", metric_name: "gst_liability", baseline_value: 100,
@@ -149,9 +152,11 @@ export const scenarios = [
       { hasMore: false, limit: 100, max: 100 }));
       await page.goto(`${env.base}/memory/`, { waitUntil: "networkidle" });
       await page.getByRole("button", { name: /Client Profiles/ }).click();
-      await page.getByText(/1\+ client profile/).waitFor();
+      await page.getByText(/2\+ client profile/).waitFor();
+      const unmeasured = page.locator("div.rounded-xl", { hasText: "Nothing Recorded Ltd" }).last();
+      assert.equal(((await unmeasured.innerText()).match(/—/g) ?? []).length, 4, "a client with nothing to measure was given a figure");
       let body = await page.locator("body").innerText();
-      assert.match(body, /Showing the first 1 client profiles, lowest compliance score first\. More exist that are not shown here\./);
+      assert.match(body, /Showing the first 2 client profiles, lowest compliance score first\. More exist that are not shown here\./);
       assert.doesNotMatch(body, /showing the first 100/, "the hard-coded sentence is back");
       await page.getByRole("button", { name: /Anomalies/ }).click();
       await page.getByText(/1 open anomal/).waitFor();

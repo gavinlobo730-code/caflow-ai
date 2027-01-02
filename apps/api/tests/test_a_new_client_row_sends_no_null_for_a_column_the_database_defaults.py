@@ -20,6 +20,7 @@ from pathlib import Path
 
 from models.client import ClientCreate
 from routers.clients import _OMITTED_WHEN_NOT_STATED, _new_client_row
+from tests.production_types import _MAY_BE_EMPTY_SINCE
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FIRM = "FIRM-A"
@@ -29,7 +30,9 @@ def _clients_columns() -> dict:
     snapshots = sorted(p for p in FIXTURES.glob("production_schema_*.json")
                        if not p.name.endswith(".meta.json"))
     assert snapshots, "no production schema snapshot to read the clients columns from"
-    return json.loads(snapshots[-1].read_text())["clients"]
+    columns = json.loads(snapshots[-1].read_text())["clients"]
+    # A column a later migration lets be empty is not one to leave out: nobody recorded it, and that is what is stored (migration 1023).
+    return {**columns, **{column: {**columns[column], "nullable": "YES", "default": ""} for (table, column) in _MAY_BE_EMPTY_SINCE if table == "clients"}}
 
 
 def _minimal() -> ClientCreate:
@@ -37,7 +40,7 @@ def _minimal() -> ClientCreate:
 
 
 def test_the_premise_a_column_with_a_default_is_not_null_in_the_snapshot():
-    col = _clients_columns()["gst_registration_type"]
+    col = _clients_columns()["gst_advance_tax_applicable"]
     assert col["nullable"] == "NO" and col["default"], col
 
 
@@ -61,6 +64,11 @@ def test_the_minimal_body_builds_a_row_with_no_such_null():
            if v is None and k in cols and cols[k]["nullable"] == "NO"]
     assert bad == [], f"would be inserted as NULL into a NOT NULL column: {bad}"
     assert row["firm_id"] == FIRM
+
+
+def test_a_registration_type_nobody_stated_is_stored_as_not_recorded():
+    row = _new_client_row(_minimal(), FIRM)
+    assert "gst_registration_type" in row and row["gst_registration_type"] is None
 
 
 def test_a_stated_value_is_kept_and_only_the_not_stated_one_is_dropped():

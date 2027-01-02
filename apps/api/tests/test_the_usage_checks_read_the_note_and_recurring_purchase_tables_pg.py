@@ -191,10 +191,13 @@ def _cycle_document(w, label: str, *, firm=FIRM, client=CLIENT, status="draft", 
         "goods_receipt_notes": f"(id, firm_id, client_id, vendor_id, document_no, received_on, status) "
                                f"VALUES ('{did}', '{firm}', '{client}', '{VENDOR}', '{no}', '2026-04-10', '{status}')",
     }[parent]
+    # Migration 1023: a line says its own quantity, an order's its rate, and a purchase order's whether the credit may be taken.
+    stated = {"delivery_challan_lines": {"quantity": "1"}, "goods_receipt_lines": {"quantity": "1"},
+              "purchase_order_lines": {"quantity": "1", "gst_rate_percent": "18", "itc_eligible": "true"}}.get(line_table, {"quantity": "1", "gst_rate_percent": "18"})
     sql = f"""
         INSERT INTO {parent} {columns};
-        INSERT INTO {line_table} (firm_id, client_id, {fk}, description, hsn_sac, service_catalogue_id)
-             VALUES ('{firm}', '{client}', '{did}', 'line', {f"'{hsn}'" if hsn else 'NULL'}, {f"'{service}'" if service else 'NULL'});
+        INSERT INTO {line_table} (firm_id, client_id, {fk}, description, hsn_sac, service_catalogue_id, {', '.join(stated)})
+             VALUES ('{firm}', '{client}', '{did}', 'line', {f"'{hsn}'" if hsn else 'NULL'}, {f"'{service}'" if service else 'NULL'}, {', '.join(stated.values())});
     """
     result = _psql(w.dsn, sql)
     assert result.returncode == 0, result.stderr

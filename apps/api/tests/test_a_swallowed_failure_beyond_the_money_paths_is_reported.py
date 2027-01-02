@@ -263,7 +263,7 @@ def test_a_malformed_stamp_in_the_memory_pipeline_skips_one_data_point_and_is_a_
     assert len(handlers) >= 4, "the four per-row stamp parses must name the errors they expect"
 
 
-def test_the_deadline_trigger_parse_that_once_hid_a_type_error_now_reports_it(spy):
+def test_the_deadline_trigger_parse_that_once_hid_a_type_error_now_reports_it(spy, monkeypatch):
     """That very `except` swallowed a TypeError for months and the detector never produced a trigger."""
     import services.memory_pipeline as mod
     seen = spy(mod)
@@ -272,6 +272,11 @@ def test_the_deadline_trigger_parse_that_once_hid_a_type_error_now_reports_it(sp
         def find_all(self, **_k):
             return [{"client_id": "c1", "status": "Pending", "due_date": object()}]
 
+    class Memory:
+        def get_current_profile(self, *_a):
+            return {"avg_response_time_days": 5}
+
+    monkeypatch.setattr(mod, "_get_memory_repo", lambda: Memory())
     original = mod._get_compliance_records_repo
     mod._get_compliance_records_repo = lambda: Repo()
     try:

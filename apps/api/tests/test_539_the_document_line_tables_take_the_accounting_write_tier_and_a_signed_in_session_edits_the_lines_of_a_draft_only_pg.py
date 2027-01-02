@@ -185,7 +185,8 @@ def _line_values(table: str, parent_id: str, ids: dict, description: str = "Widg
     _parent, fk, *_ = SPECS[table]
     cols = {fk: _q(parent_id), "description": _q(description)}
     if table == "recurring_invoice_template_lines":
-        cols["service_catalogue_id"] = _q(ids["item"])
+        # Migration 1023: how much and at what rate is said by the line, as both of its writers say it.
+        cols |= {"service_catalogue_id": _q(ids["item"]), "quantity": "1", "gst_rate_bps": "1800"}
     if table == "debit_note_lines":
         cols.pop("description")
     if table == "purchase_credit_note_lines":

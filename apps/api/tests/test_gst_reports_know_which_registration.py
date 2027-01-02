@@ -40,7 +40,7 @@ def db(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "test://db")
     d.seed("firms", {"id": FIRM, "name": "F", "locked_financial_years": []})
     d.seed("clients", {"id": CLIENT, "firm_id": FIRM, "gstin": PRIMARY,
-                       "financial_year_start": "2025-04-01", "state_code": "27"})
+                       "financial_year_start": "2025-04-01", "state_code": "27", "gst_registration_type": "regular", "gst_filing_frequency": "monthly"})
     d.seed("customers", {"id": "CUST", "firm_id": FIRM, "client_id": CLIENT, "name": "Acme",
                          "gstin": "27BBBBB1111B1ZN", "state_code": "27", "is_active": True})
     seed_standard_coa(d, FIRM, CLIENT)

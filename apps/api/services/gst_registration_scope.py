@@ -83,13 +83,13 @@ def keep(rows: list[dict]) -> list[dict]:
 
 
 def client_wide_sentence() -> Optional[str]:
-    """What the open scope's return does not carry (`registrations.documents_not_split_caveat`), or None for the main registration's
-    return and with no scope open."""
+    """What the open scope's return does not carry (`registrations.documents_not_split_caveat`) and what its registration's record does not say
+    (`registrations.not_recorded`), or None where there is neither and with no scope open."""
     scope = _ACTIVE.get()
     if scope is None:
         return None
     registration, regs = scope
-    return reg.documents_not_split_caveat(list(regs), registration.gstin)
+    return " ".join(filter(None, (reg.documents_not_split_caveat(list(regs), registration.gstin), reg.not_recorded(registration)))) or None
 
 
 def several() -> bool:

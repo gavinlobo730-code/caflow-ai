@@ -156,7 +156,7 @@ def test_get_company_returns_linked_directors(client):
     no company_id column until migration 233, so this endpoint always failed
     against a real Postgres instance."""
     company_id = client.post("/api/mca-workspace/companies", json={
-        "client_id": _CLIENT_ID, "cin": "U74999MH2020PTC999999", "company_name": "Linked Co",
+        "client_id": _CLIENT_ID, "cin": "U74999MH2020PTC999999", "company_name": "Linked Co", "company_type": "PVT",
     }, headers=_HEADERS).json()["data"]["id"]
 
     linked = client.post("/api/mca-workspace/directors", json={

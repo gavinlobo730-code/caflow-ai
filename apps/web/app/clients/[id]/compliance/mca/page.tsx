@@ -86,7 +86,7 @@ const KYC_COLORS: Record<string, string> = {
 
 const EMPTY_COMPANY_FORM = {
   cin: "", company_name: "", incorporation_date: "", registered_address: "",
-  authorized_capital_rupees: "", paid_up_capital_rupees: "", company_type: "PVT",
+  authorized_capital_rupees: "", paid_up_capital_rupees: "", company_type: "",
 };
 
 function CompaniesTab({ clientId }: { clientId: string }) {
@@ -155,6 +155,7 @@ function CompaniesTab({ clientId }: { clientId: string }) {
       toast({ title: "Invalid CIN. Format: U74999MH2020PTC123456 (21 chars, starts with L or U).", variant: "destructive" });
       return;
     }
+    if (!form.company_type) { setSaveError("Choose what type of company it is."); return; }
     const { authorized_capital_rupees, paid_up_capital_rupees, ...company } = form;
     const authorised = paiseFromRupeeInput(authorized_capital_rupees);
     const paidUp = paiseFromRupeeInput(paid_up_capital_rupees);
@@ -249,6 +250,7 @@ function CompaniesTab({ clientId }: { clientId: string }) {
               className="col-span-2 max-sm:col-span-1 py-1.5 w-auto" />
             <Select aria-label="Company type" value={form.company_type} onChange={(e) => setForm((f) => ({ ...f, company_type: e.target.value }))}
               className="py-1.5 w-auto">
+              <option value="">Company type</option>
               {["PVT", "PUB", "OPC", "LLP"].map((t) => <option key={t}>{t}</option>)}
             </Select>
           </div>

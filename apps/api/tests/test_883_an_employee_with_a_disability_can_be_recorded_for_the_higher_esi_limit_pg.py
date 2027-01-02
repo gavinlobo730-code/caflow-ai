@@ -1,7 +1,7 @@
 """Migration 883 on real PostgreSQL: an employee with a disability can be recorded for the higher ESI limit (POST-B-145).
 
-WHAT IS PROVEN HERE: every existing employee reads not recorded, and never unknown; it can be recorded; the migration runs twice; the
-rollback removes the column (the negative control).
+WHAT IS PROVEN HERE: an employee nobody said it of reads not recorded, which has been NULL and not a "no" since migration 1023 (POST-A-998); it can be
+recorded either way and taken back to not recorded; the migration runs twice; the rollback removes the column (the negative control).
 
 Runs only when HARNESS_PG is set and psql is on PATH, like every *_pg test.
 """
@@ -63,14 +63,14 @@ def _one(dsn: str, sql: str) -> str:
     return r.stdout.strip()
 
 
-def test_an_existing_employee_reads_not_recorded(db):
-    assert _one(db, f"SELECT person_with_disability FROM payroll_employees WHERE id = '{EMP}'") == "f"
+def test_an_employee_nobody_said_it_of_reads_not_recorded(db):
+    assert _one(db, f"SELECT person_with_disability IS NULL FROM payroll_employees WHERE id = '{EMP}'") == "t"
 
 
-def test_it_can_be_recorded_and_is_never_unknown(db):
-    assert _psql(db, f"UPDATE payroll_employees SET person_with_disability = true WHERE id = '{EMP}'").returncode == 0
-    assert _one(db, f"SELECT person_with_disability FROM payroll_employees WHERE id = '{EMP}'") == "t"
-    assert _psql(db, f"UPDATE payroll_employees SET person_with_disability = NULL WHERE id = '{EMP}'").returncode != 0
+def test_it_can_be_recorded_either_way_and_taken_back_to_not_recorded(db):
+    for said, reads in (("true", "t"), ("false", "f"), ("NULL", "")):
+        assert _psql(db, f"UPDATE payroll_employees SET person_with_disability = {said} WHERE id = '{EMP}'").returncode == 0
+        assert _one(db, f"SELECT person_with_disability FROM payroll_employees WHERE id = '{EMP}'") == reads
 
 
 def test_the_migration_runs_twice_and_its_rollback_removes_the_column(db):

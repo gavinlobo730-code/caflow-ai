@@ -46,7 +46,7 @@ def db():
 
 def client(db, name, *, n=1, **over):
     return db.seed("clients", {"firm_id": FIRM, "client_name": name, "legal_name": None, "entity_type": "Private Limited", "status": "active", "is_internal": False, "deleted_at": None,
-                               "gstin": gstin(n), "state_code": "27", **over})["id"]
+                               "gstin": gstin(n), "state_code": "27", "gst_registration_type": "regular", "gst_filing_frequency": "monthly", **over})["id"]
 
 
 def calendar(db, cid, kind, start, end, *, status="Pending", due="2026-07-11", **over):

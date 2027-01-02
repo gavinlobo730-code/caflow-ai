@@ -247,6 +247,7 @@ def test_the_billing_engagement_and_the_offer_name_the_letter_they_came_from():
     db = _base_db()
     offer = _convert(db, pan="ABCCE1234F")["data"]["billing_offer"]
     written = db.inserts["fee_engagements"][0]
+    assert written["billing_cycle"] is None, "a letter's fee carries no period, and it was stored as charged every month"
     assert written["engagement_letter_id"] == offer["engagement_letter_id"] == _SIGNED_ENGAGEMENT["id"]
 
 

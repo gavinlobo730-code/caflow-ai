@@ -77,10 +77,10 @@ def dsn(pg_template):
                 ('{ORDER}', '{FIRM}', '{CLIENT}', '{CUSTOMER}', 'SO/1', '2026-04-01', 'confirmed'),
                 ('{SIBLING_ORDER}', '{FIRM}', '{SIBLING}', '{SIBLING_CUSTOMER}', 'SO/1', '2026-04-01', 'confirmed'),
                 ('{FOREIGN_ORDER}', '{OTHER_FIRM}', '{FOREIGN}', '{FOREIGN_CUSTOMER}', 'SO/1', '2026-04-01', 'confirmed');
-            INSERT INTO sales_order_lines (id, firm_id, client_id, order_id, description, quantity) VALUES
-                ('{LINE}', '{FIRM}', '{CLIENT}', '{ORDER}', 'Widget', 10),
-                ('{SIBLING_LINE}', '{FIRM}', '{SIBLING}', '{SIBLING_ORDER}', 'Widget', 10),
-                ('{FOREIGN_LINE}', '{OTHER_FIRM}', '{FOREIGN}', '{FOREIGN_ORDER}', 'Widget', 10);
+            INSERT INTO sales_order_lines (id, firm_id, client_id, order_id, description, quantity, gst_rate_percent) VALUES
+                ('{LINE}', '{FIRM}', '{CLIENT}', '{ORDER}', 'Widget', 10, 18),
+                ('{SIBLING_LINE}', '{FIRM}', '{SIBLING}', '{SIBLING_ORDER}', 'Widget', 10, 18),
+                ('{FOREIGN_LINE}', '{OTHER_FIRM}', '{FOREIGN}', '{FOREIGN_ORDER}', 'Widget', 10, 18);
             INSERT INTO client_sales_invoices (id, firm_id, client_id, customer_id, invoice_no, invoice_date) VALUES
                 ('{INVOICE}', '{FIRM}', '{CLIENT}', '{CUSTOMER}', 'INV-1', '2026-04-10');
         """)

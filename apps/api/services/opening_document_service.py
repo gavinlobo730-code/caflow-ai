@@ -364,6 +364,10 @@ def _write_receivables(db, firm_id: str, client_id: str, verdicts: list,
             "is_opening": True,
             "opening_day_paise": v.opening_day_paise,
             "notes": v.notes,
+            # What it was a supply of is on the old system's return, and no return here reads a carried-over document (without_carried_over): these
+            # take the ordinary words because their columns take no null.
+            "supply_type": "taxable",
+            "invoice_type": "Regular",
             "is_interstate": False,
             "created_by": actor_id,
         } for v in verdicts]).execute().data) or []

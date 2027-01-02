@@ -342,6 +342,8 @@ async function openSelfAssessmentChallan(env) {
   await page.getByPlaceholder("7 digits").fill("0510001");
   await page.getByPlaceholder("e.g. 00123").fill("00045");
   await page.locator("label:has-text('Tax (₹)') input").first().fill("125000");
+  await page.getByLabel("Major head").selectOption("0021");   // both as the challan prints them (POST-A-998)
+  await page.getByLabel("Minor head").selectOption("300");
 }
 
 /** The post-dated cheque form on the sales screen's cheques tab, with the party, the number and the amount filled. */
@@ -1184,6 +1186,7 @@ async function openClientMcaCompany(env) {
   await page.getByLabel("Company Name", { exact: true }).fill("Acme Traders Pvt Ltd");
   await page.getByLabel("Authorised Capital (₹)", { exact: true }).fill("2500000");
   await page.getByLabel("Paid-up Capital (₹)", { exact: true }).fill("1000000");
+  await page.getByLabel("Company type", { exact: true }).selectOption("PVT");   // asked (POST-A-998)
 }
 
 /** A client's MCA page, Annual Filings tab, "+ New Filing" open on a form and a year: only the due date is left. */
