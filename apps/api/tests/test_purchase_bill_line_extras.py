@@ -199,7 +199,7 @@ def test_update_draft_lines_tds_fy_aggregate_excludes_bills_own_stale_amount(mon
     db = _setup(monkeypatch)
     db.seed("vendors", {"id": "VEND-TDS", "firm_id": FIRM, "client_id": "CLI", "name": "TDS Contractor",
                         "state_code": "27", "gstin": "27CCCCC2222C1Z1",
-                        "tds_applicable": True, "tds_section": "194C", "tds_rate_bps": 200})
+                        "residential_status": "resident", "tds_applicable": True, "tds_section": "194C", "tds_rate_bps": 200})
 
     # Other bill contributing ₹78,000 to this vendor's FY-194C aggregate.
     other = bill_creation.create_purchase_bill(PurchaseBillIn(

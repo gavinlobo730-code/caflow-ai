@@ -97,9 +97,9 @@ Integer paise throughout — never float.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
-from typing import Optional, Sequence
+from typing import Iterable, Optional, Sequence
 
 #: The second proviso to §32(1): "acquired by the assessee during the previous
 #: year and is put to use for the purposes of business or profession for a
@@ -162,9 +162,9 @@ class Block:
     deletions: tuple[Deletion, ...] = ()
     #: §50's second limb. False means every asset of the block has gone, which
     #: makes the whole remaining balance a short-term capital loss and allows no
-    #: depreciation. None means the caller could not say, and the result carries
-    #: a gap rather than an assumption either way.
-    assets_remain: Optional[bool] = True
+    #: depreciation. None, and the default, means nobody has said: a block an asset
+    #: left this year then waits for the answer (`compute_block`).
+    assets_remain: Optional[bool] = None
     #: The third proviso to §32(1) (s.33(9)(b) of the 2025 Act): the balance half
     #: of the §32(1)(iia) additional depreciation on this block's assets that were
     #: put to use for less than 180 days in the IMMEDIATELY PRECEDING year. The
@@ -182,12 +182,14 @@ class BlockResult:
     additions_not_put_to_use_paise: int
     deletions_paise: int
     wdv_before_depreciation_paise: int
-    depreciation_paise: int
-    additional_depreciation_paise: int
-    closing_wdv_paise: int
+    #: None, with every other figure §50 would change, while `waits`: an asset left the block and nobody has said whether any remains.
+    depreciation_paise: Optional[int]
+    additional_depreciation_paise: Optional[int]
+    closing_wdv_paise: Optional[int]
     #: §50. Positive is a short-term capital GAIN, negative a short-term LOSS.
-    short_term_capital_gain_paise: int
+    short_term_capital_gain_paise: Optional[int]
     gaps: tuple[str, ...] = ()
+    waits: bool = False
     # THE WORKING BEHIND THE ALLOWANCE (POST-A-070). The block's schedule on the return (Schedule DPM and DOA) shows the base each
     # rate was applied to and the moneys payable taken out of each, and the engine already computed all of it on its way to
     # `depreciation_paise`; it is carried out rather than recomputed by the caller, because a second copy of the order in which
@@ -195,8 +197,8 @@ class BlockResult:
     # (§50 closed the block), since no base was depreciated.
     realization_against_full_paise: int = 0
     realization_against_half_paise: int = 0
-    depreciation_base_full_paise: int = 0
-    depreciation_base_half_paise: int = 0
+    depreciation_base_full_paise: Optional[int] = 0
+    depreciation_base_half_paise: Optional[int] = 0
     #: None where the split cannot be stated: the allowance was held down to what the block still had (a block cannot go below
     #: nil), so the two rates' shares of it are not what the rate arithmetic gives and apportioning them would be invented.
     depreciation_at_full_rate_paise: Optional[int] = 0
@@ -205,12 +207,18 @@ class BlockResult:
     additional_on_half_rate_additions_paise: Optional[int] = 0
     #: The third proviso: the balance half carried IN from last year and allowed this year (it is §32(1)(iia) depreciation of this
     #: year, in its own column of the return's schedule), and the balance half this year's half-year additions carry OUT to next year.
-    additional_brought_forward_paise: int = 0
-    additional_carried_forward_paise: int = 0
+    additional_brought_forward_paise: Optional[int] = 0
+    additional_carried_forward_paise: Optional[int] = 0
 
     @property
-    def total_allowance_paise(self) -> int:
-        return self.depreciation_paise + self.additional_depreciation_paise + self.additional_brought_forward_paise
+    def total_allowance_paise(self) -> Optional[int]:
+        return None if self.waits else total((self.depreciation_paise, self.additional_depreciation_paise, self.additional_brought_forward_paise))
+
+
+def total(parts: Iterable[Optional[int]]) -> Optional[int]:
+    """The sum of the parts, and None where any part is not known: never the sum of the ones that are."""
+    known = list(parts)
+    return None if any(p is None for p in known) else sum(p for p in known if p is not None)
 
 
 def third_proviso_balance(cost_paise: int) -> int:
@@ -278,7 +286,33 @@ def _third_proviso(block: Block, *, block_survives: bool, room: int, carried_out
 
 
 def compute_block(block: Block, *, fy_end: date) -> BlockResult:
-    """§32 depreciation for one block for one previous year."""
+    """§32 depreciation for one block for one previous year.
+
+    WHETHER ANY ASSET OF THE BLOCK REMAINS IS ASKED, NOT TAKEN (POST-A-998). §50's second limb reaches a block that "ceases to exist
+    ... for the reason that all the assets in that block are transferred during the previous year", so the question arises only in a
+    year something left it. Both answers are worked: where they give one figure that is the figure, and where they do not the block has
+    none, and the question carries both. Until then the block was taken to survive.
+    """
+    if block.assets_remain is not None or not block.deletions:
+        return _worked(block, fy_end=fy_end)
+    kept = _worked(replace(block, assets_remain=True), fy_end=fy_end)
+    gone = _worked(replace(block, assets_remain=False), fy_end=fy_end)
+    if replace(kept, gaps=()) == replace(gone, gaps=()):
+        return kept
+    return replace(
+        kept, waits=True, gaps=tuple(g for g in kept.gaps if g in gone.gaps) + (
+            f"An asset of this block was sold or discarded this year. Does any asset of the block remain at the year end? If one does, the "
+            f"allowance is {_money(kept.total_allowance_paise or 0)}. If none does, §50 makes the {_money(-(gone.short_term_capital_gain_paise or 0))} "
+            f"left a short-term capital loss and no depreciation is allowed.",),
+        # What §50's second limb changes: none of it is given while the question is open.
+        depreciation_paise=None, additional_depreciation_paise=None, closing_wdv_paise=None, short_term_capital_gain_paise=None,
+        depreciation_base_full_paise=None, depreciation_base_half_paise=None, depreciation_at_full_rate_paise=None,
+        depreciation_at_half_rate_paise=None, additional_on_full_rate_additions_paise=None, additional_on_half_rate_additions_paise=None,
+        additional_brought_forward_paise=None, additional_carried_forward_paise=None)
+
+
+def _worked(block: Block, *, fy_end: date) -> BlockResult:
+    """One block's year once it is known whether the block survives it."""
     gaps: list[str] = []
     cutoff = half_rate_cutoff(fy_end)
     fy_start = date(fy_end.year - 1, 4, 1)
@@ -367,13 +401,6 @@ def compute_block(block: Block, *, fy_end: date) -> BlockResult:
         additional = 0
         block_survives = False
     else:
-        if block.assets_remain is None:
-            gaps.append(
-                "Whether any asset of this block remains at the year end was not "
-                "stated. §50 turns an emptied block into a short-term capital "
-                "loss and allows no depreciation on it, and a positive written-"
-                "down value does not settle the question. Depreciation below "
-                "assumes the block still exists.")
         dep_base_full, dep_base_half = base_full, base_half
         dep_full = _pct(base_full, block.rate_percent)
         dep_half = _pct(base_half, block.rate_percent, half=True)
@@ -428,18 +455,19 @@ def compute_block(block: Block, *, fy_end: date) -> BlockResult:
 @dataclass(frozen=True)
 class Section32Result:
     blocks: tuple[BlockResult, ...]
-    depreciation_paise: int
-    additional_depreciation_paise: int
-    short_term_capital_gain_paise: int
+    #: A total is None while any block waits for its answer (`BlockResult.waits`).
+    depreciation_paise: Optional[int]
+    additional_depreciation_paise: Optional[int]
+    short_term_capital_gain_paise: Optional[int]
     gaps: tuple[str, ...]
     #: The third proviso: carried in from last year and allowed, and carried out to next year (POST-A-114).
-    additional_brought_forward_paise: int = 0
-    additional_carried_forward_paise: int = 0
+    additional_brought_forward_paise: Optional[int] = 0
+    additional_carried_forward_paise: Optional[int] = 0
 
     @property
-    def total_allowance_paise(self) -> int:
+    def total_allowance_paise(self) -> Optional[int]:
         """What the book-to-tax bridge deducts as depreciation under §32."""
-        return self.depreciation_paise + self.additional_depreciation_paise + self.additional_brought_forward_paise
+        return total((self.depreciation_paise, self.additional_depreciation_paise, self.additional_brought_forward_paise))
 
 
 def compute(blocks: Sequence[Block], *, fy_end: date) -> Section32Result:
@@ -453,11 +481,11 @@ def compute(blocks: Sequence[Block], *, fy_end: date) -> Section32Result:
     results = tuple(compute_block(b, fy_end=fy_end) for b in blocks)
     return Section32Result(
         blocks=results,
-        depreciation_paise=sum(r.depreciation_paise for r in results),
-        additional_depreciation_paise=sum(r.additional_depreciation_paise for r in results),
-        short_term_capital_gain_paise=sum(r.short_term_capital_gain_paise for r in results),
+        depreciation_paise=total(r.depreciation_paise for r in results),
+        additional_depreciation_paise=total(r.additional_depreciation_paise for r in results),
+        short_term_capital_gain_paise=total(r.short_term_capital_gain_paise for r in results),
         gaps=tuple(g for r in results for g in r.gaps),
-        additional_brought_forward_paise=sum(r.additional_brought_forward_paise for r in results),
-        additional_carried_forward_paise=sum(r.additional_carried_forward_paise for r in results),
+        additional_brought_forward_paise=total(r.additional_brought_forward_paise for r in results),
+        additional_carried_forward_paise=total(r.additional_carried_forward_paise for r in results),
     )
 

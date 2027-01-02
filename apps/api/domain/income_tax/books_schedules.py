@@ -710,7 +710,9 @@ def _dep_summary_path(row: Optional[rows.Row]) -> Optional[str]:
     return None
 
 
-def _block_allowance(block: dict) -> int:
+def _block_allowance(block: dict) -> Optional[int]:
+    if block.get("waits"):
+        return None
     # Last year's carried balance (the third proviso, POST-A-114) is §32(1)(iia) depreciation of THIS year, so it is in the total.
     return (int(block.get("depreciation_paise") or 0) + int(block.get("additional_depreciation_paise") or 0)
             + int(block.get("additional_brought_forward_paise") or 0))
@@ -722,16 +724,17 @@ def _put_aside(block: dict, reason: str) -> dict:
         "block_key": block["block_key"], "rate_percent": block.get("rate_percent"),
         "itr_schedule_row": block.get("itr_schedule_row"), "reason": reason,
         "opening_wdv_paise": int(block.get("opening_wdv_paise") or 0),
-        "depreciation_paise": int(block.get("depreciation_paise") or 0),
-        "additional_depreciation_paise": int(block.get("additional_depreciation_paise") or 0),
         "allowance_paise": _block_allowance(block),
-        "closing_wdv_paise": int(block.get("closing_wdv_paise") or 0),
-        "short_term_capital_gain_paise": int(block.get("short_term_capital_gain_paise") or 0),
+        **{k: None if block.get("waits") else int(block.get(k) or 0) for k in (
+            "depreciation_paise", "additional_depreciation_paise", "closing_wdv_paise", "short_term_capital_gain_paise")},
     }
 
 
 def _why_not_placeable(form: str, block: dict, by_row: dict[str, dict]) -> tuple[Optional[rows.Row], Optional[str]]:
     """(the row the block sits on, None) or (None, the sentence saying why it cannot sit anywhere)."""
+    if block.get("waits"):
+        return None, ("An asset of this block was sold this year and nobody has said whether any remains, so its depreciation is not known. "
+                      "Answer it on the §32 block screen.")
     recorded = block.get("itr_schedule_row")
     if not recorded:
         return None, ("No row on the return is recorded for this block, so it cannot be placed. Record which nature of asset the "
@@ -839,9 +842,10 @@ def depreciation(form: str, section_32: dict) -> dict:
         placed_rows.append(_row_entry(form, row, block))
 
     summary, checks, gaps = _dep_summary(form, placed_rows)
-    allowance = int(section_32.get("allowance_paise") or 0)
+    waiting = any(b.get("waits") for b in section_32.get("blocks") or [])
+    allowance = None if waiting else int(section_32.get("allowance_paise") or 0)
     placed = sum(r["allowance_paise"] for r in placed_rows)
-    aside = sum(u["allowance_paise"] for u in unplaced)
+    aside = None if waiting else sum(u["allowance_paise"] for u in unplaced)
     return {
         "title": "Schedules DPM, DOA and DEP — depreciation under section 32",
         "rows": placed_rows, "summary": summary, "checks": checks, "unplaced": unplaced,
@@ -849,8 +853,8 @@ def depreciation(form: str, section_32: dict) -> dict:
                          if any(b in r.boxes for r in rows.rows_for(form))],
         "reconciliation": {
             "placed_allowance_paise": placed, "unplaced_allowance_paise": aside, "section_32_allowance_paise": allowance,
-            "difference_paise": placed + aside - allowance,
-            "short_term_capital_gain_paise": int(section_32.get("short_term_capital_gain_paise") or 0),
+            "difference_paise": None if aside is None or allowance is None else placed + aside - allowance,
+            "short_term_capital_gain_paise": None if waiting else int(section_32.get("short_term_capital_gain_paise") or 0),
         },
         "gaps": (gaps + list(section_32.get("statutory_gaps") or [])
                  + [f"{r['caption']}: {f['label']} ({rupee_text(f['amount_paise'])}) — {f['reason']}"
@@ -1030,8 +1034,11 @@ def _depreciation_checks(form: str, dep: Optional[dict]) -> list[dict]:
     if dep is None:
         return []
     rec = dep["reconciliation"]
-    return [_check("depreciation_rows_and_unplaced_blocks", "The depreciation rows and the blocks left off them add to the §32 allowance",
-                   rec["section_32_allowance_paise"], rec["placed_allowance_paise"] + rec["unplaced_allowance_paise"]),
+    # A block waiting for its answer has no allowance, so there is no total for the rows to add to, and the block's question says so.
+    adds = [] if rec["section_32_allowance_paise"] is None else [
+        _check("depreciation_rows_and_unplaced_blocks", "The depreciation rows and the blocks left off them add to the §32 allowance",
+               rec["section_32_allowance_paise"], rec["placed_allowance_paise"] + rec["unplaced_allowance_paise"])]
+    return [*adds,
             _check("depreciation_summary", "Schedule DEP adds to the rows", rec["placed_allowance_paise"],
                    sum(s["amount_paise"] for s in dep["summary"])
                    + sum(r["allowance_paise"] for r in dep["rows"]

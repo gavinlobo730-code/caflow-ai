@@ -29,6 +29,7 @@ from core.permissions import rbac
 from core.query_day import query_day
 from domain.sales import late_interest as L
 from models.common import api_response
+from models.said import fact
 from services import late_interest_service as service
 from core import db_provider
 
@@ -77,7 +78,7 @@ class LateInterestDraftIn(BaseModel):
     #: interest due.
     invoice_ids: Optional[list[str]] = None
     #: What to prepare: a sales invoice for the interest, or a debit note against each invoice it is for (POST-B-209).
-    document: Literal["invoice", "debit_note"] = "invoice"
+    document: Literal["invoice", "debit_note"] = fact("invoice")
 
     @field_validator("as_of_date")
     @classmethod

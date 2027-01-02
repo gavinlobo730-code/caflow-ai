@@ -19,6 +19,7 @@ from decimal import Decimal
 from pydantic import BaseModel, Field, field_validator
 from typing import Literal, Optional
 from models.iso_date import IsoDate, OptionalIsoDate
+from models.said import fact
 
 ADJUSTMENT_REASONS = {
     "physical_count_shortage",
@@ -84,7 +85,7 @@ class StockAdjustmentIn(BaseModel):
     reason: str
     # CA-confirmed — only meaningful (and only ever applied) when
     # direction="decrease". CGST Act §17(5)(h).
-    reverse_itc: bool = False
+    reverse_itc: bool = fact(False)
     # WHICH BILLS the goods came on (POST-B-223): the credit given back is
     # theirs, head by head. Left out, the oldest units on hand are taken.
     bills: Optional[list[UnitsOnBill]] = Field(default=None, max_length=100)

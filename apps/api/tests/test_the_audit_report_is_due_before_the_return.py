@@ -122,7 +122,7 @@ def test_the_basis_names_the_section_and_the_premise():
     basis = _get("2025-26")["basis"]
     assert "44AB" in basis and "Explanation (ii)" in basis
     assert "one month prior" in basis
-    assert "Assumes §44AB applies" in basis
+    assert "for a client section 44AB reaches" in basis
 
 
 def test_the_obligation_generator_agrees_with_the_endpoint():

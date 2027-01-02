@@ -217,16 +217,23 @@ def test_employee_update_in_rejects_malformed_pan():
 
 # ── Finding #8: SalaryStructureIn numeric validation ──────────────────────────
 
+SAID = dict(client_id=CLIENT, name="Grade A", basic_percent=50, hra_percent=20, da_percent=0, lta_percent=0, medical_paise=0)
+
+
 def test_salary_structure_in_rejects_negative_percent():
     with pytest.raises(ValidationError):
-        SalaryStructureIn(client_id=CLIENT, name="Grade A", hra_percent=-5.0)
+        SalaryStructureIn(**{**SAID, "hra_percent": -5.0})
 
 
 def test_salary_structure_in_rejects_negative_medical_paise():
     with pytest.raises(ValidationError):
-        SalaryStructureIn(client_id=CLIENT, name="Grade A", medical_paise=-100)
+        SalaryStructureIn(**{**SAID, "medical_paise": -100})
 
 
-def test_salary_structure_in_accepts_valid_defaults():
-    s = SalaryStructureIn(client_id=CLIENT, name="Grade A")
-    assert s.basic_percent == 40.0
+def test_a_salary_template_says_every_part_of_the_pay():
+    """It kept 5% of leave travel and Rs 1,250 of medical that the form never showed, and applying it put both in everybody's pay (POST-A-998)."""
+    SalaryStructureIn(**SAID)
+    for left_out in ("basic_percent", "hra_percent", "da_percent", "lta_percent", "medical_paise"):
+        with pytest.raises(ValidationError) as e:
+            SalaryStructureIn(**{k: v for k, v in SAID.items() if k != left_out})
+        assert [x["loc"] for x in e.value.errors()] == [(left_out,)]

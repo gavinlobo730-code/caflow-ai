@@ -108,7 +108,7 @@ test("a field the parser refuses stops the save instead of becoming a number", (
   // THE SALARY STRUCTURE is a different form on a different screen, and it is
   // applied to a WHOLE ROSTER -- a bad percentage there is wrong every month.
   const b = src("components/payroll/PayrollWorkspace.tsx");
-  assert.match(b, /if \(basicBps === null \|\| hraBps === null\)/,
+  assert.match(b, /if \(basicBps === null \|\| hraBps === null \|\| daBps === null \|\| ltaBps === null\)/,
     "a salary structure must refuse a percentage the parser rejected");
 });
 

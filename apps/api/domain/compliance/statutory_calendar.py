@@ -22,11 +22,11 @@ from domain.compliance import dates_in_force as D
 class Row:
     name: str
     due_date: date
-    assumed: Optional[str] = None     # the case the date is for, where it depends on a fact about a client
+    one_case: Optional[str] = None    # the case the date is for, where it depends on a fact about a client
 
     def as_dict(self, today: date) -> dict:
         return {"name": self.name, "due_date": self.due_date.isoformat(), "days_left": (self.due_date - today).days,
-                "assumed": self.assumed}
+                "one_case": self.one_case}
 
 
 def _date_text(d: date) -> str:

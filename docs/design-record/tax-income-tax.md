@@ -227,6 +227,11 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   ACCEPTANCE and the books hold the BILL DATE; the proxy gives the earliest due
   date and so the largest disallowance, which puts the item in front of the CA
   rather than hiding it, and every answer says so.
+  **THE INTEREST WAITS FOR THE BANK RATE SINCE THE NOTICES WERE LAST READ** (POST-A-998, 2-1-2027). MSMED section 16 charges three times the Bank Rate at
+  monthly rests, and the table of the RBI's own notices was read to 8 December 2026 (`msmed_interest.BANK_RATE_CHECKED_ON`). A rest ending after that day
+  took the last rate read, so a change nobody had seen gave a confident wrong charge. It now waits: the answer says what the interest is for the rests
+  before that day and asks for the rate since, which the CA records for the working (`bank_rate_since_bps`), and each rest still takes the rate of its own last
+  day. The same box feeds the 43B(h) screen, its file and Form 3CD clause 22.
   **A BILL CARRIED OVER FROM THE OLD SYSTEM SAYS WHAT ITS OWN RETURN DISALLOWED** (POST-B-124, migration 871, 23-12-2026). The bill's tax
   was claimed in a return prepared elsewhere, so what that return added back is a fact only the CA has. It is stated on the bill
   (`purchase_bills.disallowed_43b_h_paise`; empty is not stated and is named as a gap, 0 is none), for opening bills only, and
@@ -420,3 +425,12 @@ POST-A-068, no migration. `GET /api/itr/season` gives each client of the caller'
   **THE RULE** is `capital_gains_engine._agreed`: the transfer is worked for every answer each unsaid fact could have, and where the whole result (the term, the section, the gain, the rate, the tax) is the same that is the answer; where it is not, `GainNotKnown` carries the questions and there is no figure. So nothing is asked that decides nothing, and the rule is tested on the results over 216 sales rather than on a list of facts (`test_the_rule_an_answer_is_given_exactly_where_every_answer_gives_it`). A zero coupon bond is asked about a bond only, because a bond is a kind of its own on the same list. A crypto asset sold before 1-4-2022 has no figure at all: s.115BBH begins with AY 2023-24. An improvement dated outside the years the asset was held is refused.
   **WHERE IT SHOWS.** The calculator and the register's preview draw the questions in place of the figures (`components/tax/GainQuestions`); the register refuses to save a sale whose tax waits, and lists an older row with no gain and what it waits for; the s.54 working, Schedule CG of the return and the s.234C offer name the sale and leave it out. `capital_gains` keeps `assessee_type` and `improvements` (each cost with its year), NULL being not recorded. The list had no row in production on the day.
   **STILL A CHOICE AND NOT A QUESTION:** the value on 1-4-2001 of an asset bought before it (s.55(2)(b) gives the seller the option) is a `gap`, and securities transaction tax is said by choosing "listed shares" or "equity mutual funds", whose labels say so.
+  **THREE MORE FIGURES OF THE RETURN ASK** (POST-A-998, 2-1-2027; no migration).
+  **A block something was sold out of waits for "does any asset of it remain?"** §50's second limb reaches a block that "ceases to exist ... for the reason that all the assets
+  in that block are transferred during the previous year". The block was taken to survive, so a client who had sold its last machine was allowed depreciation where the
+  section gives a short-term loss. `section_32.compute_block` works both answers: one figure where they agree, and otherwise none, with both in the question. The
+  answer has a door of its own (`PUT /api/income-tax/section-32/blocks/remains`), because the block's own save would put back facts that screen does not hold;
+  every total above a waiting block is null, and the next year's half of the additional depreciation is not carried in from a year that waits.
+  **A donation over Rs 2,000 whose mode of payment nobody stated is deducted only once it is said.** §80G(5D) allows it only where it is paid by a mode other than
+  cash; it was allowed with a warning.
+  **The return's due date says NOT SETTLED where it is** (audit, turnover or trust facts the record does not hold), where it said the date was assumed.

@@ -12,6 +12,9 @@ assembled from the books (services/tds_return_service).
 """
 from __future__ import annotations
 
+import pytest
+from fastapi import HTTPException
+
 from domain.tds.residency import (
     FORM_26Q, FORM_27Q, GAP_27Q_IDENTIFIERS_MISSING, GAP_RESIDENCY_NOT_CLASSIFIED,
 )
@@ -289,9 +292,28 @@ def test_a_resident_vendor_still_deducts_under_194c():
     assert out["tds_rate_bps"] == 200
 
 
-def test_an_unclassified_vendor_still_deducts_under_194c():
-    out = _compute({"id": "v1", "pan": "AAGCP7788R"})
-    assert out["tds_paise"] == 10_000_00
+def test_a_bill_of_a_supplier_whose_residence_nobody_recorded_is_asked_for_it():
+    """It deducted under §194C as a resident's until POST-A-998, with a gap on the register. A non-resident bears s.195's rates, so the two
+    answers are two taxes."""
+    with pytest.raises(HTTPException) as asked:
+        _compute({"id": "v1", "pan": "AAGCP7788R"})
+    assert asked.value.status_code == 422 and "resident for income tax" in asked.value.detail
+    assert _compute({"id": "v1", "pan": "AAGCP7788R", "residential_status": "resident"})["tds_paise"] == 10_000_00
+
+
+def test_a_supplier_is_not_saved_with_tds_on_and_no_residence():
+    from pydantic import ValidationError
+    from models.parties import VendorIn, VendorUpdateIn
+    from routers import vendors
+    with pytest.raises(ValidationError, match="resident for income tax"):
+        VendorIn(client_id="c", name="V", tds_applicable=True, tds_section="194C")
+    assert VendorIn(client_id="c", name="V", tds_applicable=False).residential_status is None, "one nobody withholds from is not asked"
+    assert VendorUpdateIn(tds_applicable=True).tds_applicable is True, "an edit names only what it changes, so the door asks the merged row"
+    asked = vendors._merged_tds_fact_problem
+    assert "resident for income tax" in asked({"tds_applicable": True}, {"tds_section": "194C"})
+    assert asked({"tds_applicable": True}, {"tds_section": "194C", "residential_status": "resident"}) is None
+    assert "resident for income tax" in asked({"residential_status": None}, {"tds_applicable": True, "residential_status": "resident"})
+    assert asked({"name": "New name"}, {"tds_applicable": True, "tds_section": "194C"}) is None, "an edit of something else is not held up"
 
 
 def test_a_non_resident_is_withheld_under_195_and_never_at_194c_s_rate():

@@ -56,6 +56,7 @@ WHAT SHIPPED FOR THE SPLIT THAT DOES NOT EXIST YET
 from __future__ import annotations
 
 import pytest
+from fastapi import HTTPException
 
 from domain.tds.section_rates import (TDSSectionRule, parent_of, rate_gap_for,
                                       tds_rates_for)
@@ -115,15 +116,14 @@ def test_the_gap_now_names_the_confirmed_rate_for_each_limb():
             f"reads a number, not a shrug")
 
 
-def test_the_gap_reaches_the_bill_that_it_is_about():
-    """A gap that only exists in the registry is a comment. It has to arrive on
-    the explanation the CA reads beside the figure."""
+def test_a_bill_under_the_bare_section_is_asked_which_clause_and_nothing_is_withheld():
+    """It was withheld at 10% with the registry's note beside the figure until POST-A-998."""
     from services.vendor_tds import resolve_resident_tds
     vendor = {"id": "v1", "pan": "AAACD1234E", "tds_applicable": True}
-    why = resolve_resident_tds(
-        vendor, "194J", 1_00_000_00, "2025-06-10", "f1", stores.CURRENT, None).why
-    assert "TECHNICAL services" in why
-    assert "OVER-deducted" in why
+    for section in ("194J", "194I"):
+        with pytest.raises(HTTPException) as asked:
+            resolve_resident_tds(vendor, section, 1_00_000_00, "2025-06-10", "f1", stores.CURRENT, None)
+        assert asked.value.status_code == 422 and f"{section}(a)" in asked.value.detail and f"{section}(b)" in asked.value.detail
 
 
 def test_a_single_limb_section_says_nothing_extra():

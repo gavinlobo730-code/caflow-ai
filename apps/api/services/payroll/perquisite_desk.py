@@ -15,6 +15,31 @@ from models.payroll_requests import PerquisiteRecordIn, PerquisiteValuationIn
 _db = db_provider.service_db
 
 
+def _not_said(body: PerquisiteValuationIn) -> list[str]:
+    """What the value of a benefit turns on and nobody gave (POST-A-998). A year's twelve months, a house the employer owns in a city of forty lakh, a car of
+    1.4 litres whose costs the employer bears: each stood in for an answer, and the value was recorded in the employee's taxable salary."""
+    asked: list[tuple[str, object]] = []
+    if body.accommodation:
+        asked += [("the salary for valuing benefits", body.salary_for_rule_3_paise), ("the months the accommodation was provided", body.accommodation_months),
+                  ("whether the employer owns the house or has it on lease", body.employer_owns_accommodation)]
+        if body.employer_owns_accommodation is True:
+            asked.append(("the city's population", body.population_lakh))
+        if body.employer_owns_accommodation is False:
+            asked.append(("the lease rent the employer pays", body.actual_lease_rent_paise))
+    if body.motor_car:
+        use = None if body.car_wholly_official is None or body.car_wholly_personal is None else True
+        asked.append(("how the car is used", use))
+        if use and not body.car_wholly_official:
+            asked += [("the months the car was provided", body.car_months), ("who bears the car's running costs", body.employer_bears_running_costs)]
+            if not body.car_wholly_personal:
+                asked += [("the engine's capacity", body.engine_litres), ("whether a driver is provided", body.with_driver), ("whether the car is electric", body.car_is_electric)]
+    if body.loan:
+        asked.append(("whether the loan is for the treatment of a disease the rule names", body.loan_for_specified_disease))
+        if body.loan_for_specified_disease is False:
+            asked += [("the most owed on the loan in the year", body.loan_maximum_outstanding_paise), ("the months the loan was owed", body.loan_months)]
+    return [what for what, given in asked if given is None]
+
+
 def value_perquisites(*, employee_id: str, body: PerquisiteValuationIn, current_user: dict):
     """Value an employee's perquisites under Rule 3 of the 1962 Rules, or Rule 15 of the 2026 Rules from FY 2026-27. Computes only.
 
@@ -30,17 +55,20 @@ def value_perquisites(*, employee_id: str, body: PerquisiteValuationIn, current_
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     assert_client_access(current_user, body.client_id)
+    unsaid = _not_said(body)
+    if unsaid:
+        raise HTTPException(status_code=422, detail="Nothing is valued yet. Enter " + (", ".join(unsaid[:-1]) + " and " if len(unsaid) > 1 else "") + unsaid[-1] + ".")
 
     result = perq_domain.PerquisiteResult()
 
     if body.accommodation:
         item, gaps = perq_domain.value_accommodation(
             fy=body.fy,
-            salary_for_rule_3_paise=body.salary_for_rule_3_paise,
-            population_lakh=body.population_lakh,
-            months=body.accommodation_months,
-            employer_owns=body.employer_owns_accommodation,
-            actual_lease_rent_paise=body.actual_lease_rent_paise,
+            salary_for_rule_3_paise=body.salary_for_rule_3_paise or 0,
+            population_lakh=body.population_lakh or 0,   # a leased house is valued without it
+            months=body.accommodation_months or 0,
+            employer_owns=body.employer_owns_accommodation is True,
+            actual_lease_rent_paise=body.actual_lease_rent_paise or 0,
             rent_recovered_from_employee_paise=body.rent_recovered_from_employee_paise,
         )
         result.items.append(item)
@@ -48,12 +76,12 @@ def value_perquisites(*, employee_id: str, body: PerquisiteValuationIn, current_
 
     if body.motor_car:
         item, gaps = perq_domain.value_motor_car(
-            fy=body.fy, is_electric=body.car_is_electric,
-            months=body.car_months, engine_litres=body.engine_litres,
-            employer_bears_running_costs=body.employer_bears_running_costs,
-            with_driver=body.with_driver,
-            wholly_official=body.car_wholly_official,
-            wholly_personal=body.car_wholly_personal,
+            fy=body.fy, is_electric=body.car_is_electric is True,
+            months=body.car_months or 0, engine_litres=body.engine_litres or 0,
+            employer_bears_running_costs=body.employer_bears_running_costs is True,
+            with_driver=body.with_driver is True,
+            wholly_official=body.car_wholly_official is True,
+            wholly_personal=body.car_wholly_personal is True,
             amount_recovered_paise=body.car_amount_recovered_paise,
             running_expenditure_paise=body.car_running_expenditure_paise,
             actual_cost_paise=body.car_actual_cost_paise,
@@ -65,11 +93,11 @@ def value_perquisites(*, employee_id: str, body: PerquisiteValuationIn, current_
     if body.loan:
         item, gaps = perq_domain.value_concessional_loan(
             fy=body.fy,
-            maximum_monthly_outstanding_paise=body.loan_maximum_outstanding_paise,
+            maximum_monthly_outstanding_paise=body.loan_maximum_outstanding_paise or 0,
             sbi_rate_bps_on_first_day=body.sbi_rate_bps,
             interest_actually_charged_paise=body.loan_interest_charged_paise,
-            months=body.loan_months,
-            for_specified_disease=body.loan_for_specified_disease,
+            months=body.loan_months or 0,
+            for_specified_disease=body.loan_for_specified_disease is True,
         )
         if item is not None:
             result.items.append(item)

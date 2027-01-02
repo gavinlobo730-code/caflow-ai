@@ -37,7 +37,7 @@ A_CHALLAN_BEFORE_THE_BILL = pr.deposit_position(TAX, [], True)
 def _moved(**kw):
     """The rule with every argument stated; `position` defaults to a deduction nothing has paid, and a test that is about
     another state says so."""
-    base = dict(bill_no="BILL-7", section="194J",
+    base = dict(bill_no="BILL-7", section="194J(B)",
                 credited_paise=5_00_000_00, tds_paise=TAX,
                 returned_taxable_paise=2_00_000_00, position=NOTHING_PAID)
     base.update(kw)
@@ -156,7 +156,7 @@ def test_position_is_required_so_a_caller_cannot_get_the_unpaid_answer_by_forget
     param = inspect.signature(credit_moved_after_deduction).parameters["position"]
     assert param.default is inspect.Parameter.empty and param.kind is inspect.Parameter.KEYWORD_ONLY
     with pytest.raises(TypeError):
-        credit_moved_after_deduction(bill_no="B", section="194J", credited_paise=5_00_000_00, tds_paise=TAX,
+        credit_moved_after_deduction(bill_no="B", section="194J(B)", credited_paise=5_00_000_00, tds_paise=TAX,
                                      returned_taxable_paise=2_00_000_00)
     assert not [p for p in inspect.signature(pr.deposit_state).parameters if p != "position"], (
         "the two columns nothing writes are no longer read here")
@@ -293,7 +293,7 @@ class _RegisterDB:
 def _bill(**kw):
     base = dict(id="b1", vendor_id="v1", bill_no="BILL-7", bill_date="2025-10-25",
                 status="received", taxable_amount_paise=5_00_000_00,
-                tds_paise=50_000_00, tds_rate_bps=1000, tds_section="194J",
+                tds_paise=50_000_00, tds_rate_bps=1000, tds_section="194J(B)",
                 debited_paise=0, credit_note_paise=0)
     base.update(kw)
     return base
@@ -522,7 +522,7 @@ def _e2e(monkeypatch):
                         "name": "Pinnacle Engineering", "state_code": "27",
                         "gstin": "27CCCCC2222C1Z5", "pan": "AAGCP7788R",
                         "residential_status": "resident",
-                        "tds_applicable": True, "tds_section": "194J",
+                        "tds_applicable": True, "tds_section": "194J(B)",
                         "opening_balance_paise": 0})
     return ve, pb, dn, pcn, db
 
@@ -660,7 +660,7 @@ def test_the_register_tells_a_noted_bill_from_an_unnoted_one_by_the_same_rule_th
         for increased in (0, 1):
             for tds in (0, 50_000_00):
                 moved = pr.credit_moved_after_deduction(
-                    bill_no="B", section="194J", credited_paise=5_00_000_00, tds_paise=tds,
+                    bill_no="B", section="194J(B)", credited_paise=5_00_000_00, tds_paise=tds,
                     returned_taxable_paise=returned, increased_taxable_paise=increased, position=NOTHING_PAID)
                 assert bool(moved) == pr.credit_has_moved(
                     tds_paise=tds, returned_taxable_paise=returned, increased_taxable_paise=increased)

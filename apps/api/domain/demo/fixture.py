@@ -1067,7 +1067,7 @@ _MSME = ["micro", "small", "medium", None, "small", None, "micro", "medium"]
 
 #: The §194 sections a practice actually withholds under. None means no
 #: withholding on that vendor.
-_TDS = ["194C", "194J", None, "194J", None, "194I", "194C", None]
+_TDS = ["194C", "194J(B)", None, "194J(B)", None, "194I(B)", "194C", None]
 
 
 def _parties(rng: random.Random, names: list[str], state: str, count: int,

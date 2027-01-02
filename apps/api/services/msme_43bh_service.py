@@ -182,7 +182,8 @@ def record_earlier_disallowance(db, *, firm_id: str, client_id: str, bill_id: st
 
 def for_financial_year(db, firm_id: str, client_id: str,
                        financial_year: str,
-                       bank_rate_bps: Optional[int] = None) -> dict:
+                       bank_rate_bps: Optional[int] = None,
+                       bank_rate_since_bps: Optional[int] = None) -> dict:
     """The §43B(h) working for one previous year, and what §16 charges on it.
 
     Every live bill is read, not only the year's own: an EARLIER year's bill
@@ -261,9 +262,9 @@ def for_financial_year(db, firm_id: str, client_id: str,
     # clock starts at the appointed day, which is exactly `outcome.due_by`, so
     # `late_amounts` reads the §43B(h) outcome instead of restating §15.
     #
-    # THE RATE IS THE ONE SUPPLIED, OR THE RBI'S OWN NOTICES where one rate
-    # covers an amount's period, and a named gap where the RBI changed it, so
-    # this always answers. See domain/income_tax/msmed_interest.py.
+    # THE RATE IS THE ONE SUPPLIED, OR THE RBI'S OWN NOTICES rest by rest. A
+    # rest after the day those notices were last read takes the rate recorded
+    # for the days since, and waits for one where there is none (POST-A-998). See domain/income_tax/msmed_interest.py.
     by_id = {b.bill_id: b for b in bills}
     late: list = []
     for outcome in result.bills:
@@ -271,7 +272,7 @@ def for_financial_year(db, firm_id: str, client_id: str,
         if bill is not None:
             late.extend(_msmed.late_amounts(bill, outcome))
     out["msmed_interest"] = _msmed.compute(
-        late, financial_year=financial_year, bank_rate_bps=bank_rate_bps).to_dict()
+        late, financial_year=financial_year, bank_rate_bps=bank_rate_bps, bank_rate_since_bps=bank_rate_since_bps).to_dict()
     # THE OTHER DIRECTION ON A CARRIED-OVER BILL (ACC-14, POST-B-124). Its expense was claimed in a year whose return was prepared elsewhere, so
     # it is out of the computation above; but what that return disallowed comes back when it is paid here. The CA states the amount on the
     # bill (migration 871). A bill with nothing stated is NAMED: a nil would read as "none".

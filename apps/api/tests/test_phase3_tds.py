@@ -195,7 +195,7 @@ def test_the_reconciliation_finds_a_deduction_the_api_created(client):
     """
     made = client.post("/api/tds-workspace/deductions", headers=_HEADERS, json={
         "client_id": _CLIENT_ID, "deductee_name": "Sharma & Co",
-        "deductee_pan": "ABCCE1234F", "section": "194J",
+        "deductee_pan": "ABCCE1234F", "section": "194J(B)",
         "payment_amount_paise": 5_00_000_00, "transaction_date": "2025-06-10",
     })
     assert made.json()["success"] is True, made.json()
@@ -205,7 +205,7 @@ def test_the_reconciliation_finds_a_deduction_the_api_created(client):
     resp = client.post("/api/tds-workspace/form26as/upload", headers=_HEADERS, json={
         "client_id": _CLIENT_ID, "financial_year": "2025-26",
         "raw_data": {"tds_entries": [
-            {"pan": "ABCCE1234F", "section": "194J", "amount_paise": tds_paise}]},
+            {"pan": "ABCCE1234F", "section": "194J(B)", "amount_paise": tds_paise}]},
     })
     summary = resp.json()["data"]["reconciliation_result"]["summary"]
     assert summary["total_book"] == 1, (
@@ -253,7 +253,7 @@ def test_a_book_side_in_the_request_is_ignored_and_said_so(client):
         "client_id": _CLIENT_ID, "financial_year": "2025-26",
         "raw_data": {
             "tds_entries": [{"pan": "ABCCE1234F", "section": "194C", "amount_paise": 10000}],
-            "book_deductions": [{"deductee_pan": "ZZZCZ9999Z", "section": "194I",
+            "book_deductions": [{"deductee_pan": "ZZZCZ9999Z", "section": "194I(B)",
                                  "amount_paise": 99999}],
         },
     })
@@ -279,14 +279,14 @@ def test_a_portal_row_the_register_lacks_reaches_the_response(client):
 def test_form26as_reconciliation(client):
     """IT Act s.285BB — 26AS reconciliation: 2 deductions, 1 mismatch."""
     _seed_register(deductee_pan="ABCCE1234F", section="194C", tds_paise=10000)
-    _seed_register(deductee_pan="FGHCJ5678K", section="194I", tds_paise=25000)
+    _seed_register(deductee_pan="FGHCJ5678K", section="194I(B)", tds_paise=25000)
     body = {
         "client_id": _CLIENT_ID,
         "financial_year": "2025-26",
         "raw_data": {
             "tds_entries": [
                 {"pan": "ABCCE1234F", "section": "194C", "amount_paise": 10000},
-                {"pan": "FGHCJ5678K", "section": "194I", "amount_paise": 20000},
+                {"pan": "FGHCJ5678K", "section": "194I(B)", "amount_paise": 20000},
             ],
         },
     }

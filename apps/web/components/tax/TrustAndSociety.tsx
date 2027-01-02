@@ -25,7 +25,7 @@ export function useTrustAndSociety() {
   const [inWriting, setInWriting] = useState<YesNo>("");
   const [sharesKnown, setSharesKnown] = useState<YesNo>("");
   const [exception, setException] = useState("");
-  const [societyRegime, setSocietyRegime] = useState("normal");
+  const [societyRegime, setSocietyRegime] = useState("");
   const [amounts, setAmounts] = useState(AMOUNTS);
 
   /** The assessee-kind answer's part about these two, or null for a client that is neither. */
@@ -57,7 +57,7 @@ export function useTrustAndSociety() {
                                         anonymous_donations_115bbc_paise: toPaise(amounts.anonymous) } : {}),
       } : {}),
       ...(isSociety ? {
-        society_regime: societyRegime, deduction_80p_paise: toPaise(amounts.deduction80p),
+        society_regime: societyRegime || null, deduction_80p_paise: toPaise(amounts.deduction80p),
         society_other_income_paise: societyRegime === "115BAE" && amounts.societyOther.trim() ? toPaise(amounts.societyOther) : null,
       } : {}),
     }),
@@ -138,6 +138,6 @@ export function TrustAndSocietyQuestions({ state: s, fy }: { state: TrustAndSoci
 /** A co-operative society's choice of rates, where the screen offers a company its own. */
 export function SocietyRegimePicker({ state: s, fy }: { state: TrustAndSocietyState; fy: string }) {
   const say = actWords(fy);
-  return <Pick label="Society's rates" value={s.societyRegime} onChange={s.setSocietyRegime} choices={[
+  return <Pick label="Society's rates" value={s.societyRegime} onChange={s.setSocietyRegime} blank="Choose" choices={[
     { key: "normal", label: "10%, 20% and 30%" }, { key: "115BAD", label: say("§115BAD — 22%") }, { key: "115BAE", label: say("§115BAE — 15%, new manufacturing") }]} />;
 }

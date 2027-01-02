@@ -29,7 +29,7 @@ import { PapersButton } from "@/components/documents/RecordPapers";
 import { toast } from "@/components/ui/use-toast";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
-import { minorHeadLabel } from "@/lib/tds/minorHead";
+import { MINOR_HEAD_LABEL, minorHeadLabel } from "@/lib/tds/minorHead";
 import { DateInput } from "@/components/ui/date-input";
 import { Input, Select } from "@/components/ui/field";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
@@ -327,7 +327,7 @@ function DeductionsTab({ clientId }: { clientId: string }) {
 
 // `deduction_month` (POST-A-267): on a salary challan, the wage month (YYYY-MM) whose tax it deposits; blank on any other. The server
 // refuses it on another section or outside the challan's quarter, in words, and says what it closed on the compliance calendar.
-const EMPTY_CHALLAN_FORM = { challan_no: "", challan_date: "", bsr_code: "", section: "", amount_rupees: "", financial_year: "", quarter: "Q1", deduction_month: "" };
+const EMPTY_CHALLAN_FORM = { challan_no: "", challan_date: "", bsr_code: "", section: "", amount_rupees: "", surcharge_rupees: "", interest_rupees: "", penalty_rupees: "", financial_year: "", quarter: "", minor_head: "", deduction_month: "" };
 
 function ChallansTab({ clientId }: { clientId: string }) {
   // Recording a challan or a certificate and preparing a return ask `tds` `compute`; a Reviewer's is read only (POST-A-455).
@@ -353,7 +353,9 @@ function ChallansTab({ clientId }: { clientId: string }) {
     : !form.challan_no.trim() ? "Challan number: enter the serial number printed on the challan."
     : !form.bsr_code.trim() ? "BSR code: enter the code of the bank branch printed on the challan."
     : !form.section.trim() ? "TDS section: enter the section this challan pays, for example 194C."
-    : !form.financial_year.trim() ? "Financial year: enter it as 2026-27." : null;
+    : !form.financial_year.trim() ? "Financial year: enter it as 2026-27."
+    : !form.quarter ? "Quarter: choose the quarter whose tax this challan pays."
+    : !form.minor_head ? "Minor head: choose the one printed on the challan." : null;
   const refusal = useDateRefusal(dates.first ?? challanMissing);
   // Why the last Save was refused (this screen's own sentence or the server's). The form stays open with it, and with what was typed.
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -392,10 +394,10 @@ function ChallansTab({ clientId }: { clientId: string }) {
     if (dates.first ?? challanMissing) { refusal.refuse(); return; }
     // Rupees typed, integer paise sent, through the exact parser rather than
     // parseInt (which would read "1,24,500" as 1) or Math.round(x * 100).
-    const { amount_rupees, ...challan } = form;
-    const amount = paiseFromRupeeInput(amount_rupees);
-    if (amount === null || amount < 0) {
-      toast({ title: "Amount must be a non-negative amount in rupees, e.g. 124500 or 124500.50.", variant: "destructive" });
+    const { amount_rupees, surcharge_rupees, interest_rupees, penalty_rupees, minor_head, ...challan } = form;
+    const [amount, surcharge, interest, penalty] = [amount_rupees, surcharge_rupees, interest_rupees, penalty_rupees].map(paiseFromRupeeInput);
+    if (amount === null || amount < 0 || surcharge === null || interest === null || penalty === null) {
+      toast({ title: "Each amount must be a non-negative amount in rupees, e.g. 124500 or 124500.50.", variant: "destructive" });
       return;
     }
     setSaving(true);
@@ -403,7 +405,8 @@ function ChallansTab({ clientId }: { clientId: string }) {
       // THE RESULT IS READ. It was awaited and dropped, so a refusal closed the form, emptied it, and the challan the CA believed was recorded was not.
       const res = await apiFetch("/api/tds-workspace/challans", {
         method: "POST",
-        body: JSON.stringify({ ...challan, client_id: clientId, amount_paise: amount } satisfies Body<"POST /api/tds-workspace/challans">),
+        body: JSON.stringify({ ...challan, client_id: clientId, amount_paise: amount, surcharge_paise: surcharge, interest_paise: interest, penalty_paise: penalty,
+          minor_head: minor_head === "400" ? "400" : "200" } satisfies Body<"POST /api/tds-workspace/challans">),
       });
       if (!res?.success) {
         setSaveError(res?.error ?? "The challan was not recorded.");
@@ -457,6 +460,9 @@ function ChallansTab({ clientId }: { clientId: string }) {
               { key: "bsr_code", placeholder: "BSR Code (7 digits)" },
               { key: "section", placeholder: "Section (e.g. 194C, or 206C for TCS)" },
               { key: "amount_rupees", placeholder: "Amount (₹)" },
+              { key: "surcharge_rupees", placeholder: "Of it, surcharge (₹), if any" },
+              { key: "interest_rupees", placeholder: "Of it, interest (₹), if any" },
+              { key: "penalty_rupees", placeholder: "Of it, late-filing fee (₹), if any" },
               { key: "financial_year", placeholder: "FY (e.g. 2025-26)" },
               { key: "deduction_month", placeholder: "Wage month, salary challans only (e.g. 2025-07)" },
             ].map(({ key, placeholder, date }: { key: string; placeholder: string; date?: boolean }) => date ? (
@@ -477,7 +483,12 @@ function ChallansTab({ clientId }: { clientId: string }) {
             ))}
             <Select aria-label="Quarter" value={form.quarter} onChange={(e) => setForm((f) => ({ ...f, quarter: e.target.value }))}
               className="py-1.5 w-auto">
+              <option value="">Quarter</option>
               {["Q1", "Q2", "Q3", "Q4"].map((q) => <option key={q}>{q}</option>)}
+            </Select>
+            <Select aria-label="Minor head" value={form.minor_head} onChange={(e) => setForm((f) => ({ ...f, minor_head: e.target.value }))} className="py-1.5 w-auto">
+              <option value="">Minor head</option>
+              {(["200", "400"] as const).map((h) => <option key={h} value={h}>{MINOR_HEAD_LABEL[h]}</option>)}
             </Select>
           </div>
           {(saveError || refusal.shown) && <p role="alert" className="text-xs text-state-problem">{saveError || refusal.shown}</p>}

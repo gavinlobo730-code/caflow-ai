@@ -143,7 +143,7 @@ export type AdvanceVoucherIn = {
   kind: "receipt_voucher" | "refund_voucher";
   amount_paise?: number | null;
   description?: string;
-  reverse_charge?: boolean;
+  reverse_charge: boolean;
   document_no?: string | null;
   document_date?: string | null;
 };
@@ -310,7 +310,7 @@ export type ArrearsReliefIn = {
   receipt_fy: string;
   total_income_receipt_year_paise: number;
   arrears?: ArrearSliceIn[];
-  use_new_regime?: boolean;
+  use_new_regime: boolean;
   form_10e_acknowledgement?: string | null;
 };
 export type ArticleCreateIn = {
@@ -459,7 +459,7 @@ export type BankAccountIn = {
   bank_name: string;
   account_no: string;
   ifsc?: string | null;
-  account_type?: string;
+  account_type: string;
   opening_balance_paise?: number;
   opening_balance_date?: string | null;
   coa_account_id?: string | null;
@@ -567,9 +567,9 @@ export type BillInclusiveRateIn = {
   client_id: string;
   inclusive_paise: number;
   basis: "unit" | "line";
-  quantity?: number;
+  quantity: number;
   gst_rate_bps: number;
-  has_cess?: boolean;
+  has_cess: boolean;
 };
 export type BillOfEntryIn = {
   client_id: string;
@@ -586,11 +586,11 @@ export type BillOfEntryIn = {
   cess_paise?: number;
   ineligible_igst_paise?: number;
   ineligible_cess_paise?: number;
-  is_sez?: boolean;
+  is_sez: boolean;
   payment_account_id?: string | null;
   duty_expense_account_id?: string | null;
   notes?: string | null;
-  is_deferred?: boolean;
+  is_deferred: boolean;
   deferral_class?: "aeo_tier_two" | "aeo_tier_three" | "manufacturer_importer" | null;
   returned_for_payment_on?: string | null;
   duty_due_on?: string | null;
@@ -663,7 +663,7 @@ export type BillingScheduleIn = {
   arrangement: string;
   cadence: string;
   amount_paise: number;
-  gst_rate?: number;
+  gst_rate: number;
   service_id: string;
   sac_code: string;
   next_run_date?: string | null;
@@ -933,7 +933,7 @@ export type ChallanReturnIn = {
   job_worker_challan_no?: string | null;
   job_worker_challan_date?: string | null;
   nature_of_job_work?: string | null;
-  lot_kind?: "back_from_the_same_worker" | "back_from_another_worker" | "supplied_from_the_premises";
+  lot_kind: "back_from_the_same_worker" | "back_from_another_worker" | "supplied_from_the_premises";
   other_worker_name?: string | null;
   other_worker_gstin?: string | null;
   other_worker_state_code?: string | null;
@@ -1000,15 +1000,15 @@ export type ChapterVIAInput = {
   education_loan_year?: number | null;
   housing_loan_extra_interest_paise?: number;
   housing_loan_sanctioned_on?: string | null;
-  has_disabled_dependant?: boolean;
-  dependant_disability_is_severe?: boolean;
-  assessee_is_disabled?: boolean;
-  assessee_disability_is_severe?: boolean;
+  has_disabled_dependant: boolean;
+  dependant_disability_is_severe: boolean;
+  assessee_is_disabled: boolean;
+  assessee_disability_is_severe: boolean;
   specified_disease_spend_paise?: number;
   specified_disease_reimbursed_paise?: number;
-  patient_is_senior?: boolean;
+  patient_is_senior: boolean;
   rent_paid_paise?: number;
-  receives_hra?: boolean;
+  receives_hra: boolean;
 };
 export type ChartGroupChangeIn = {
   client_id: string;
@@ -1034,7 +1034,7 @@ export type ChecklistItemUpdateIn = {
 };
 export type ChecklistStartIn = {
   client_id: string;
-  entity_type?: string | null;
+  entity_type: string | null;
   notes?: string | null;
 };
 export type ChecklistStepIn = {
@@ -1066,8 +1066,8 @@ export type ClaimKindIn = {
   pf_wages: boolean;
   esi_wages: boolean;
   tax_free: "both" | "old" | "none";
-  is_flexible?: boolean;
-  needs_bill?: boolean;
+  is_flexible: boolean;
+  needs_bill: boolean;
   month_limit_paise?: number | null;
   year_limit_paise?: number | null;
   is_active?: boolean;
@@ -1087,7 +1087,7 @@ export type Clause40LedgerIn = {
 };
 export type ClientAccessBody = {
   client_name: string;
-  access?: "full" | "read_only";
+  access: "full" | "read_only";
   until?: string | null;
   note?: string | null;
 };
@@ -1201,7 +1201,7 @@ export type ComputationDecisionRequest = {
 export type Compute44ADARequest = {
   fy?: string | null;
   assessee_kind: "individual" | "huf" | "aop" | "boi" | "trust" | "firm" | "llp" | "domestic_company" | "cooperative_society";
-  is_resident?: boolean;
+  is_resident: boolean;
   gross_receipts_paise: number;
   cash_receipts_paise?: number;
   declared_income_paise?: number | null;
@@ -1209,7 +1209,7 @@ export type Compute44ADARequest = {
 export type Compute44ADRequest = {
   fy?: string | null;
   assessee_kind: "individual" | "huf" | "aop" | "boi" | "trust" | "firm" | "llp" | "domestic_company" | "cooperative_society";
-  is_resident?: boolean;
+  is_resident: boolean;
   turnover_paise: number;
   digital_turnover_paise?: number;
   cash_receipts_paise?: number;
@@ -1228,7 +1228,7 @@ export type ComputeAdvanceTaxRequest = {
   estimated_tax_paise: number;
   installments?: AdvanceTaxInstallmentInput[];
   unforeseen_income?: UnforeseenIncomeInput[];
-  is_presumptive_44ad_44ada?: boolean;
+  is_presumptive_44ad_44ada: boolean;
   tds_tcs_paise?: number;
   relief_paise?: number;
   entity_type?: string | null;
@@ -1259,13 +1259,13 @@ export type ComputeITRRequest = {
   trust_income_paise?: number;
   specified_income_115bbi_paise?: number;
   anonymous_donations_115bbc_paise?: number;
-  society_regime?: "normal" | "115BAD" | "115BAE";
+  society_regime?: "normal" | "115BAD" | "115BAE" | null;
   society_other_income_paise?: number | null;
   deduction_80p_paise?: number;
   company_other_income_paise?: number | null;
   company_is_registered_charity?: boolean;
-  is_resident?: boolean;
-  company_regime?: string;
+  is_resident: boolean;
+  company_regime?: "normal" | "115BAA" | "115BAB" | null;
   special_purpose_vehicle?: boolean | null;
   turnover_in_reference_year_paise?: number | null;
   book_profit_paise?: number | null;
@@ -1285,13 +1285,13 @@ export type ComputeITRRequest = {
   capital_gains_ltcg_other_paise?: number;
   capital_gains_before_split?: GainsBeforeSplitIn | null;
   exempt_income_paise?: number;
-  use_new_regime?: boolean;
-  is_senior_citizen?: boolean;
-  is_very_senior_citizen?: boolean;
+  use_new_regime: boolean;
+  is_senior_citizen: boolean;
+  is_very_senior_citizen: boolean;
   s80c?: S80CInput;
   nps_80ccd1b_paise?: number;
   employer_nps_80ccd2_paise?: number;
-  is_government_employee?: boolean;
+  is_government_employee: boolean;
   salary_for_80ccd2_paise?: number | null;
   s80d?: S80DInput;
   chapter_vi_a?: ChapterVIAInput;
@@ -1321,8 +1321,8 @@ export type ComputeSection234ABRequest = {
   return_furnished_on?: string | null;
   assessment_date?: string | null;
   entity_type?: string | null;
-  has_tax_audit_engagement?: boolean;
-  has_transfer_pricing_report?: boolean;
+  has_tax_audit_engagement: boolean;
+  has_transfer_pricing_report: boolean;
 };
 export type ContingentLiability = {
   description: string;
@@ -1461,7 +1461,7 @@ export type CreateChallanRequest = {
   surcharge_paise?: number;
   interest_paise?: number;
   penalty_paise?: number;
-  minor_head?: "200" | "400";
+  minor_head: "200" | "400";
   deduction_month?: string | null;
 };
 export type CreateCompanyRequest = {
@@ -1735,7 +1735,7 @@ export type CustomerIn = {
   pincode?: string | null;
   opening_balance_paise?: number;
   opening_balance_date?: string | null;
-  credit_days?: number;
+  credit_days: number;
   credit_limit_paise?: number | null;
 };
 export type CustomerOnInvoice = {
@@ -1766,14 +1766,14 @@ export type CustomerUpdateIn = {
 export type CycleInclusiveRateIn = {
   client_id: string;
   inclusive_paise: number;
-  quantity?: number;
+  quantity: number;
   gst_rate_bps: number;
 };
 export type DSCCreate = {
   holder_name: string;
   pan?: string | null;
-  dsc_type?: string;
-  purpose?: string;
+  dsc_type: string;
+  purpose: string;
   issued_date?: string | null;
   expiry_date: string;
   issued_by?: string | null;
@@ -1807,7 +1807,7 @@ export type DebitNoteIn = {
   reason?: string | null;
   goods_returned?: boolean | null;
   is_interstate?: boolean | null;
-  is_reverse_charge?: boolean;
+  is_reverse_charge: boolean;
   notes?: string | null;
   document_url?: string | null;
   registration_gstin?: string | null;
@@ -1838,12 +1838,12 @@ export type DeclarationIn = {
   client_id: string;
   employee_id: string;
   fy: string;
-  regime?: string;
+  regime: string;
   rent_paid_declared_paise?: number;
   landlord_name?: string | null;
   landlord_address?: string | null;
   landlord_pan?: string | null;
-  rent_is_metro?: boolean;
+  rent_is_metro: boolean;
   lta_declared_paise?: number;
   home_loan_interest_declared_paise?: number;
   lender_name?: string | null;
@@ -1962,8 +1962,8 @@ export type DepositIn = {
   interest_terms?: "paid_out" | "at_maturity" | "compounded" | null;
   compounding_months?: 1 | 3 | 6 | 12 | null;
   days_left_terms?: "simple_365" | "simple_actual" | "none" | null;
-  is_auto_renewed?: boolean;
-  tds_applicable?: boolean;
+  is_auto_renewed: boolean;
+  tds_applicable: boolean;
   notes?: string | null;
 };
 export type DepreciationIn = {
@@ -1989,7 +1989,7 @@ export type DisallowanceStatusRequest = {
   status: string;
 };
 export type DisposalIn = {
-  disposal_type?: string;
+  disposal_type: string;
   sale_proceeds_paise?: number;
   disposal_date?: string | null;
   notes?: string | null;
@@ -2079,8 +2079,8 @@ export type DocumentTypeIn = {
 export type Donation80GInput = {
   description?: string;
   amount_paise?: number;
-  deduction_pct?: number;
-  subject_to_qualifying_limit?: boolean;
+  deduction_pct: number;
+  subject_to_qualifying_limit: boolean;
   paid_in_cash?: boolean | null;
 };
 export type DraftFigures = {
@@ -2096,8 +2096,8 @@ export type DraftLine = {
   what?: string | null;
   quantity?: number | string;
   amount_paise?: number | null;
-  for_one?: boolean;
-  includes_gst?: boolean;
+  for_one: boolean;
+  includes_gst: boolean;
   gst_percent_said?: string | null;
 };
 export type DriftDocuments = {
@@ -2173,12 +2173,12 @@ export type EmailTemplateUpsert = {
 };
 export type EmployeeDeclarationIn = {
   fy: string;
-  regime?: string;
+  regime: string;
   rent_paid_declared_paise?: number;
   landlord_name?: string | null;
   landlord_address?: string | null;
   landlord_pan?: string | null;
-  rent_is_metro?: boolean;
+  rent_is_metro: boolean;
   lta_declared_paise?: number;
   home_loan_interest_declared_paise?: number;
   lender_name?: string | null;
@@ -2217,8 +2217,8 @@ export type EmployeeIn = {
   lta_paise?: number;
   medical_paise?: number;
   special_allowance_paise?: number;
-  pf_applicable?: boolean;
-  esi_applicable?: boolean;
+  pf_applicable: boolean;
+  esi_applicable: boolean;
   pt_applicable?: boolean | null;
   pt_state?: string | null;
   pt_local_body?: "greater_chennai" | "elsewhere" | null;
@@ -2230,11 +2230,11 @@ export type EmployeeIn = {
   bank_account_no?: string | null;
   bank_ifsc?: string | null;
   bank_name?: string | null;
-  eps_eligible?: boolean;
-  eps_deferred_to_60?: boolean;
+  eps_eligible: boolean;
+  eps_deferred_to_60: boolean;
   esi_disability_relief_from?: string | null;
-  person_with_disability?: boolean;
-  gratuity_act_covered?: boolean;
+  person_with_disability: boolean;
+  gratuity_act_covered: boolean;
   pf_on_actual_wages?: boolean | null;
   pf_on_actual_wages_from?: string | null;
   pf_on_actual_wages_reference?: string | null;
@@ -2481,7 +2481,7 @@ export type ExpenseLineIn = {
 };
 export type ExportJobIn = {
   client_id?: string | null;
-  kind?: "books" | "statements" | "payroll" | "documents" | "edit_log";
+  kind: "books" | "statements" | "payroll" | "documents" | "edit_log";
 };
 export type ExportRequestIn = {
   notes?: string | null;
@@ -2558,7 +2558,7 @@ export type FirmHsnRateHistoryIn = {
   gst_rate_pct: number;
   cess_rate_pct?: number | null;
   cess_specific_paise_per_unit?: number | null;
-  supply_type?: string;
+  supply_type: string;
   effective_from: string;
   effective_to?: string | null;
   notes?: string | null;
@@ -2582,7 +2582,7 @@ export type FixedAssetIn = {
   client_id: string;
   asset_name: string;
   asset_code?: string | null;
-  asset_category?: string;
+  asset_category: string;
   purchase_date: string;
   purchase_cost_paise: number;
   salvage_value_paise?: number;
@@ -2595,7 +2595,7 @@ export type FixedAssetIn = {
   component_of?: string | null;
   it_block_key?: string | null;
   put_to_use_date?: string | null;
-  acquisition_mode?: string;
+  acquisition_mode: string;
   vendor_id?: string | null;
   purchase_bill_id?: string | null;
   bank_account_id?: string | null;
@@ -2799,7 +2799,7 @@ export type GenerateBody = {
 };
 export type GiveBody = {
   client_id: string;
-  access?: "full" | "read_only";
+  access: "full" | "read_only";
   ends_on?: string | null;
   user_id?: string | null;
 };
@@ -3345,7 +3345,7 @@ export type HRAInput = {
   basic_salary_paise?: number;
   hra_received_paise?: number;
   rent_paid_paise?: number;
-  is_metro?: boolean;
+  is_metro: boolean;
 };
 export type HeadingsIn = {
   client_id: string;
@@ -3410,14 +3410,14 @@ export type ImpairmentIn = {
   client_id: string;
   valued_on: string;
   note?: string | null;
-  together?: boolean;
+  together: boolean;
   selling_price_paise?: number | null;
   value_in_use_paise?: number | null;
   assets: RecoverableAsset[];
   reason: string;
   unit_name?: string | null;
   selling_price_basis?: string | null;
-  value_in_use_estimated?: boolean;
+  value_in_use_estimated: boolean;
   discount_rate_percent?: number | string | null;
   earlier_discount_rate_percent?: number | string | null;
   kind: "impairment";
@@ -3426,14 +3426,14 @@ export type ImpairmentReversalIn = {
   client_id: string;
   valued_on: string;
   note?: string | null;
-  together?: boolean;
+  together: boolean;
   selling_price_paise?: number | null;
   value_in_use_paise?: number | null;
   assets: ReversedAsset[];
   reason: string;
   unit_name?: string | null;
   selling_price_basis?: string | null;
-  value_in_use_estimated?: boolean;
+  value_in_use_estimated: boolean;
   discount_rate_percent?: number | string | null;
   earlier_discount_rate_percent?: number | string | null;
   kind: "impairment_reversal";
@@ -3478,10 +3478,10 @@ export type InLieuReliefIn = {
   receipt_fy: string;
   amount_in_income_paise: number;
   total_income_receipt_year_paise: number;
-  use_new_regime?: boolean;
+  use_new_regime: boolean;
   service_years?: number | null;
   unexpired_years?: number | null;
-  voluntary_retirement_exemption_claimed?: boolean;
+  voluntary_retirement_exemption_claimed: boolean;
   earlier?: EarlierYearIn[];
   form_10e_acknowledgement?: string | null;
 };
@@ -3489,11 +3489,11 @@ export type InclusiveRateIn = {
   client_id: string;
   inclusive_paise: number;
   basis: "unit" | "line";
-  quantity?: number;
+  quantity: number;
   gst_rate_bps: number;
   discount_percent_bps?: number | null;
   discount_paise?: number | null;
-  has_cess?: boolean;
+  has_cess: boolean;
 };
 export type InstalmentIn = {
   instalment_no?: number | null;
@@ -3808,7 +3808,7 @@ export type LateInterestDraftIn = {
   customer_id: string;
   as_of_date?: string | null;
   invoice_ids?: string[] | null;
-  document?: "invoice" | "debit_note";
+  document: "invoice" | "debit_note";
 };
 export type LateInterestTermsIn = {
   client_id: string;
@@ -3885,12 +3885,12 @@ export type LeaveKindIn = {
   days?: number | string | null;
   work_days?: number | null;
   needs_days?: number | null;
-  carries?: boolean;
+  carries: boolean;
   carry_most?: number | string | null;
-  half_days?: boolean;
-  holidays_inside_count?: boolean;
-  counts_as_worked?: boolean;
-  paid_on_leaving?: boolean;
+  half_days: boolean;
+  holidays_inside_count: boolean;
+  counts_as_worked: boolean;
+  paid_on_leaving: boolean;
   from_year: number;
   is_active?: boolean;
 };
@@ -3990,7 +3990,7 @@ export type LlpPartnerIn = {
   kind: "individual" | "body_corporate";
   body_type?: "llp" | "company" | "foreign_llp" | "foreign_company" | "llp_outside_india" | "company_outside_india" | null;
   name: string;
-  designated?: boolean;
+  designated: boolean;
   identifier_kind?: "DPIN" | "PAN" | "PASSPORT" | "CIN" | "FCRN" | "LLPIN" | "FLLPIN" | "OTHER" | null;
   identifier?: string | null;
   address?: string | null;
@@ -4036,7 +4036,7 @@ export type LwfAmountsIn = {
   pay_by_months: number;
   pay_by_day: number;
   establishment: string;
-  from_people?: number;
+  from_people: number;
   leaves_out?: ("manager" | "supervisor" | "apprentice" | "other_work")[];
   notification_reference: string;
   notification_date: string;
@@ -4057,7 +4057,7 @@ export type ManualEntryCreate = {
   started_at: string;
   ended_at?: string | null;
   duration_minutes?: number | null;
-  is_billable?: boolean;
+  is_billable: boolean;
   hourly_rate_paise?: number | null;
   billable_rate_paise?: number | null;
 };
@@ -4103,7 +4103,7 @@ export type MatchingRuleIn = {
   description_pattern?: string | null;
   amount_min_paise?: number | null;
   amount_max_paise?: number | null;
-  txn_type?: string;
+  txn_type: string;
   priority?: number;
   match_field?: string;
   match_operator?: string;
@@ -4148,10 +4148,10 @@ export type MemberIn = {
   name: string;
   kind: "subsidiary" | "branch" | "associate" | "joint_venture";
   member_client_id?: string | null;
-  country?: string;
-  currency?: string;
+  country: string;
+  currency: string;
   operation?: "integral" | "non_integral" | null;
-  holding_bps?: number;
+  holding_bps: number;
   holding_changes?: HoldingChangeIn[];
   voting_bps?: number | null;
   control_nature?: string | null;
@@ -4163,7 +4163,7 @@ export type MemberIn = {
   reserves_at_control?: number;
   preference_at_control?: number;
   rate_at_control?: string | null;
-  minority_bears_losses?: boolean;
+  minority_bears_losses: boolean;
   left_out?: "temporary" | "restricted" | null;
   left_out_reason?: string | null;
 };
@@ -4596,7 +4596,7 @@ export type PTSlabBandIn = {
   from_paise: number;
   to_paise?: number | null;
   amount_paise: number;
-  basis?: string;
+  basis: string;
   months?: number[] | null;
 };
 export type PTSlabSetIn = {
@@ -4642,7 +4642,7 @@ export type PartnerFigures = {
 };
 export type PartnerPaymentInput = {
   remuneration_paise?: number;
-  is_working_partner?: boolean;
+  is_working_partner: boolean;
   interest_paise?: number;
   interest_rate_bps?: number | null;
 };
@@ -4675,11 +4675,11 @@ export type PayHeadIn = {
   name: string;
   side: "earning" | "deduction";
   nature: string;
-  pf_wages?: boolean;
-  esi_wages?: boolean;
-  taxable?: boolean;
-  follows_attendance?: boolean;
-  carries_forward?: boolean;
+  pf_wages: boolean;
+  esi_wages: boolean;
+  taxable: boolean;
+  follows_attendance: boolean;
+  carries_forward: boolean;
   is_active?: boolean;
 };
 export type PayloadGap = {
@@ -4736,34 +4736,34 @@ export type PerquisiteRecordIn = {
 export type PerquisiteValuationIn = {
   client_id: string;
   fy: string;
-  salary_for_rule_3_paise?: number;
-  accommodation?: boolean;
-  population_lakh?: number;
-  accommodation_months?: number;
-  employer_owns_accommodation?: boolean;
-  actual_lease_rent_paise?: number;
+  salary_for_rule_3_paise?: number | null;
+  accommodation: boolean;
+  population_lakh?: number | null;
+  accommodation_months?: number | null;
+  employer_owns_accommodation?: boolean | null;
+  actual_lease_rent_paise?: number | null;
   rent_recovered_from_employee_paise?: number;
-  motor_car?: boolean;
-  car_months?: number;
-  engine_litres?: number;
-  employer_bears_running_costs?: boolean;
-  with_driver?: boolean;
-  car_wholly_official?: boolean;
-  car_wholly_personal?: boolean;
+  motor_car: boolean;
+  car_months?: number | null;
+  engine_litres?: number | null;
+  employer_bears_running_costs?: boolean | null;
+  with_driver?: boolean | null;
+  car_wholly_official?: boolean | null;
+  car_wholly_personal?: boolean | null;
   car_amount_recovered_paise?: number;
   car_running_expenditure_paise?: number | null;
   car_actual_cost_paise?: number | null;
-  car_is_electric?: boolean;
-  loan?: boolean;
-  loan_maximum_outstanding_paise?: number;
+  car_is_electric?: boolean | null;
+  loan: boolean;
+  loan_maximum_outstanding_paise?: number | null;
   sbi_rate_bps?: number | null;
   loan_interest_charged_paise?: number;
-  loan_months?: number;
-  loan_for_specified_disease?: boolean;
+  loan_months?: number | null;
+  loan_for_specified_disease?: boolean | null;
   meals_provided?: number;
   cost_per_meal_paise?: number;
   gifts_total_paise?: number;
-  gifts_only_the_excess?: boolean;
+  gifts_only_the_excess: boolean;
 };
 export type PfRateIn = {
   client_id: string;
@@ -4804,7 +4804,7 @@ export type PlanIn = {
   health_insurance_80d_paise?: number;
   home_loan_interest_24b_paise?: number;
   other_deductions_paise?: number;
-  regime?: "old" | "new";
+  regime: "old" | "new";
   tax_paise?: number;
 };
 export type PortalDataRequestIn = {
@@ -4982,7 +4982,7 @@ export type PropertyFacts = {
   registration_date?: string | null;
   stamp_value_paise?: number | null;
   consideration_paise?: number | null;
-  mode?: "lumpsum" | "first" | "subsequent" | "last";
+  mode: "lumpsum" | "first" | "subsequent" | "last";
   previous_acknowledgement?: string | null;
   stamp_method?: "at_the_last" | "in_proportion" | null;
 };
@@ -5159,7 +5159,7 @@ export type PurchaseBillIn = {
   lines: PurchaseBillLineIn[];
   notes?: string | null;
   is_inter_state?: boolean;
-  is_reverse_charge?: boolean;
+  is_reverse_charge: boolean;
   currency?: string | null;
   exchange_rate?: number | string | null;
   document_url?: string | null;
@@ -5177,16 +5177,14 @@ export type PurchaseBillLineIn = {
   cost_centre_id?: string | null;
   description: string;
   hsn_sac?: string | null;
-  quantity?: number;
+  quantity: number;
   unit?: string | null;
   rate_paise: number;
   printed_value_paise?: number | null;
-  gst_rate_percent?: number;
-  is_service?: boolean;
-  tds_applicable?: boolean;
+  gst_rate_percent: number;
   expense_account_id?: string | null;
   service_catalogue_id?: string | null;
-  itc_eligible?: boolean;
+  itc_eligible: boolean;
   blocked_credit_reason?: string | null;
   untaxed_kind?: string | null;
   purchase_order_line_id?: string | null;
@@ -5341,7 +5339,7 @@ export type PurchaseCreditNoteIn = {
   purchase_bill_id?: string | null;
   reason?: string | null;
   is_interstate?: boolean | null;
-  is_reverse_charge?: boolean;
+  is_reverse_charge: boolean;
   notes?: string | null;
   document_url?: string | null;
   registration_gstin?: string | null;
@@ -5363,16 +5361,16 @@ export type PurchaseCreditNoteUpdateIn = {
 export type PurchaseNoteLineIn = {
   description: string;
   hsn_sac?: string | null;
-  quantity?: number;
+  quantity: number;
   unit?: string | null;
   rate_paise: number;
-  gst_rate_percent?: number;
+  gst_rate_percent: number;
   is_service?: boolean | null;
   service_catalogue_id?: string | null;
   cess_rate_bps?: number | null;
   cess_specific_paise_per_unit?: number | null;
   cost_centre_id?: string | null;
-  itc_eligible?: boolean;
+  itc_eligible: boolean;
   blocked_credit_reason?: string | null;
 };
 export type PurchaseOrderIn = {
@@ -5414,7 +5412,7 @@ export type PurchasePaymentIn = {
   payment_date: string;
   amount_paise: number;
   purchase_bill_id?: string | null;
-  payment_mode?: string;
+  payment_mode: string;
   bank_account_id?: string | null;
   reference_no?: string | null;
   notes?: string | null;
@@ -5594,7 +5592,7 @@ export type ReceiptIn = {
   tds_txn?: number;
   writeoff_paise?: number;
   writeoff_kind?: "bad_debt" | "discount" | null;
-  payment_mode?: string;
+  payment_mode: string;
   bank_account_id?: string | null;
   reference_no?: string | null;
   notes?: string | null;
@@ -5669,7 +5667,7 @@ export type RecipientYearIn = {
   financial_year: string;
   turnover_paise?: number | null;
   quarters?: (number | null)[];
-  operating?: boolean;
+  operating: boolean;
 };
 export type ReclassifiedDocument = {
   doc_no: string;
@@ -5778,6 +5776,21 @@ export type RecordRequest = {
   ref?: object;
   filed_date?: string | null;
 };
+export type RecordedAssetBlock = {
+  assets_remain: boolean | null;
+  block_key: string;
+  client_id: string;
+  created_at: string;
+  created_by: string | null;
+  financial_year: string;
+  firm_id: string;
+  id: string;
+  itr_schedule_row: string | null;
+  notes: string | null;
+  opening_wdv_paise: number;
+  rate_percent: number;
+  updated_at: string;
+};
 export type RecoverableAsset = {
   asset_id: string;
   useful_life_years?: number | null;
@@ -5793,14 +5806,14 @@ export type RecurringBillLineIn = {
   description: string;
   hsn_sac?: string | null;
   unit?: string | null;
-  quantity?: number;
+  quantity: number;
   rate_paise: number;
-  gst_rate_percent?: number;
-  is_service?: boolean;
-  itc_eligible?: boolean;
+  gst_rate_percent: number;
+  is_service: boolean;
+  itc_eligible: boolean;
   blocked_credit_reason?: string | null;
   untaxed_kind?: string | null;
-  tds_applicable?: boolean;
+  tds_applicable: boolean;
   expense_account_id?: string | null;
 };
 export type RecurringBillTemplateIn = {
@@ -5813,7 +5826,7 @@ export type RecurringBillTemplateIn = {
   end_date?: string | null;
   notes?: string | null;
   is_inter_state?: boolean;
-  is_reverse_charge?: boolean;
+  is_reverse_charge: boolean;
   lines: RecurringBillLineIn[];
 };
 export type RecurringBillTemplateUpdateIn = {
@@ -5844,10 +5857,10 @@ export type RecurringLineIn = {
   service_catalogue_id: string;
   description: string;
   hsn_sac?: string | null;
-  quantity?: number;
+  quantity: number;
   rate_paise: number;
-  gst_rate_percent?: number;
-  is_service?: boolean;
+  gst_rate_percent: number;
+  is_service: boolean;
 };
 export type RecurringTemplateIn = {
   client_id: string;
@@ -5859,9 +5872,9 @@ export type RecurringTemplateIn = {
   end_date?: string | null;
   notes?: string | null;
   is_inter_state?: boolean;
-  supply_type?: string;
-  invoice_type?: string;
-  is_reverse_charge?: boolean;
+  supply_type: string;
+  invoice_type: string;
+  is_reverse_charge: boolean;
   lines: RecurringLineIn[];
 };
 export type RecurringTemplateUpdateIn = {
@@ -5892,7 +5905,7 @@ export type RefundIn = {
   credits: CreditPaidBack[];
   refund_date?: string | null;
   rupees_paise?: number | null;
-  payment_mode?: "bank" | "cash" | "cheque" | "upi" | "neft" | "rtgs" | "online";
+  payment_mode: "bank" | "cash" | "cheque" | "upi" | "neft" | "rtgs" | "online";
   bank_account_id?: string | null;
   reference_no?: string | null;
   notes?: string | null;
@@ -6322,9 +6335,9 @@ export type S80CInput = {
 };
 export type S80DInput = {
   self_family_premium_paise?: number;
-  self_family_is_senior?: boolean;
+  self_family_is_senior: boolean;
   parents_premium_paise?: number;
-  parents_is_senior?: boolean;
+  parents_is_senior: boolean;
   self_family_preventive_paise?: number;
   parents_preventive_paise?: number;
   self_family_medical_paise?: number;
@@ -6357,16 +6370,11 @@ export type SalaryRevisionIn = {
 export type SalaryStructureIn = {
   client_id: string;
   name: string;
-  basic_percent?: number;
-  hra_percent?: number;
-  da_percent?: number;
-  lta_percent?: number;
-  medical_paise?: number;
-  special_percent?: number;
-  pf_applicable?: boolean;
-  esi_applicable?: boolean;
-  pt_applicable?: boolean;
-  pt_state?: string | null;
+  basic_percent: number;
+  hra_percent: number;
+  da_percent: number;
+  lta_percent: number;
+  medical_paise: number;
 };
 export type SalesDebitNoteIn = {
   rate_basis?: "document_rate" | "own_day_rate" | null;
@@ -6530,10 +6538,10 @@ export type SalesInvoiceIn = {
 export type SalesInvoiceLineIn = {
   description: string;
   hsn_sac?: string | null;
-  quantity?: number;
+  quantity: number;
   unit?: string | null;
   rate_paise: number;
-  gst_rate_percent?: number;
+  gst_rate_percent: number;
   is_service?: boolean | null;
   service_catalogue_id?: string | null;
   cess_rate_bps?: number | null;
@@ -6694,10 +6702,10 @@ export type SalesInvoiceWithLines = {
 export type SalesNoteLineIn = {
   description: string;
   hsn_sac?: string | null;
-  quantity?: number;
+  quantity: number;
   unit?: string | null;
   rate_paise: number;
-  gst_rate_percent?: number;
+  gst_rate_percent: number;
   is_service?: boolean | null;
   service_catalogue_id?: string | null;
   cess_rate_bps?: number | null;
@@ -6748,7 +6756,7 @@ export type SaveAdvanceTaxRequest = {
   estimated_tax_paise: number;
   installments?: AdvanceTaxInstallmentInput[];
   unforeseen_income?: UnforeseenIncomeInput[];
-  is_presumptive_44ad_44ada?: boolean;
+  is_presumptive_44ad_44ada: boolean;
   tds_tcs_paise?: number;
   relief_paise?: number;
   entity_type?: string | null;
@@ -6782,7 +6790,7 @@ export type SaveGSTR3BRequest = {
 export type SaveWorksheetRequest = {
   client_id: string;
   financial_year: string;
-  use_new_regime?: boolean;
+  use_new_regime: boolean;
   payload: object;
 };
 export type SavedReturn = {
@@ -6812,6 +6820,12 @@ export type Section32BlockIn = {
   assets_remain?: boolean | null;
   notes?: string | null;
   itr_schedule_row?: string | null;
+};
+export type Section32BlockRemainsIn = {
+  client_id: string;
+  financial_year: string;
+  block_key: string;
+  assets_remain: boolean | null;
 };
 export type Section32BlockRowIn = {
   client_id: string;
@@ -6892,9 +6906,9 @@ export type ServiceCatalogueIn = {
   client_id: string;
   name: string;
   description?: string | null;
-  kind?: string;
+  kind: string;
   hsn_sac?: string | null;
-  gst_rate_bps?: number | null;
+  gst_rate_bps: number | null;
   default_rate_paise?: number;
   purchase_price_paise?: number | null;
   unit?: string | null;
@@ -6934,14 +6948,14 @@ export type SettlementIn = {
   fixed_term_contract_expired?: boolean;
   fixed_term_one_year_though_left_early?: boolean;
   on_retirement?: boolean | null;
-  is_government_employee?: boolean;
+  is_government_employee: boolean;
   salary_to_last_day_paise?: number;
   leave_days_encashed?: number;
   leave_encashment_paise?: number;
   bonus_accounting_year?: string | null;
-  bonus_rate_bps?: number;
-  bonus_months_worked?: number;
-  bonus_working_days?: number;
+  bonus_rate_bps?: number | null;
+  bonus_months_worked?: number | null;
+  bonus_working_days?: number | null;
   minimum_wage_monthly_paise?: number | null;
   notice_pay_recovered_paise?: number;
   loans_outstanding_paise?: number | null;
@@ -6959,14 +6973,14 @@ export type SettlementRecordIn = {
   fixed_term_contract_expired?: boolean;
   fixed_term_one_year_though_left_early?: boolean;
   on_retirement?: boolean | null;
-  is_government_employee?: boolean;
+  is_government_employee: boolean;
   salary_to_last_day_paise?: number;
   leave_days_encashed?: number;
   leave_encashment_paise?: number;
   bonus_accounting_year?: string | null;
-  bonus_rate_bps?: number;
-  bonus_months_worked?: number;
-  bonus_working_days?: number;
+  bonus_rate_bps?: number | null;
+  bonus_months_worked?: number | null;
+  bonus_working_days?: number | null;
   minimum_wage_monthly_paise?: number | null;
   notice_pay_recovered_paise?: number;
   loans_outstanding_paise?: number | null;
@@ -6976,7 +6990,7 @@ export type SettlementRecordIn = {
   gratuity_amount_actually_paid_paise?: number | null;
   average_last_ten_months_paise?: number | null;
   in_lieu?: InLieuIn[];
-  new_status?: string;
+  new_status: string;
   payment_date?: string | null;
 };
 export type SharedCostIn = {
@@ -7045,7 +7059,7 @@ export type StartTimerBody = {
   client_id?: string | null;
   engagement_id?: string | null;
   description?: string | null;
-  is_billable?: boolean;
+  is_billable: boolean;
 };
 export type StateLevy = {
   status: "worked_out" | "recorded" | "by_town" | "none" | "not_built";
@@ -7083,7 +7097,7 @@ export type StatementFileRequest = {
   client_id: string;
   financial_year: string;
   quarter: "Q1" | "Q2" | "Q3" | "Q4";
-  return_type?: "24Q" | "26Q" | "27Q" | "27EQ";
+  return_type: "24Q" | "26Q" | "27Q" | "27EQ";
   filed_before?: boolean | null;
   previous_token?: string;
   deductor_moved?: boolean | null;
@@ -7139,7 +7153,7 @@ export type StockAdjustmentIn = {
   quantity: number;
   direction: string;
   reason: string;
-  reverse_itc?: boolean;
+  reverse_itc: boolean;
   bills?: UnitsOnBill[] | null;
   itc_reversal_is_interstate?: boolean | null;
   reference_no?: string | null;
@@ -7244,9 +7258,9 @@ export type SuspendBody = {
 export type TDSAmountRequest = {
   section: string;
   payment_amount_paise: number;
-  is_company?: boolean;
+  is_company?: boolean | null;
   fy?: string | null;
-  has_pan?: boolean;
+  has_pan?: boolean | null;
   pan?: string | null;
   threshold_class?: string | null;
   payment_date?: string | null;
@@ -7309,7 +7323,7 @@ export type TaskUpdate = {
   estimated_minutes?: number | null;
 };
 export type TaxAuditFields = {
-  form_type?: "3CA-3CD" | "3CB-3CD";
+  form_type: "3CA-3CD" | "3CB-3CD";
   status?: "not_started" | "in_progress" | "completed" | "filed";
   auditor_name?: string | null;
   audit_date?: string | null;
@@ -7319,7 +7333,7 @@ export type TaxAuditFields = {
   turnover_paise?: number;
 };
 export type TaxAuditIn = {
-  form_type?: "3CA-3CD" | "3CB-3CD";
+  form_type: "3CA-3CD" | "3CB-3CD";
   status?: "not_started" | "in_progress" | "completed" | "filed";
   auditor_name?: string | null;
   audit_date?: string | null;
@@ -7462,7 +7476,6 @@ export type TcsRow = {
   section_1961: string;
   payment_code: string;
   payment_code_gap: string | null;
-  payment_code_assumption: string | null;
   nature_of_payment: string;
   payment_date: string;
   payment_amount_paise: number;
@@ -7738,7 +7751,7 @@ export type TreatyRateIn = {
   country_code: string;
   nature: string;
   rate_bps?: number | null;
-  no_article?: boolean;
+  no_article: boolean;
   article_ref?: string | null;
   notes?: string | null;
   rate_condition?: string | null;
@@ -7893,7 +7906,7 @@ export type UrpSupplyIn = {
   gstin?: string | null;
   financial_year: string;
   counterparty_pan?: string | null;
-  reverse_charge?: boolean;
+  reverse_charge: boolean;
   place_of_supply: string;
   supply_type?: string | null;
   rate_bps?: number | null;
@@ -7926,7 +7939,7 @@ export type VehicleFileRequest = {
   reason: 1 | 2 | 3 | 4;
   from_place: string;
   from_state?: string | null;
-  transport_mode?: "road" | "rail" | "air" | "ship";
+  transport_mode: "road" | "rail" | "air" | "ship";
   vehicle_number?: string | null;
   vehicle_type?: "regular" | "over_dimensional" | null;
   transport_doc_no?: string | null;
@@ -7952,7 +7965,7 @@ export type VendorIn = {
   opening_balance_date?: string | null;
   credit_days?: number | null;
   credit_limit_paise?: number | null;
-  tds_applicable?: boolean;
+  tds_applicable: boolean;
   tds_section?: string | null;
   tds_rate_bps?: number;
   interest_threshold_class?: string | null;
@@ -7966,9 +7979,9 @@ export type VendorIn = {
   tax_identification_number?: string | null;
   non_resident_payee_class?: string | null;
   section_195_nature_of_income?: string | null;
-  trc_on_file?: boolean;
-  form_10f_on_file?: boolean;
-  no_pe_declaration_on_file?: boolean;
+  trc_on_file: boolean;
+  form_10f_on_file: boolean;
+  no_pe_declaration_on_file: boolean;
   no_pe_declaration_on?: string | null;
   no_pe_declaration_ref?: string | null;
   treaty_rate_bps?: number | null;
@@ -8131,11 +8144,11 @@ export type YearUseRequest = {
 };
 export type _BulkInvoicesIn = {
   invoices: object[];
-  rates_include_gst?: boolean;
+  rates_include_gst: boolean;
 };
 export type _BulkPurchaseBillsIn = {
   bills: object[];
-  rates_include_gst?: boolean;
+  rates_include_gst: boolean;
 };
 export type _SendInvoiceBody = {
   to_email?: string | null;
@@ -8284,7 +8297,7 @@ export type routers__itr_workspace__CreateFilingRequest = {
   itr_form: string;
   computation_snapshot_id?: string | null;
   notes?: string | null;
-  return_type?: string;
+  return_type: string;
   original_filing_id?: string | null;
   original_acknowledgement_number?: string | null;
   original_filing_date?: string | null;
@@ -9028,6 +9041,7 @@ export interface RouteBodies {
   "PUT /api/income-tax/msme-43bh/carried-over": EarlierDisallowanceIn;
   "PUT /api/income-tax/regime-election": RegimeElectionIn;
   "PUT /api/income-tax/section-32/blocks": Section32BlockIn;
+  "PUT /api/income-tax/section-32/blocks/remains": Section32BlockRemainsIn;
   "PUT /api/income-tax/section-32/blocks/row": Section32BlockRowIn;
   "PUT /api/income-tax/section-32/business": Section32BusinessIn;
   "PUT /api/income-tax/tax-planning": PlanIn;
@@ -9152,5 +9166,6 @@ export interface RouteAnswers {
   "PUT /api/consolidation/adjustments/{adjustment_id}": GroupAdjustment;
   "PUT /api/consolidation/members/{member_id}": GroupMember;
   "PUT /api/consolidation/members/{member_id}/year": MemberYear;
+  "PUT /api/income-tax/section-32/blocks/remains": RecordedAssetBlock;
   "PUT /api/tds/statement-file/customer": KeptCustomer;
 }

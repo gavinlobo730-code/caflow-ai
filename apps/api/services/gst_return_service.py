@@ -316,8 +316,8 @@ def _posted_bills_unscoped(db, firm_id, client_id, start, end) -> list[dict]:
     return live + cancelled_later
 
 
-def _import_of_services_vendors(db, firm_id, client_id) -> set:
-    """Vendor ids whose supplies are an IMPORT OF SERVICES when reverse-charged.
+def _import_of_services_vendors(db, firm_id, client_id) -> tuple[set, dict]:
+    """(vendor ids whose supplies are an IMPORT OF SERVICES when reverse-charged, the names of those nobody has placed by id).
 
     GSTR-3B Table 4(A) gives an import of services its own line, 4(A)(2), and
     the only thing separating it from a domestic §9(3)/(4) supply on the books
@@ -326,20 +326,23 @@ def _import_of_services_vendors(db, firm_id, client_id) -> set:
 
     `residency.is_non_resident` rather than `== "non_resident"` because NULL is
     a real third state — "nobody has said" — and that module is where the
-    codebase already decides what it means. A NULL vendor stays on 4(A)(3),
-    which is where every one of them is today, so an unstated residency cannot
-    move a figure.
+    codebase already decides what it means. A GSTIN or a State on the supplier
+    says it is in India (IGST Act s.2(11): an import of services has its
+    supplier outside). One with none of the three is NAMED on the return
+    (`_reverse_charge_from_a_supplier_nobody_placed`, POST-A-998): its credit
+    stands on 4(A)(3) and the total does not turn on it, but the row does.
 
     One read of the client's vendor list per return, not one per bill: this is
     a few dozen rows against a register of thousands, and CLAUDE.md's rule is
     that what crosses the wire is proportional to the ANSWER.
     """
-    from domain.tds.residency import is_non_resident
+    from domain.tds.residency import is_classified, is_non_resident
 
-    rows = fetch_all(lambda: db.table("vendors").select("id, residential_status")
+    rows = fetch_all(lambda: db.table("vendors").select("id, name, residential_status, gstin, state_code")
             .eq("firm_id", firm_id).eq("client_id", client_id))
-    return {r["id"] for r in (rows or [])
-            if r.get("id") and is_non_resident(r.get("residential_status"))}
+    return ({r["id"] for r in (rows or []) if r.get("id") and is_non_resident(r.get("residential_status"))},
+            {r["id"]: r.get("name") or "A supplier" for r in (rows or []) if r.get("id") and not is_classified(r.get("residential_status"))
+             and not str(r.get("gstin") or "").strip() and not str(r.get("state_code") or "").strip()})
 
 
 def _issued_debit_notes_unscoped(db, firm_id, client_id, start, end) -> list[dict]:
@@ -642,6 +645,19 @@ def _bills_with_a_cess_that_has_ended(db, bills: list[dict]) -> list[ValidationE
         if said:
             found.append(ValidationError("cess", said, str(b.get("bill_no") or b.get("our_reference") or ""), severity="warning"))
     return found
+
+
+def _reverse_charge_from_a_supplier_nobody_placed(bills: list[dict], not_placed: dict) -> list[ValidationError]:
+    """A warning naming the suppliers of the period's reverse-charge bills who have no GSTIN, no State and no residence recorded: whether the tax is an import of
+    services (Table 4(A)(2); IGST Act s.2(11), the supplier is outside India) or another reverse charge (4(A)(3)) is not known (POST-A-998)."""
+    names = sorted({not_placed[b["vendor_id"]] for b in bills if b.get("is_reverse_charge") and b.get("vendor_id") in not_placed})
+    if not names:
+        return []
+    return [ValidationError("supplier", (
+        f"Where {', '.join(names[:5])}{' and others' if len(names) > 5 else ''} {'is' if len(names) == 1 else 'are'} is not recorded (no GSTIN, no State and no residential status), "
+        "and the client pays the tax on their bills under reverse charge. If the supplier is outside India the credit belongs in Table 4(A)(2), import of services; "
+        "if inside, in 4(A)(3), where it stands now. Record the State or the residential status on the supplier and build the return again."),
+        ", ".join(names[:5]), severity="warning")]
 
 
 def _posted_bills(db, firm_id, client_id, start, end) -> list[dict]:
@@ -2877,7 +2893,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # _import_of_services_vendors — and applied to bills AND to the notes that
     # adjust them, so a debit note against an imported service reduces the row
     # it was declared on rather than the domestic one beside it.
-    imps_vendors = _import_of_services_vendors(db, firm_id, client_id)
+    imps_vendors, not_placed = _import_of_services_vendors(db, firm_id, client_id)
 
     bill_vendor_names, bills, price_increases, purchase_returns, purchases = _3b_purchases(
         db=db, firm_id=firm_id, client_id=client_id, bank_gst=bank_gst, end=end, imps_vendors=imps_vendors, start=start)
@@ -2951,7 +2967,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         itc_igst=result.itc_net_igst,
         itc_cgst=result.itc_net_cgst,
         itc_sgst=result.itc_net_sgst,
-    ) + _bills_with_a_cess_that_has_ended(db, bills)
+    ) + _bills_with_a_cess_that_has_ended(db, bills) + _reverse_charge_from_a_supplier_nobody_placed(bills, not_placed)
 
     # A CLIENT WITH SEVERAL REGISTRATIONS (GST-05): asked once, because the
     # return carries it AND the tie-out below repeats it among its gaps.

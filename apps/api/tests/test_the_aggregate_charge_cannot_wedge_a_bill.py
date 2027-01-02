@@ -30,8 +30,8 @@ def books():
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "gstin": "27ABCDE1234F1Z5"})
     db.seed("vendors", {"id": "V", "firm_id": FIRM, "client_id": "CLI", "name": "Pro",
                         "state_code": "27", "gstin": "27PQRST9012K1Z8",
-                        "pan": "PQRCT9012K", "is_active": True, "tds_applicable": True,
-                        "tds_section": "194J", "tds_rate_bps": 1000})
+                        "pan": "PQRCT9012K", "is_active": True, "residential_status": "resident", "tds_applicable": True,
+                        "tds_section": "194J(B)", "tds_rate_bps": 1000})
     seed_standard_coa(db, FIRM, "CLI")
     db.seed("service_catalogue", {"id": "S1", "firm_id": FIRM, "client_id": "CLI",
                                   "name": "Audit", "kind": "service"})
@@ -115,9 +115,9 @@ def test_a_draft_counts_in_BOTH_limbs_because_it_counts_in_the_charge_base():
     side is what breaks it.
     """
     lakh = 1_00_000_00
-    both = TDSComputer().resolve_tds("194J", lakh, fy_prior_taxable_paise=2 * lakh,
+    both = TDSComputer().resolve_tds("194J(B)", lakh, fy_prior_taxable_paise=2 * lakh,
                                      fy_prior_tds_paise=2 * 10_000_00, fy=FY)
-    received_only = TDSComputer().resolve_tds("194J", lakh, fy_prior_taxable_paise=2 * lakh,
+    received_only = TDSComputer().resolve_tds("194J(B)", lakh, fy_prior_taxable_paise=2 * lakh,
                                               fy_prior_tds_paise=10_000_00, fy=FY)
 
     due_on_what_was_actually_credited = 2 * lakh * 1000 // 10000
@@ -172,9 +172,9 @@ def test_only_these_sections_have_no_aggregate_and_each_has_a_reason():
                   if v.aggregate_threshold_paise is None) == [
         "192", "194B", "194J(BA)", "194O", "206C"]
     for limb in ("194J(A)", "194J(B)"):
-        assert rules[limb].aggregate_threshold_paise == rules["194J"].aggregate_threshold_paise
+        assert rules[limb].aggregate_threshold_paise == rules["194J(B)"].aggregate_threshold_paise
         assert rules[limb].aggregate_period == "year"
-    for rent in ("194I", "194I(A)", "194I(B)"):
+    for rent in ("194I(B)", "194I(A)", "194I(B)"):
         assert rules[rent].aggregate_threshold_paise == 50_000_00 and rules[rent].aggregate_period == "month"
     # §194J(1)(ba) and §194-O(1) have NO threshold at all (proviso (B) to
     # §194J(1) leaves clause (ba) out; §194-O charges the gross), so every

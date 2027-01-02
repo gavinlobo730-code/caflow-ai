@@ -426,11 +426,11 @@ class TestSection80G:
     Section 80G(4)'s ceiling — the method used to be called eligible_paise()
     and its result went straight into the return."""
     def test_100pct_donation_before_the_qualifying_limit(self):
-        d = Donation80G(description="PM Fund", amount_paise=10_000 * 100, deduction_pct=100)
+        d = Donation80G(description="PM Fund", amount_paise=10_000 * 100, deduction_pct=100, paid_in_cash=False)
         assert d.deduction_before_qualifying_limit_paise() == 10_000 * 100
 
     def test_50pct_donation_before_the_qualifying_limit(self):
-        d = Donation80G(description="Other", amount_paise=10_000 * 100, deduction_pct=50)
+        d = Donation80G(description="Other", amount_paise=10_000 * 100, deduction_pct=50, paid_in_cash=False)
         assert d.deduction_before_qualifying_limit_paise() == 5_000 * 100
 
 

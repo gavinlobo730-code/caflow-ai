@@ -76,8 +76,8 @@ def _what_the_engine_is_asked(*, req: ComputeITRRequest, kind: str, losses_to_co
         trust_nature=req.trust_nature, trust_in_writing=req.trust_in_writing, trust_shares_known=req.trust_shares_known, trust_exception=req.trust_exception,
         trust_income_paise=req.trust_income_paise, specified_income_115bbi_paise=req.specified_income_115bbi_paise,
         anonymous_donations_115bbc_paise=req.anonymous_donations_115bbc_paise,
-        society_regime=req.society_regime, society_other_income_paise=req.society_other_income_paise, deduction_80p_paise=req.deduction_80p_paise,
-        company_regime=req.company_regime, company_other_income_paise=req.company_other_income_paise,
+        society_regime=req.society_regime or "normal", society_other_income_paise=req.society_other_income_paise, deduction_80p_paise=req.deduction_80p_paise,
+        company_regime=req.company_regime or "normal", company_other_income_paise=req.company_other_income_paise,
         company_is_registered_charity=req.company_is_registered_charity,
         special_purpose_vehicle=req.special_purpose_vehicle,
         turnover_in_reference_year_paise=req.turnover_in_reference_year_paise,
@@ -185,6 +185,10 @@ def compute_itr(*, req: ComputeITRRequest, current_user: dict):
             detail=(f"Unknown assessee kind {kind!r}. Expected one of "
                     f"{', '.join(ALL_ASSESSEE_KINDS)}."))
 
+    unsaid = {"domestic_company": ("company", req.company_regime), "cooperative_society": ("society", req.society_regime)}.get(kind)
+    if unsaid and unsaid[1] is None:
+        raise HTTPException(status_code=422, detail=(
+            f"Choose the rates this {unsaid[0]} is taxed at: the ordinary ones, or the 22% or 15% it has opted for. The choice is the {unsaid[0]}'s own, and no record here holds it."))
     has_an_exemption = kind == "trust" or (kind == "domestic_company" and req.company_is_registered_charity)
     if not has_an_exemption and (req.trust_income_paise or req.specified_income_115bbi_paise or req.anonymous_donations_115bbc_paise):
         raise HTTPException(status_code=422, detail="The amounts of the trust worksheet are for a trust, or for a company registered as a charity. This client is not computed as either. Clear them.")

@@ -72,6 +72,7 @@ from __future__ import annotations
 
 import logging
 from decimal import Decimal, ROUND_HALF_UP
+from typing import Optional
 
 from domain.accounting import control_accounts
 from domain.accounting.ledger_choice import LedgerAmbiguous
@@ -575,12 +576,20 @@ def _section_labels(fy: str, sections) -> tuple[dict[str, str], list[str]]:
     return labels, gaps
 
 
-def _payment_codes(fy: str, deductees) -> tuple[list[dict], list[str]]:
+def client_kind_for_codes(db, firm_id: str, client_id: str, sections) -> Optional[str]:
+    """What kind of client this is, read only where a row's payment code turns on it (s.194S, `deductee_payment_code`)."""
+    if not any(str(s or "").strip().upper() == "194S" for s in sections):
+        return None
+    row = (db.table("clients").select("id, entity_type").eq("id", client_id).eq("firm_id", firm_id).maybe_single().execute().data) or {}
+    return row.get("entity_type")
+
+
+def _payment_codes(fy: str, deductees, entity_type: Optional[str] = None) -> tuple[list[dict], list[str]]:
     """The s.393 payment code for each deductee row, and what the statement
     must say about the rows that have none (TDS-31).
 
-    ONE ANSWER PER ROW, in row order, as the three keys the emission dict
-    carries: `payment_code`, `payment_code_gap` and `payment_code_assumption`.
+    ONE ANSWER PER ROW, in row order, as the two keys the emission dict
+    carries: `payment_code` and `payment_code_gap`.
     ALWAYS PRESENT AND NULL WHERE NOTHING APPLIES — a 1961-Act period carries
     no payment code at all, and an absent key and a null key read the same to
     a screen and are different bugs (`journal_source`'s discipline): null is
@@ -594,11 +603,10 @@ def _payment_codes(fy: str, deductees) -> tuple[list[dict], list[str]]:
     See `domain/tds/deductee_payment_code.py`.
     """
     answers = [_deductee_payment_code.for_line(fy, d.section, deductee_pan=d.deductee_pan, kind=getattr(d, "payment_kind", None),
-                                               income_nature=getattr(d, "income_nature", None))
+                                               income_nature=getattr(d, "income_nature", None), deductor_entity_type=entity_type)
                for d in deductees]
     per_row = [{"payment_code": a.code,
-                "payment_code_gap": a.gap,
-                "payment_code_assumption": a.assumption} for a in answers]
+                "payment_code_gap": a.gap} for a in answers]
     notes = _deductee_payment_code.statement_notes(
         [(d.section, a) for d, a in zip(deductees, answers, strict=False)])
     return per_row, notes
@@ -871,7 +879,7 @@ def tds_26q_from_books(
     _sec_labels, _sec_gaps = _section_labels(fy, [d.section for d in deductees] + [r.get("section") for r in typed_left + typed_non_resident])
     # TDS-31: the numeric payment code each row of a 2025-Act statement
     # carries, asked of the rows the PAYLOAD holds (26Q drops §192 rows).
-    _pay_rows, _pay_notes = _payment_codes(fy, payload.deductees)
+    _pay_rows, _pay_notes = _payment_codes(fy, payload.deductees, client_kind_for_codes(db, firm_id, client_id, [d.section for d in payload.deductees]))
 
     tds_payable_id, two_accounts = _tds_payable_account(db, firm_id, client_id)
     journal_ids = [e["journal_entry_id"] for e in events if e.get("journal_entry_id")]
@@ -913,7 +921,7 @@ def tds_26q_from_books(
                 "section": _sec_labels.get(d.section, d.section),
                 "section_1961": d.section,
                 # TDS-31: the s.393 payment code (Form 138/140/144 rows),
-                # `payment_code` / `payment_code_gap` / `payment_code_assumption`
+                # `payment_code` / `payment_code_gap`
                 # — always present, null where a 1961-Act period asks for none.
                 **_pc,
                 "nature_of_payment": d.nature_of_payment,
@@ -1141,7 +1149,7 @@ def tds_27q_from_books(
     _sec_labels, _sec_gaps = _section_labels(fy, [d.section for d in deductees])
     # TDS-31: the numeric payment code each row of a 2025-Act statement
     # carries, asked of the rows the PAYLOAD holds (26Q drops §192 rows).
-    _pay_rows, _pay_notes = _payment_codes(fy, payload.deductees)
+    _pay_rows, _pay_notes = _payment_codes(fy, payload.deductees, client_kind_for_codes(db, firm_id, client_id, [d.section for d in payload.deductees]))
 
     # THE SAME CONTROL ACCOUNT AS 26Q, and that is not an oversight. §195 tax
     # credits "TDS Payable" like every §194-series deduction — one liability,
@@ -1190,7 +1198,7 @@ def tds_27q_from_books(
                 "section": _sec_labels.get(d.section, d.section),
                 "section_1961": d.section,
                 # TDS-31: the s.393 payment code (Form 138/140/144 rows),
-                # `payment_code` / `payment_code_gap` / `payment_code_assumption`
+                # `payment_code` / `payment_code_gap`
                 # — always present, null where a 1961-Act period asks for none.
                 **_pc,
                 "nature_of_payment": d.nature_of_payment,
@@ -1315,7 +1323,7 @@ def tds_24q_from_books(
     _sec_labels, _sec_gaps = _section_labels(fy, [d.section for d in deductees])
     # TDS-31: the numeric payment code each row of a 2025-Act statement
     # carries, asked of the rows the PAYLOAD holds (26Q drops §192 rows).
-    _pay_rows, _pay_notes = _payment_codes(fy, payload.deductees)
+    _pay_rows, _pay_notes = _payment_codes(fy, payload.deductees, client_kind_for_codes(db, firm_id, client_id, [d.section for d in payload.deductees]))
 
     # The account the payroll accrual credited, found by the accrual's own resolver (POST-A-083): the exact name this read
     # used could not see a renamed account the accrual still found by its key, and the tie-out then said "no account".
@@ -1361,7 +1369,7 @@ def tds_24q_from_books(
                 "section": _sec_labels.get(d.section, d.section),
                 "section_1961": d.section,
                 # TDS-31: the s.393 payment code (Form 138/140/144 rows),
-                # `payment_code` / `payment_code_gap` / `payment_code_assumption`
+                # `payment_code` / `payment_code_gap`
                 # — always present, null where a 1961-Act period asks for none.
                 **_pc,
                 "nature_of_payment": d.nature_of_payment,

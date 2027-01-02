@@ -115,7 +115,7 @@ export interface BillLinePayload {
   gst_rate_percent: number;
   expense_account_id?: string;
   service_catalogue_id?: string;
-  itc_eligible?: boolean;
+  itc_eligible: boolean;
   blocked_credit_reason?: string;
   untaxed_kind?: string;
   purchase_order_line_id?: string;

@@ -39,7 +39,7 @@ ASKS = (OPEN, PREPARED)
 
 NOT_A_VALUATION = (
     "This is what each person has earned so far by the gratuity law's formula: 15 days' wages for each year of service at the pay of that day, the five years completed or "
-    "not. It is not an actuary's valuation: it is not discounted and it assumes nobody leaves before gratuity is due to them.")
+    "not. It is not an actuary's valuation: it is not discounted, and it takes no account of anybody leaving before gratuity is due to them.")
 COMPANY_RULE = (
     'For a company, even a small one, Accounting Standard 15 says it "should actuarially determine and provide for the accrued liability in respect of defined benefit plans". '
     "A valuation may be up to three years old if it is reviewed at the year end (paragraph 58).")

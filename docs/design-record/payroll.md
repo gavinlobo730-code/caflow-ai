@@ -63,11 +63,9 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   the establishment's days in the month. **An unrecorded working-day count is
   read as NEITHER nil NOR thirty**: nil would disqualify every employee at a
   client who runs payroll without attendance and hide the debt, thirty would
-  assert a fact nobody holds — so the figure is shown, the employee is named,
-  and the gap travels on the LINE as well as the summary.
+  assert a fact nobody holds, so it is asked on the employee's own line.
   Migration 395 stores only what no ledger holds: the employer's own §10/§11
-  rate (defaulted to the §10 minimum, which is owed whatever the surplus turns
-  out to be) with §12's minimum wage, and §9 dismissals **CHECKed to the Act's
+  rate with §12's minimum wage, and §9 dismissals **CHECKed to the Act's
   five grounds** — a free-text reason would let "poor performance" forfeit a
   statutory debt, which §9 does not reach. ⚠️ **One §12 minimum wage per
   client-year is a stated simplification** (the section compares per SCHEDULED
@@ -87,10 +85,19 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   alone; and a conviction for sexual harassment forfeits (s. 29(d)) for a
   dismissal from 21-11-2025. **No text held says which law governs 2025-26**,
   the year the Code commenced inside, so both figures are worked out and shown,
-  the higher is used until the employer's answer is recorded
-  (`bonus_declarations.governing_law`), and the answer is asked for in words. A
+  and the answer is asked for in words (`bonus_declarations.governing_law`). A
   leaver's bonus follows the same rule. One-off pay a slip cannot place under
   one of the laws is named, never guessed.
+  **WHAT THE BONUS TURNS ON IS ASKED, AND A YEAR WITH AN OPEN QUESTION HAS NO TOTAL** (POST-A-998, 2-1-2027; no migration). THE OWNER'S RULE of 1-1-2027: nothing is
+  assumed. **WHAT WAS WRONG.** Four facts were taken. With no minimum wage recorded everybody was worked on Rs 7,000, though section 26(2) says Rs 7,000 or the
+  minimum wage, whichever is higher; days nobody recorded were taken as the qualifying thirty; 2025-26 took the higher of its two laws; and with no rate recorded the
+  minimum was shown as the bonus, though section 26(3) binds the employer to more where the allocable surplus is more. **WHAT IT DOES.** `bonus.compute_year` works the year
+  for every answer an unsaid fact could have: where they agree that is the figure and nothing is asked (nobody on Rs 7,000 or less turns on the minimum wage, and nobody
+  outside the law turns on anything), and where they do not the line has no figure and its `questions` say between what it lies and what to record. The register's totals are
+  null while any line waits. Attendance settles the thirty days only where it shows thirty, or where every month the employee was paid for has its attendance
+  (`bonus_register_service._days_if_known`): a count of some months is not the year's. The rate is asked once, at the top, and until it is recorded each line and the totals
+  show the least (the minimum) and the most (20%) that can be due; the declaration is refused without it. **A LEAVER'S SETTLEMENT** asks the same through its one
+  refusal, and the drawer now has the boxes: it said bonus was computed there and nothing on it asked for one. A settlement with no bonus year says so in a note.
 
 - **THE THREE QUESTIONS ASKED ON THE 3RD OF THE MONTH, AND THE ONE THAT MOVES
   MONEY REFUSES A DRAFT** (PAY-27). A CA closing payroll asks why this month is

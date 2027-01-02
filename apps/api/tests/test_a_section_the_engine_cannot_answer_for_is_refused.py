@@ -81,7 +81,26 @@ FYS = ("2025-26", "2026-27")
 
 
 def _vendor_eligible(fy: str) -> set[str]:
-    return set(tds_rates_for(fy).sections) - VENDOR_INELIGIBLE - REGISTER_ONLY
+    return set(tds_rates_for(fy).sections) - VENDOR_INELIGIBLE - REGISTER_ONLY - ASKED_WHICH_CLAUSE
+
+
+#: Two rates by what the payment is, and the bare section does not say which: the clause is asked (POST-A-998).
+ASKED_WHICH_CLAUSE = {"194I", "194J"}
+
+
+@pytest.mark.parametrize("fy", FYS)
+@pytest.mark.parametrize("section", sorted(ASKED_WHICH_CLAUSE))
+@pytest.mark.parametrize("on", ["bill", "register"])
+def test_a_bare_section_with_two_rates_is_asked_which_and_both_answers_are_taken(fy, section, on):
+    """Withheld at 10% with a note until then, so a technical fee or a machine's rent at 2% had five times the tax taken from it."""
+    asked = deduction_section_refusal(section, fy, on=on)
+    assert asked and f"{section}(a)" in asked and f"{section}(b)" in asked and "%" not in asked
+    low, high = (tds_rates_for(fy).sections[f"{section}({c})"].company_rate_bps for c in "AB")
+    assert low < high
+    for clause in "AB":
+        assert deduction_section_refusal(f"{section}({clause})", fy, on=on) is None
+    with pytest.raises(ValueError, match="does not say what kind"):
+        VendorIn(client_id="c", name="V", tds_applicable=True, tds_section=section)
 
 
 # ── The registry answers, or the vendor master refuses ──────────────────────
@@ -94,7 +113,7 @@ def test_every_registry_section_a_vendor_may_carry_is_accepted(fy):
     for section in sorted(_vendor_eligible(fy)):
         assert deduction_section_refusal(section, fy) is None, (
             f"{section} is in the registry for {fy} and must not be refused")
-        VendorIn(client_id="c", name="V", tds_applicable=True, tds_section=section)
+        VendorIn(client_id="c", name="V", tds_applicable=True, tds_section=section, residential_status="resident")
 
 
 #: Sections the Act charges that are NOT reported on a quarterly statement,
@@ -216,7 +235,8 @@ def test_the_section_list_a_screen_is_served_offers_only_what_the_save_accepts(f
     offered = {r["section"] for r in served["sections"] if r["vendor_eligible"]}
     assert SECTION_192_SALARY not in offered
     assert NOT_A_DEDUCTION.isdisjoint(offered)
-    assert "194J" in offered, "the ordinary sections must still be offered"
+    assert {"194C", "194J(A)", "194J(B)", "194I(A)", "194I(B)"} <= offered, "the ordinary sections must still be offered"
+    assert ASKED_WHICH_CLAUSE.isdisjoint(offered)
 
 
 @pytest.mark.parametrize("fy", FYS)
@@ -413,7 +433,7 @@ def test_the_tds_deduction_picker_is_the_servers_list_which_excludes_section_192
     choices = (_WEB / "lib" / "tds" / "sectionChoices.ts").read_text(encoding="utf-8")
     assert "const deductible = answer.sections.filter((s) => (s.register_eligible ?? s.vendor_eligible) !== false).map((s) => s.section);" in choices, (
         "the deduction picker's list must be the server's, not a list the browser keeps")
-    assert "choices.deductible" in page and "items={choices.deductible.length === 0" in page, "and the deduction form must be offered it"
+    assert "choices.deductible" in page and "items={choices.deductible}" in page, "and the deduction form must be offered it"
     assert "SECTION_LABELS" not in page and "DEDUCTIBLE_SECTIONS" not in page, "the TDS screen keeps a list of sections of its own again"
     assert deduction_section_refusal(SECTION_192_SALARY) is not None
     served = tds_router.list_tds_sections(fy="2026-27", user={"firm_id": "f", "role": "Partner"})["data"]["sections"]
@@ -525,4 +545,4 @@ def test_the_server_marks_them_for_the_register_and_not_for_a_supplier():
     served = {s["section"]: s for s in tds_router.list_tds_sections(fy="2026-27", user={"firm_id": "f", "role": "Partner"})["data"]["sections"]}
     for code in REGISTER_ONLY:
         assert served[code]["vendor_eligible"] is False and served[code]["register_eligible"] is True, code
-    assert served["194J"]["vendor_eligible"] is True and served["194J"]["register_eligible"] is True
+    assert served["194J(B)"]["vendor_eligible"] is True and served["194J(B)"]["register_eligible"] is True

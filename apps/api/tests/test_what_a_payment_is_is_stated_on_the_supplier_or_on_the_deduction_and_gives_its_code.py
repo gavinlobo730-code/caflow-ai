@@ -25,7 +25,7 @@ CALLER = {"firm_id": "F1", "id": "u1", "auth_user_id": "a1", "email": "ca@f1.tes
 
 
 def _new(**over):
-    return VendorIn(**{"client_id": "C1", "name": "S", "state_code": "27", "tds_applicable": True, "tds_section": "194J(b)", **over})
+    return VendorIn(**{"client_id": "C1", "name": "S", "state_code": "27", "residential_status": "resident", "tds_applicable": True, "tds_section": "194J(b)", **over})
 
 
 # ── on the supplier ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -47,7 +47,7 @@ def test_another_section_or_another_kind_is_refused_in_words(over, says):
 def stored(monkeypatch):
     monkeypatch.setattr(ve, "can_access_client", lambda u, c: True)
     monkeypatch.setattr(ve, "assert_client_access", lambda u, c: None)
-    row = {"id": "v1", "firm_id": "F1", "client_id": "C1", "name": "S", "tds_applicable": True, "tds_section": "194J(B)", "tds_payment_kind": "royalty",
+    row = {"id": "v1", "firm_id": "F1", "client_id": "C1", "name": "S", "residential_status": "resident", "tds_applicable": True, "tds_section": "194J(B)", "tds_payment_kind": "royalty",
            "interest_threshold_class": None}
     stores.VENDORS.hold([row])
     return row
@@ -85,7 +85,7 @@ def test_the_form_is_told_the_code_or_why_there_is_none_before_it_is_saved(app_d
     unsaid = _code(app, section="194R")
     assert unsaid["code"] is None and unsaid["gap"]
     before_the_act = _code(app, section="194R", payment_kind="in_kind", transaction_date="2026-02-10")
-    assert before_the_act == {"code": None, "gap": None, "assumption": None}
+    assert before_the_act == {"code": None, "gap": None}
 
 
 def test_what_is_typed_outranks_what_the_supplier_is_recorded_as(app_db):  # noqa: F811

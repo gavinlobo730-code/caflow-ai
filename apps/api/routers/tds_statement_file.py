@@ -25,6 +25,7 @@ from models.answers import answers
 from models.common import api_response
 from models.fy import FYLabel
 from models.tcs_answers import KeptCustomer
+from models.said import fact
 from services.tds_deductor_service import deductor_sources
 
 router = APIRouter(prefix="/api/tds/statement-file", tags=["TDS statement file"])
@@ -127,7 +128,7 @@ class StatementFileRequest(BaseModel):
     client_id: str
     financial_year: FYLabel
     quarter: Quarter
-    return_type: ReturnType = "26Q"
+    return_type: ReturnType = fact("26Q")
     filed_before: Optional[bool] = None
     previous_token: str = ""
     deductor_moved: Optional[bool] = None

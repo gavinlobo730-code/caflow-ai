@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from domain.mca import llp_form_8
 from models.iso_date import OptionalIsoDate
+from models.said import fact
 
 Paise = Optional[int]
 _MONEY = Field(default=None, ge=0, le=10**15)
@@ -22,7 +23,7 @@ class LlpPartnerIn(BaseModel):
     kind: Literal["individual", "body_corporate"]
     body_type: Optional[BodyType] = None
     name: str = Field(min_length=1, max_length=200)
-    designated: bool = False
+    designated: bool = fact(False)
     identifier_kind: Optional[IdentifierKind] = None
     identifier: Optional[str] = Field(default=None, max_length=40)
     address: Optional[str] = Field(default=None, max_length=500)

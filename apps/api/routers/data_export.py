@@ -33,6 +33,7 @@ from core.authz import assert_client_access, firmwide_roles_label, is_firmwide
 from core.permissions import can_user, rbac
 from domain.reporting.export_document import ExportRefused
 from models.common import api_response
+from models.said import fact
 from services import audit_service
 from services import client_books_export_service as books
 from services import data_export_builders as builders
@@ -141,7 +142,7 @@ def _export(current_user: dict, firm_id: str, client_id: str, db) -> Response:
 class ExportJobIn(BaseModel):
     """`client_id` names one client; left out, the export is the whole firm's. Payroll, the documents and the edit log are exports of their own."""
     client_id: Optional[str] = None
-    kind: Literal["books", "statements", "payroll", "documents", "edit_log"] = "books"
+    kind: Literal["books", "statements", "payroll", "documents", "edit_log"] = fact("books")
 
 
 def _partner_only(current_user: dict, what: str) -> None:

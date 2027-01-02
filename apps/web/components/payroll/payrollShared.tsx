@@ -173,8 +173,9 @@ export interface SalaryStructure {
   name: string;
   basic_percent: number;
   hra_percent: number;
-  pf_applicable: boolean;
-  esi_applicable: boolean;
+  da_percent: number;
+  lta_percent: number;
+  medical_paise: number;
 }
 
 export interface StatutoryData {

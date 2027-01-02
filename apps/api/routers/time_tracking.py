@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from typing import Annotated, Any, Optional
 from datetime import date, datetime, timezone
 from models.common import api_response
+from models.said import fact
 from core.list_window import DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT
 from core.permissions import rbac
 from core.authz import assert_client_access, can_access_client, effective_client_ids, filter_by_client
@@ -78,7 +79,7 @@ class ManualEntryCreate(BaseModel):
     started_at: str
     ended_at: Optional[str] = None
     duration_minutes: Optional[int] = None
-    is_billable: bool = True
+    is_billable: bool = fact(True)
     hourly_rate_paise: Optional[int] = None
     billable_rate_paise: Optional[int] = None   # Amd v1.1 FR-REV-07 (capture)
 
@@ -91,7 +92,7 @@ class StartTimerBody(BaseModel):
     # domain/billing/time_rate.default_engagement.
     engagement_id: Optional[str] = None
     description: Optional[str] = None
-    is_billable: bool = True
+    is_billable: bool = fact(True)
 
 
 class EntryUpdate(BaseModel):

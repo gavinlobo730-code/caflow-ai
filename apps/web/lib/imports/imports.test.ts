@@ -90,7 +90,7 @@ test("vendors: a TDS rate in the spreadsheet is ignored, not converted", () => {
   // contractors whose statutory rate is 1% — so honouring the column would
   // have doubled their withholding.
   const { records, errors } = buildVendors([
-    row({ name: "Supplier A", tds_applicable: "yes", tds_section: "194C", tds_rate: "2" }),
+    row({ name: "Supplier A", tds_applicable: "yes", tds_section: "194C", tds_rate: "2", residential_status: "yes" }),
   ], "c1");
   assert.equal(errors.length, 0);
   assert.equal(records[0].tds_applicable, true);
@@ -108,6 +108,17 @@ test("vendors: TDS applicable with no section at all is rejected here", () => {
   assert.match(errors[0], /tds_section/i);
 });
 
+test("vendors: TDS on and nobody saying whether the supplier is a resident is rejected, and a yes or a no goes as it was said", () => {
+  // A resident and a non-resident bear different tax, and a blank was taken as a resident until POST-A-998.
+  const sheet = (residential_status: string) => buildVendors([row({ name: "Supplier R", tds_applicable: "yes", tds_section: "194C", residential_status })], "c1");
+  assert.match(sheet("").errors[0], /resident for income tax/);
+  assert.match(sheet("maybe").errors[0], /must be yes or no/);
+  assert.equal(sheet("Yes").records[0].residential_status, "resident");
+  assert.equal(sheet("No").records[0].residential_status, "non_resident");
+  const noTds = buildVendors([row({ name: "Supplier N", tds_applicable: "no" })], "c1");
+  assert.deepEqual([noTds.errors.length, noTds.records[0].residential_status], [0, undefined], "one nobody withholds from is not asked");
+});
+
 test("vendors: WHICH section is valid is the server's question, not this file's", () => {
   // It used to hold ["194C","194I","194J","194H","194A"] and reject anything
   // else — which silently refused eight sections the engine DOES hold (193,
@@ -119,15 +130,15 @@ test("vendors: WHICH section is valid is the server's question, not this file's"
   // (domain/tds/residency.deduction_section_refusal). Both directions are
   // asserted, because a client-side list can be wrong either way.
   const { records: good } = buildVendors([
-    row({ name: "Interest Payee", tds_applicable: "yes", tds_section: "194A" }),
-    row({ name: "Securities Payee", tds_applicable: "yes", tds_section: "193" }),
-    row({ name: "Goods Payee", tds_applicable: "yes", tds_section: "194Q" }),
+    row({ name: "Interest Payee", tds_applicable: "yes", tds_section: "194A", residential_status: "yes" }),
+    row({ name: "Securities Payee", tds_applicable: "yes", tds_section: "193", residential_status: "yes" }),
+    row({ name: "Goods Payee", tds_applicable: "yes", tds_section: "194Q", residential_status: "yes" }),
   ], "c1");
   assert.equal(good.length, 3,
     "sections the engine holds must not be refused by the importer");
 
   const { records: passed, errors } = buildVendors([
-    row({ name: "Property Payee", tds_applicable: "yes", tds_section: "194IA" }),
+    row({ name: "Property Payee", tds_applicable: "yes", tds_section: "194IA", residential_status: "yes" }),
   ], "c1");
   assert.equal(errors.length, 0);
   assert.equal(passed[0].tds_section, "194IA",
@@ -290,8 +301,8 @@ const PURCHASE_SERVICES: PurchaseServiceRef[] = [
 
 test("purchase bills: rows sharing bill_no group into one multi-line bill", () => {
   const { bills, errors } = buildPurchaseBills([
-    row({ vendor: "Supplier A", bill_no: "B-1", bill_date: "2026-04-10", product_service: "General Purchase", description: "L1", quantity: "1", rate: "100", gst_rate: "18" }),
-    row({ vendor: "Supplier A", bill_no: "B-1", bill_date: "2026-04-10", product_service: "General Purchase", description: "L2", quantity: "2", rate: "200.25", gst_rate: "18" }),
+    row({ vendor: "Supplier A", input_credit: "yes", bill_no: "B-1", bill_date: "2026-04-10", product_service: "General Purchase", description: "L1", quantity: "1", rate: "100", gst_rate: "18" }),
+    row({ vendor: "Supplier A", input_credit: "yes", bill_no: "B-1", bill_date: "2026-04-10", product_service: "General Purchase", description: "L2", quantity: "2", rate: "200.25", gst_rate: "18" }),
   ], "c1", VENDORS, PURCHASE_SERVICES);
   assert.equal(errors.length, 0);
   assert.equal(bills.length, 1);
@@ -302,7 +313,7 @@ test("purchase bills: rows sharing bill_no group into one multi-line bill", () =
 });
 
 test("purchase bills: a bill that came late is booked on the day the file gives and keeps its supplier's date (POST-A-964)", () => {
-  const line = { vendor: "Supplier A", bill_no: "B-1", bill_date: "2026-06-28", product_service: "General Purchase", description: "L", quantity: "1", rate: "100", gst_rate: "18" };
+  const line = { vendor: "Supplier A", input_credit: "yes", bill_no: "B-1", bill_date: "2026-06-28", product_service: "General Purchase", description: "L", quantity: "1", rate: "100", gst_rate: "18" };
   const { bills, errors } = buildPurchaseBills([row({ ...line, booked_on: "2026-07-25" }), row({ ...line, bill_no: "B-2" }), row({ ...line, bill_no: "B-3", booked_on: "25/07/2026" })],
     "c1", VENDORS, PURCHASE_SERVICES);
   assert.deepEqual(bills.map((b) => [b.bill_date, b.supplier_invoice_date]), [["2026-07-25", "2026-06-28"], ["2026-06-28", undefined]]);
@@ -310,7 +321,7 @@ test("purchase bills: a bill that came late is booked on the day the file gives 
 });
 
 test("purchase bills: the tax and the total printed on the bill are the whole bill's, taken from any one of its rows (POST-A-949)", () => {
-  const line = { vendor: "Supplier A", bill_no: "B-1", bill_date: "2026-04-10", product_service: "General Purchase", description: "L", quantity: "1", rate: "100", gst_rate: "18" };
+  const line = { vendor: "Supplier A", input_credit: "yes", bill_no: "B-1", bill_date: "2026-04-10", product_service: "General Purchase", description: "L", quantity: "1", rate: "100", gst_rate: "18" };
   const good = buildPurchaseBills([row({ ...line }), row({ ...line, bill_cgst: "18.01", bill_total: "1,236.00" }), row({ ...line, bill_total: "1236" })], "c1", VENDORS, PURCHASE_SERVICES);
   assert.deepEqual(good.errors, []);
   assert.deepEqual(good.bills[0].printed, { cgst_paise: 1801, total_paise: 123600 });
@@ -327,9 +338,9 @@ test("purchase bills: the tax and the total printed on the bill are the whole bi
 
 test("purchase bills: unknown vendor and bill_no reused across vendors reported", () => {
   const { bills, errors } = buildPurchaseBills([
-    row({ vendor: "Ghost", bill_date: "2026-04-10", product_service: "General Purchase", description: "X", quantity: "1", rate: "10", gst_rate: "5" }),
-    row({ vendor: "Supplier A", bill_no: "B-9", bill_date: "2026-04-10", product_service: "General Purchase", description: "A", quantity: "1", rate: "10", gst_rate: "5" }),
-    row({ vendor: "Supplier B", bill_no: "B-9", bill_date: "2026-04-10", product_service: "General Purchase", description: "B", quantity: "1", rate: "10", gst_rate: "5" }),
+    row({ vendor: "Ghost", input_credit: "yes", bill_date: "2026-04-10", product_service: "General Purchase", description: "X", quantity: "1", rate: "10", gst_rate: "5" }),
+    row({ vendor: "Supplier A", input_credit: "yes", bill_no: "B-9", bill_date: "2026-04-10", product_service: "General Purchase", description: "A", quantity: "1", rate: "10", gst_rate: "5" }),
+    row({ vendor: "Supplier B", input_credit: "yes", bill_no: "B-9", bill_date: "2026-04-10", product_service: "General Purchase", description: "B", quantity: "1", rate: "10", gst_rate: "5" }),
   ], "c1", VENDORS, PURCHASE_SERVICES);
   assert.match(errors.join(" "), /unknown vendor/i);
   assert.match(errors.join(" "), /different vendor/i);
@@ -338,7 +349,7 @@ test("purchase bills: unknown vendor and bill_no reused across vendors reported"
 
 test("purchase bills: product_service links the line (service_catalogue_id) so a received bill can restock inventory", () => {
   const { bills, errors } = buildPurchaseBills([
-    row({ vendor: "Supplier A", bill_date: "2026-04-10", product_service: "TMT Steel Rod 12mm", quantity: "100" }),
+    row({ vendor: "Supplier A", input_credit: "yes", bill_date: "2026-04-10", product_service: "TMT Steel Rod 12mm", quantity: "100" }),
   ], "c1", VENDORS, PURCHASE_SERVICES);
   assert.equal(errors.length, 0);
   assert.equal(bills[0].lines[0].service_catalogue_id, "s1");
@@ -352,7 +363,7 @@ test("purchase bills: product_service links the line (service_catalogue_id) so a
 
 test("purchase bills: row-level description/hsn_sac/rate/gst_rate override the matched product's own values", () => {
   const { bills, errors } = buildPurchaseBills([
-    row({ vendor: "Supplier A", bill_date: "2026-04-10", product_service: "TMT Steel Rod 12mm",
+    row({ vendor: "Supplier A", input_credit: "yes", bill_date: "2026-04-10", product_service: "TMT Steel Rod 12mm",
           description: "Bulk order", hsn_sac: "7215", quantity: "50", rate: "60", gst_rate: "12" }),
   ], "c1", VENDORS, PURCHASE_SERVICES);
   assert.equal(errors.length, 0);
@@ -365,7 +376,7 @@ test("purchase bills: row-level description/hsn_sac/rate/gst_rate override the m
 
 test("purchase bills: unknown product_service is reported, not silently ignored", () => {
   const { bills, errors } = buildPurchaseBills([
-    row({ vendor: "Supplier A", bill_date: "2026-04-10", product_service: "Nonexistent Widget", quantity: "1" }),
+    row({ vendor: "Supplier A", input_credit: "yes", bill_date: "2026-04-10", product_service: "Nonexistent Widget", quantity: "1" }),
   ], "c1", VENDORS, PURCHASE_SERVICES);
   assert.equal(bills.length, 0);
   assert.match(errors.join(" "), /unknown product\/service/i);
@@ -377,7 +388,7 @@ test("purchase bills: unknown product_service is reported, not silently ignored"
 // item"), so it passed the preview and failed at POST in the final report. It is
 // refused here now, before anything is uploaded.
 test("purchase bills: a row with no product_service is refused, naming product_service, and nothing is built", () => {
-  const free = { vendor: "Supplier A", bill_date: "2026-04-10", description: "Freeform", quantity: "1", rate: "10", gst_rate: "18" };
+  const free = { vendor: "Supplier A", input_credit: "yes", bill_date: "2026-04-10", description: "Freeform", quantity: "1", rate: "10", gst_rate: "18" };
   for (const blank of [undefined, "", "   "]) {
     const r = blank === undefined ? row(free) : row({ ...free, product_service: blank });
     const { bills, errors } = buildPurchaseBills([r], "c1", VENDORS, PURCHASE_SERVICES);
@@ -388,7 +399,7 @@ test("purchase bills: a row with no product_service is refused, naming product_s
 });
 
 test("purchase bills: a blank product_service on one row of a multi-row bill refuses only that row", () => {
-  const head = { vendor: "Supplier A", bill_no: "B-5", bill_date: "2026-04-10", quantity: "1", rate: "10", gst_rate: "18" };
+  const head = { vendor: "Supplier A", input_credit: "yes", bill_no: "B-5", bill_date: "2026-04-10", quantity: "1", rate: "10", gst_rate: "18" };
   const { bills, errors } = buildPurchaseBills([
     row({ ...head, product_service: "General Purchase", description: "Line A" }),
     row({ ...head, description: "Line B" }),
@@ -401,7 +412,7 @@ test("purchase bills: a blank product_service on one row of a multi-row bill ref
 });
 
 test("purchase bills: every built line carries a non-empty service_catalogue_id", () => {
-  const head = { vendor: "Supplier A", bill_date: "2026-04-10", quantity: "1", rate: "10", gst_rate: "18" };
+  const head = { vendor: "Supplier A", input_credit: "yes", bill_date: "2026-04-10", quantity: "1", rate: "10", gst_rate: "18" };
   const { bills } = buildPurchaseBills([
     row({ ...head, bill_no: "B-1", product_service: "TMT Steel Rod 12mm" }),
     row({ ...head, bill_no: "B-1", product_service: "General Purchase", description: "Extra" }),
@@ -423,7 +434,7 @@ test("purchase bills: the template marks product_service REQUIRED, and says why 
 // A product with nothing of its own leaves description, rate and GST to the row.
 test("purchase bills: a product_service that carries nothing still requires description, rate and gst_rate on the row", () => {
   const { bills, errors } = buildPurchaseBills([
-    row({ vendor: "Supplier A", bill_date: "2026-04-10", product_service: "General Purchase", quantity: "1" }),
+    row({ vendor: "Supplier A", input_credit: "yes", bill_date: "2026-04-10", product_service: "General Purchase", quantity: "1" }),
   ], "c1", VENDORS, PURCHASE_SERVICES);
   assert.equal(bills.length, 0);
   assert.match(errors.join(" "), /description is required/i);
@@ -490,3 +501,15 @@ test("receipts: a grouped amount is the number a person meant", () => {
 // the server's COLUMNS is asserted on the Python side — the server is the
 // authority, so that is where the check belongs.
 
+// ── Whether the GST on a purchase is claimed (POST-A-998) ──
+test("purchase bills: a row that bears GST says whether the credit is claimed, and a blocked one says why", () => {
+  const line = { vendor: "Supplier A", bill_no: "B-1", bill_date: "2026-04-10", product_service: "General Purchase", description: "L", quantity: "1", rate: "100", gst_rate: "18" };
+  const build = (more: Record<string, string>) => buildPurchaseBills([{ ...line, ...more }], "c1", [{ id: "v1", name: "Supplier A" }], [{ id: "s2", name: "General Purchase", description: null, hsn_sac: null, gst_rate_bps: null, purchase_price_paise: null, unit: null }]);
+  const credit = (more: Record<string, string>) => { const { bills, errors } = build(more); assert.deepEqual(errors, []); const l = bills[0].lines[0]; return [l.itc_eligible, l.blocked_credit_reason]; };
+  assert.deepEqual(credit({ input_credit: "yes" }), [true, undefined]);
+  assert.deepEqual(credit({ input_credit: "No", blocked_credit_reason: "17(5)(a) motor car" }), [false, "17(5)(a) motor car"]);
+  assert.match(build({}).errors.join(), /Row 1: say in Input Credit whether the GST on this line is claimed/, "a file that did not say was read as claimed on every line");
+  assert.match(build({ input_credit: "no" }).errors.join(), /give the reason the credit is blocked/);
+  assert.match(build({ input_credit: "maybe" }).errors.join(), /input_credit must be yes or no/);
+  assert.deepEqual(credit({ gst_rate: "0" }), [true, undefined], "no GST, so no answer changes anything and none is asked");
+});

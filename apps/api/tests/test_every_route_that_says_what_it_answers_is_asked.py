@@ -45,9 +45,17 @@ def _taken_back(c: TestClient, at: dict) -> object:
     return c.post(f"/api/credits-held/applications/receipt/{next(a['allocation_id'] for a in held if a['document_id'] == at['invoice'])}/take-back")
 
 
+def _block_remains(c: TestClient) -> object:
+    block = {**BOOKS, "financial_year": "2026-27", "block_key": "Plant and machinery 15%"}
+    made = c.put("/api/income-tax/section-32/blocks", json={**block, "rate_percent": 15, "opening_wdv_paise": 100_000_00})
+    assert made.status_code == 200, made.text
+    return c.put("/api/income-tax/section-32/blocks/remains", json={**block, "assets_remain": True})
+
+
 #: handler -> how a screen asks it. `at` holds the ids of the books' own invoice, bill, receipt, payment, journal and bank line.
 ASKS: dict[str, Callable[[TestClient, dict], object]] = {
     "routers.payroll.get_work_states": lambda c, at: c.get("/api/payroll/work-states"),
+    "routers.income_tax.set_section_32_block_remains": lambda c, at: _block_remains(c),
     "routers.sales_invoices.list_invoices": lambda c, at: c.get("/api/sales-invoices/", params=BOOKS),
     "routers.sales_invoices.get_invoice": lambda c, at: c.get(f"/api/sales-invoices/{at['invoice']}"),
     "routers.purchase_bills.list_purchase_bills": lambda c, at: c.get("/api/purchase-bills/", params=BOOKS),

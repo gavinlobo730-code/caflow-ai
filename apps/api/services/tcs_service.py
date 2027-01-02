@@ -203,7 +203,7 @@ def _as_deductee(r: dict, buyer: dict, code: str, assigned: challan_mapping.Assi
     head, challan, nil = heads.BY_KEY[r["kind"]], assigned.challan or {}, r["tds_paise"] == 0
     return {
         "deductee_name": buyer.get("name") or "Unknown buyer", "deductee_pan": pan_of(buyer) or "PANNOTAVBL", "section": head.section, "section_1961": tcs_challans.SECTION,
-        "payment_code": code, "payment_code_gap": None, "payment_code_assumption": None, "nature_of_payment": f"{head.label}, invoice {r['invoice_no']}",
+        "payment_code": code, "payment_code_gap": None, "nature_of_payment": f"{head.label}, invoice {r['invoice_no']}",
         "payment_date": r["on_date"], "payment_amount_paise": r["base_paise"], "tds_rate_pct": r["rate_bps"] / 100, "tds_deducted_paise": r["tds_paise"],
         "tds_deposited_paise": assigned.deposited_paise, "challan_no": challan.get("challan_no") or "", "bsr_code": challan.get("bsr_code") or "",
         "challan_date": str(challan.get("payment_date") or ""), "is_lower_deduction": r["reason"] == CERTIFICATE, "lower_deduction_cert": r["certificate_no"],

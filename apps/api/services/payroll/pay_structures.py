@@ -73,7 +73,7 @@ def apply_salary_structure(*, structure_id: str, data: ApplyStructureIn, current
 
     structure = (db.table("salary_structures")
                  .select("id, name, basic_percent, hra_percent, da_percent, "
-                         "lta_percent, medical_paise, special_percent")
+                         "lta_percent, medical_paise")
                  .eq("id", structure_id).eq("firm_id", firm_id)
                  .eq("client_id", data.client_id).maybe_single().execute().data)
     if not structure:

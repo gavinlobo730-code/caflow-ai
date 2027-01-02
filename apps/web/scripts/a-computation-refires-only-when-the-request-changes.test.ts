@@ -39,7 +39,9 @@ test("the compute effect does not depend on the whole of state", () => {
   assert.ok(effect.length > 0, "the debounced compute effect could not be found");
   assert.ok(!/\}, \[state\]\);/.test(effect),
     "typing a donation description must not re-fire two backend computations");
-  assert.match(effect, /\}, \[computeKey\]\);/);
+  // And what nobody has said yet: an answer of "no" sends the same request as no answer, and only one of them is worked out.
+  assert.match(effect, /\}, \[computeKey, unsaid\]\);/);
+  assert.match(effect, /if \(unsaid\) \{ setOldResult\(null\); setNewResult\(null\);/, "a figure stands on the screen while what it turns on is not said");
 });
 
 test("the dependency is the request, minus what the answer cannot depend on", () => {

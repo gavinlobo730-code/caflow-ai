@@ -151,7 +151,7 @@ export async function startTimer(payload: {
   client_id?: string;
   engagement_id?: string;
   description?: string;
-  is_billable?: boolean;
+  is_billable: boolean;
 }): Promise<RecordedTime> {
   const resp = await apiFetch<{ entry: TimeEntry }>("/api/time-entries/start", {
     method: "POST",
@@ -176,7 +176,7 @@ export async function createManualEntry(payload: {
   description?: string;
   started_at: string;
   ended_at: string;
-  is_billable?: boolean;
+  is_billable: boolean;
   hourly_rate_paise?: number;
 }): Promise<RecordedTime> {
   const resp = await apiFetch<{ entry: TimeEntry }>("/api/time-entries", {

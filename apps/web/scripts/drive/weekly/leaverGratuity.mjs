@@ -90,6 +90,32 @@ export const scenarios = [
     },
   },
   {
+    id: "leaver-settlement-takes-the-bonus-of-a-year",
+    title: "Payroll > an employee > Full & final: no bonus is sent until a year is chosen, a blank fact is sent as not said, and the amounts as typed",
+    async run(env) {
+      const { page } = env;
+      const sent = [];
+      await fixedTermEmployee(env, sent);
+      await typeAndLeave(page.locator("#drawer-last-working-day"), "31/12/2026");
+      const compute = page.getByRole("button", { name: "Compute", exact: true });
+      const bonus = page.getByRole("region", { name: "Statutory bonus" });
+      await compute.click();
+      await until(async () => sent.length === 1, "the settlement with no bonus");
+      assert.equal(sent[0].bonus_accounting_year, null);
+      await bonus.getByLabel("Accounting year").selectOption({ index: 1 });
+      await bonus.getByLabel("Months paid in that year").fill("7.5");
+      await compute.click();
+      await page.getByText(/Statutory bonus: Months paid cannot be read/).waitFor();
+      assert.equal(sent.length, 1, "nothing was sent over a box that cannot be read");
+      await bonus.getByLabel("Months paid in that year").fill("9");
+      await bonus.getByLabel("Rate of bonus, %").fill("8.33");
+      await compute.click();
+      await until(async () => sent.length === 2, "the settlement with a bonus");
+      assert.match(sent[1].bonus_accounting_year, /^\d{4}-\d{2}$/);
+      assert.deepEqual(["bonus_months_worked", "bonus_rate_bps", "bonus_working_days", "minimum_wage_monthly_paise"].map((k) => sent[1][k]), [9, 833, null, null]);
+    },
+  },
+  {
     id: "salary-worksheet-has-no-income-to-use-while-a-benefit-waits",
     title: "Income tax > Computation > salary worksheet: a retirement benefit that waits for a fact leaves no salary income to use",
     async run(env) {

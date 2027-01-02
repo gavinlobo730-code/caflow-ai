@@ -85,7 +85,7 @@ def test_a_year_with_two_rates_asks_on_which_side_of_the_day_a_gain_arose():
 
 
 def test_no_exemption_limit_is_set_against_a_societys_gain_and_no_deduction_comes_off_one():
-    given = Donation80G(description="A fund", amount_paise=2 * L, deduction_pct=100, subject_to_qualifying_limit=False)
+    given = Donation80G(description="A fund", amount_paise=2 * L, deduction_pct=100, subject_to_qualifying_limit=False, paid_in_cash=False)
     got = tax(assessee_kind="cooperative_society", capital_gains_stcg_paise=10 * L, donations_80g=[given], deduction_80p_paise=3 * L)
     assert got.taxable_income_paise == 10 * L and got.deductions_not_used_paise == got.total_deductions_paise and got.basic_exemption_absorbed_paise == 0
 
@@ -154,7 +154,7 @@ def test_the_door_takes_both():
         def ask(**body):
             return TestClient(main.app).post("/api/income-tax/compute", json={"fy": "2025-26", "entity_type": "Private Limited", **body}).json()["data"]
         new = ask(company_regime="115BAB", business_income_paise=40 * L, other_income_paise=10 * L, company_other_income_paise=10 * L, **GAINS)
-        charity = ask(**{k: v for k, v in CHARITY.items() if k != "assessee_kind"})
+        charity = ask(company_regime="normal", **{k: v for k, v in CHARITY.items() if k != "assessee_kind"})
     finally:
         main.app.dependency_overrides.pop(get_current_user, None)
     assert new["tax"]["tax_before_cess_paise"] == 8_20_000_00 + ON_GAINS and new["capital_gains"]["tax_paise"] == ON_GAINS

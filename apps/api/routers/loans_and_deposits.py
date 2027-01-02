@@ -20,6 +20,7 @@ from core.authz import assert_client_access, filter_by_client
 from core.permissions import rbac
 from domain.loans import deposit_maturity
 from models.common import api_response
+from models.said import fact
 from services import idempotency
 from services import loans_and_deposits_service as records
 from services.internal_client_service import assert_partner_for_internal_id
@@ -66,8 +67,8 @@ class DepositIn(BaseModel):
     interest_terms: Optional[InterestTerms] = None
     compounding_months: Optional[CompoundingMonths] = None
     days_left_terms: Optional[DaysLeft] = None
-    is_auto_renewed: bool = False
-    tds_applicable: bool = True
+    is_auto_renewed: bool = fact(False)
+    tds_applicable: bool = fact(True)
     notes: Optional[str] = Field(default=None, max_length=2000)
 
 

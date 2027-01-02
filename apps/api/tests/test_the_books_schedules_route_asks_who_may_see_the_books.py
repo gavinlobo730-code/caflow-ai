@@ -440,6 +440,32 @@ def test_null_takes_the_recorded_row_back(monkeypatch):
 
 
 @pytest.mark.usefixtures("dev_header_auth")
+@pytest.mark.parametrize("answer", [True, False, None])
+def test_whether_any_asset_remains_is_recorded_on_its_own(monkeypatch, answer):
+    """s.50's second limb (POST-A-998): one column of one recorded block, under the caller's firm and the named client."""
+    db = _Blocks()
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
+    body = {"client_id": CLIENT, "financial_year": "2025-26", "block_key": "P&M 15%", "assets_remain": answer}
+    r = client.put("/api/income-tax/section-32/blocks/remains", json=body, headers=_h())
+    assert r.status_code == 200, r.text
+    assert set(db.updated) == {"assets_remain", "updated_at"} and db.updated["assets_remain"] is answer
+    assert ("firm_id", FIRM) in db.filters and ("client_id", CLIENT) in db.filters and ("block_key", "P&M 15%") in db.filters
+
+
+@pytest.mark.usefixtures("dev_header_auth")
+def test_the_answer_must_be_sent_names_a_recorded_block_and_is_not_a_reviewers(monkeypatch):
+    body = {"client_id": CLIENT, "financial_year": "2025-26", "block_key": "P&M 15%"}
+    db = _Blocks()
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
+    assert client.put("/api/income-tax/section-32/blocks/remains", json=body, headers=_h()).status_code == 422
+    assert client.put("/api/income-tax/section-32/blocks/remains", json={**body, "assets_remain": True}, headers=_h("Reviewer")).status_code == 403
+    missing = _Blocks(present=False)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: missing)
+    assert client.put("/api/income-tax/section-32/blocks/remains", json={**body, "assets_remain": True}, headers=_h()).status_code == 404
+    assert db.updated is None and missing.updated is None
+
+
+@pytest.mark.usefixtures("dev_header_auth")
 def test_a_reviewer_cannot_record_a_blocks_row(monkeypatch):
     db = _Blocks()
     seams.put(monkeypatch, "income_tax", "_db", lambda: db)

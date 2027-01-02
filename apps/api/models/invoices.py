@@ -17,6 +17,7 @@ from decimal import Decimal
 from domain.money_sentence import amount_text
 from models.cost_centre import NamesACostCentre
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate, a_day_that_has_happened
+from models.said import fact
 
 # CGST Rule 46(b): a tax invoice's serial number must be a consecutive serial
 # number not exceeding sixteen characters, using only alphabets, numerals, and
@@ -111,7 +112,7 @@ class InvoiceLineIn(BaseModel):
     """Single line on a sales invoice or purchase bill."""
     description: str
     hsn_sac: Optional[str] = None
-    quantity: float = 1.0
+    quantity: float = fact(1.0)
     # Unit of measure (UQC), e.g. "NOS", "KGS", "HRS" — CGST Rule 46(i). The
     # client_sales_invoice_lines column and the create/update insert path
     # (services/sales_invoices: `ln.get("unit", "NOS")`) already existed;
@@ -119,7 +120,7 @@ class InvoiceLineIn(BaseModel):
     # any `unit` the frontend sent, so every line fell back to "NOS".
     unit: Optional[str] = None
     rate_paise: int
-    gst_rate_percent: float = 18.0
+    gst_rate_percent: float = fact(18.0)
 
     @field_validator("gst_rate_percent")
     @classmethod
@@ -384,7 +385,7 @@ class PurchaseNoteLineIn(NamesACostCentre, InvoiceLineIn):
     # An `InvoiceLineIn` built in Python (what the notes took before) is read by its attributes, so a caller that builds one still works.
     model_config = ConfigDict(from_attributes=True)
 
-    itc_eligible: bool = True
+    itc_eligible: bool = fact(True)
     blocked_credit_reason: Optional[str] = None
 
     @model_validator(mode="after")
@@ -439,7 +440,7 @@ class SalesInvoiceIn(_ASalesInvoicesLinesAndDocuments):
     discount_percent_bps: Optional[int] = None
     discount_paise: Optional[int] = None
     notes: Optional[str] = None
-    is_inter_state: bool = False
+    is_inter_state: bool = False   # False is "nothing stated": the two States decide (domain/gst/inter_state)
     # Optional display/override fields (CGST Rule 46 mandatory fields on tax invoice)
     customer_name: Optional[str] = None
     customer_gstin: Optional[str] = None
@@ -713,7 +714,7 @@ class SalesInvoiceUpdateIn(_ASalesInvoicesLinesAndDocuments):
 class PurchaseBillLineIn(NamesACostCentre):
     description: str
     hsn_sac: Optional[str] = None
-    quantity: float = 1.0
+    quantity: float = fact(1.0)
     # Unit of measure (UQC), e.g. "NOS", "KGS" — migration 190. purchase_bill_lines
     # had no unit column at all until now, unlike client_sales_invoice_lines/
     # credit_note_lines/debit_note_lines, which all share InvoiceLineIn.unit.
@@ -721,14 +722,12 @@ class PurchaseBillLineIn(NamesACostCentre):
     rate_paise: int
     #: The value of the line as the bill prints it, where the supplier's rate has more decimals than a paisa (POST-A-948). None is quantity x rate.
     printed_value_paise: Optional[int] = Field(default=None, ge=0)
-    gst_rate_percent: float = 18.0
+    gst_rate_percent: float = fact(18.0)
 
     @field_validator("gst_rate_percent")
     @classmethod
     def _gst_rate_is_a_rate(cls, v: float) -> float:
         return _validate_gst_rate_percent(v)
-    is_service: bool = False
-    tds_applicable: bool = False
     expense_account_id: Optional[str] = None   # per-line expense classification (H10)
     # Which service_catalogue preset (if any) this line restocks — required so
     # a received bill line can be identified as a stock-in movement for a
@@ -740,7 +739,7 @@ class PurchaseBillLineIn(NamesACostCentre):
     # (HSN/expense_account_id are not a reliable proxy for §17(5) eligibility
     # — see migration 240). False excludes this line's GST from the GSTR-3B
     # ITC claim (services/purchase_bills/bill_figures.py._compute_bill_lines_and_totals).
-    itc_eligible: bool = True
+    itc_eligible: bool = fact(True)
     blocked_credit_reason: Optional[str] = None
     # Why a line at 0% bears no GST, for GSTR-3B Table 5 (POST-A-059): exempt, nil_rated, composition or non_gst. None is "not said".
     untaxed_kind: Optional[str] = None
@@ -892,8 +891,8 @@ class PurchaseBillIn(BaseModel):
     our_reference: Optional[str] = None
     lines: list[PurchaseBillLineIn]
     notes: Optional[str] = None
-    is_inter_state: bool = False
-    is_reverse_charge: bool = False   # inward supply liable to RCM (CGST Act §9(3)/(4))
+    is_inter_state: bool = False   # False is "nothing stated": the two States decide (domain/gst/inter_state)
+    is_reverse_charge: bool = fact(False)   # inward supply liable to RCM (CGST Act §9(3)/(4))
     # Multi-Currency (Phase 3) — omit / 'INR' for a normal INR bill. When a foreign
     # currency is given, line rate_paise are that currency's minor units.
     currency: Optional[str] = None
@@ -1106,7 +1105,7 @@ class ReceiptIn(BaseModel):
     # CHECK constraint (migration 050: bank/cash/cheque/upi/neft/rtgs/online,
     # widened by migration 161) — any caller relying on this default violated
     # it against a real database (R2.12 adversarial review). "bank" is correct.
-    payment_mode: str = "bank"
+    payment_mode: str = fact("bank")
     bank_account_id: Optional[str] = None
     reference_no: Optional[str] = None
     notes: Optional[str] = None
@@ -1249,7 +1248,7 @@ class PurchasePaymentIn(BaseModel):
     # "bank_transfer" was never a valid value against the purchase_payments.
     # payment_mode CHECK constraint (migration 050, widened by 161) — see the
     # identical fix on ReceiptIn.payment_mode above.
-    payment_mode: str = "bank"
+    payment_mode: str = fact("bank")
     bank_account_id: Optional[str] = None
     reference_no: Optional[str] = None
     notes: Optional[str] = None

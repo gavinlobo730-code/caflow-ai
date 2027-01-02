@@ -101,6 +101,8 @@ def block_to_dict(b, itr_schedule_row: Optional[str] = None) -> dict:
         "itr_schedule_row_caption": (None if not itr_schedule_row else
                                      (lambda r: r.caption if r else itr_schedule_row)(itr_rows.row_by_key("ITR-3", itr_schedule_row))),
         "gaps": list(b.gaps),
+        # An asset left the block and nobody has said whether any remains: the figures above that turn on it are null (POST-A-998).
+        "waits": b.waits,
     }
 
 
@@ -263,7 +265,9 @@ class Section32Service:
             "financial_year": financial_year,
             "period_start": fy_start.isoformat(),
             "period_end": fy_end.isoformat(),
-            "blocks": [block_to_dict(b, (by_key.get(b.key) or {}).get("itr_schedule_row")) for b in result.blocks],
+            # Whether an asset left the block this year, and what is recorded on whether any remains: asked together on the screen.
+            "blocks": [{**block_to_dict(b, (by_key.get(b.key) or {}).get("itr_schedule_row")), "asset_left": bool(deletions.get(b.key)),
+                        "assets_remain": (by_key.get(b.key) or {}).get("assets_remain")} for b in result.blocks],
             "depreciation_paise": result.depreciation_paise,
             "additional_depreciation_paise": result.additional_depreciation_paise,
             # The third proviso to §32(1) (POST-A-114): last year's balance allowed this year, and this year's carried to next year.
@@ -283,6 +287,8 @@ class Section32Service:
             "unclassified_assets": unclassified,
             "blocks_without_opening_wdv": without_opening,
             "statutory_gaps": gaps,
+            # The blocks whose year waits for "does any asset of it remain?", so no total above is given.
+            "blocks_waiting": [b.key for b in result.blocks if b.waits],
             # The one thing a caller must not have to infer: whether this figure
             # is safe to put in a return.
             "is_complete": not gaps,
@@ -325,6 +331,11 @@ def _carried_in(db, firm_id: str, client_id: str, financial_year: str, fy_start:
             additions=tuple(p_additions[key]), deletions=tuple(p_deletions.get(key, ())) if prow else (),
             assets_remain=prow.get("assets_remain") if prow else True), fy_end=prior_end)
         carried = worked.additional_carried_forward_paise
+        if carried is None:
+            carried_notes.append(
+                f"Block \"{key}\": an asset of it was sold in {prior_fy} and whether any remained at that year end is not recorded, so "
+                f"whether a balance is carried in under the third proviso is not known and none is added. Record the answer on {prior_fy}.")
+            continue
         if not carried and any(g for g in worked.gaps if "not carried to next year" in g):
             # Last year's block closed under §50, so last year allowed no deduction and nothing was restricted to half: said, not
             # left as a silent nil.

@@ -72,24 +72,20 @@ WHERE THE RATE ITSELF LIVES
     non-resident vendor would otherwise be silently ignored rather than
     reported — models/parties.py enforces it where a human types it.
 
-WHAT AN UNCLASSIFIED VENDOR MEANS, WHICH IS DIFFERENT FROM MSMED
+WHAT AN UNCLASSIFIED VENDOR MEANS
 
-    vendors.residential_status is NULL for every row that existed before
-    migration 308, and NULL is treated as resident for computation. That is
-    deliberate and it is NOT the msme_status rule, where an unclassified vendor
-    is reported beside the table rather than inside it (see migration 303).
+    vendors.residential_status is NULL where nobody has said. It was treated as
+    resident for computation until POST-A-998 (2-1-2027), with a gap on the
+    register beside the figure. The two answers are different taxes: the
+    section's own rate with its threshold, or s.195's rates in force with
+    surcharge and cess and no threshold, and an under-deduction on a payment
+    abroad disallows the whole expenditure (s.40(a)(i); s.35(b)(ii) of the 2025
+    Act). So neither is taken: `residence_not_said` is asked when TDS is
+    switched on for a supplier, and again at the bill or the advance of one
+    saved before it was asked. A supplier nobody withholds from is not asked.
 
-    The difference is what the default costs. An unclassified vendor called
-    "Others" in the Schedule III payables note changes taxable income through
-    s.43B(h), so there is no safe default and the code refuses. Here the
-    default is 26Q at the section rate, which is correct for domestic vendors —
-    which is very nearly all of them for the practices this serves — and
-    blocking every bill for every client until somebody classifies every vendor
-    would be a worse failure than the one being fixed.
-
-    What is NOT acceptable is the silence. So the register reports the
-    unclassified vendors it defaulted, and a CA can see which ones were assumed
-    resident rather than known to be.
+    A deduction recorded before that keeps its place on 26Q, and the register
+    still names it (GAP_RESIDENCY_NOT_CLASSIFIED).
 """
 from __future__ import annotations
 
@@ -368,9 +364,8 @@ def describe_gaps(codes) -> list[dict]:
 def is_non_resident(residential_status: Optional[str]) -> bool:
     """True only when somebody has actually said 'non_resident'.
 
-    NULL and any unrecognised value are NOT non-resident: an unclassified
-    vendor is treated as resident for computation (see the header), and the
-    caller reports the gap separately rather than guessing the other way.
+    NULL and any unrecognised value are NOT non-resident, and not resident
+    either: a caller about to withhold asks `residence_not_said` first.
     """
     return (residential_status or "").strip().lower() == NON_RESIDENT
 
@@ -378,6 +373,17 @@ def is_non_resident(residential_status: Optional[str]) -> bool:
 def is_classified(residential_status: Optional[str]) -> bool:
     """Whether a human has recorded this vendor's residential status at all."""
     return (residential_status or "").strip().lower() in RESIDENTIAL_STATUSES
+
+
+RESIDENCE_NOT_SAID = (
+    "Say whether this supplier is a resident for income tax: choose the Residential status on the supplier. Tax on a payment to a resident is "
+    "the section's own rate and limit; on a payment to a non-resident it is section 195's (section 393(2) of the Income-tax Act 2025 from "
+    "FY 2026-27), with surcharge and cess and no limit. Nobody has recorded which, so no TDS is worked out.")
+
+
+def residence_not_said(tds_applicable, residential_status: Optional[str]) -> Optional[str]:
+    """The question for a supplier TDS is withheld from whose residence nobody has recorded, or None (POST-A-998)."""
+    return RESIDENCE_NOT_SAID if tds_applicable and not is_classified(residential_status) else None
 
 
 def return_type_for(residential_status: Optional[str]) -> str:
@@ -570,7 +576,7 @@ def deduction_section_refusal(section: Optional[str],
     routers/tds_workspace.py refuses to name a form for 16B/16C because "a
     wrong form number is worse than an unchanged one".
     """
-    from domain.tds.section_rates import tds_rates_for
+    from domain.tds.section_rates import tds_rates_for, which_clause
 
     code = (section or "").upper().strip()
     if not code:
@@ -617,7 +623,8 @@ def deduction_section_refusal(section: Optional[str],
         # POST-A-591, POST-A-722: held for the year and computed on the TDS register, but never a supplier's section: the base is not a bill.
         if on == "bill" and code in _REGISTER_ONLY_AND_WHY:
             return _REGISTER_ONLY_AND_WHY[code]
-        return None
+        # Two rates by what the payment is, and the bare section does not say which (POST-A-998).
+        return which_clause(code)
 
     # A key the year does not hold FOR A REASON OF ITS OWN (POST-A-721): s.194T before it began, and rent of the two years whose
     # limit is in no text held. Said in the registry's words, not as a section the software has never computed.

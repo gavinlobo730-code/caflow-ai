@@ -10,6 +10,7 @@ from typing import Optional, List
 from models.common import api_response
 from models.iso_date import IsoDate, OptionalIsoDate
 from models.ai_chat import ChatTurn, MAX_QUESTION_CHARS, most_recent
+from models.said import fact
 from core.permissions import rbac
 from domain.ai import draft_request, groq_text
 from domain.law import quotation
@@ -472,8 +473,8 @@ class DraftLine(BaseModel):
     what: Optional[str] = Field(default=None, max_length=500)
     quantity: Decimal = Field(default=Decimal(1), gt=0)
     amount_paise: Optional[int] = Field(default=None, gt=0, le=10 ** 15)
-    for_one: bool = True
-    includes_gst: bool = False
+    for_one: bool = fact(True)
+    includes_gst: bool = fact(False)
     gst_percent_said: Optional[str] = Field(default=None, max_length=10, pattern=r"^\d{1,2}(\.\d{1,2})?$")
 
     @field_validator("quantity")

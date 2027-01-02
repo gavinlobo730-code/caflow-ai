@@ -112,18 +112,16 @@ def ground_problem(ground: str, accounting_year: str, dismissed_on: str) -> Opti
     return None
 
 
+#: What the register asks of a year whose rate nobody has recorded (POST-A-998; the minimum was shown as the bonus until then).
+RATE_QUESTION = (
+    "At what rate is the bonus of this year paid? The minimum (8.33%) is due whether or not there is an allocable surplus; where the allocable surplus is more "
+    "than that minimum the employer is bound to pay in proportion to it, up to 20% (section 26(1) and (3) of the Code on Wages; sections 10 and 11 of the 1965 "
+    "Act before 21-11-2025). The surplus is the employer's own computation from its accounts. Record the rate: 8.33 where there is no surplus above the minimum. "
+    "Until then only the least and the most that can be due are shown.")
+
 #: What the register asks about 2025-26, and the answers.
 LAW_QUESTION = ("Which law does this employer follow for the bonus of 2025-26? The Code on Wages took the place of the Payment of Bonus Act 1965 "
                 "(the law before 21-11-2025) inside that year, and no text says which of them governs it.")
-
-WORKING_DAYS_NOT_RECORDED = (
-    "No attendance is recorded for this employee in this accounting year, so "
-    "the thirty days' work section 26(1) of the Code on Wages asks for could "
-    "not be counted. The bonus is shown so the liability is visible; confirm "
-    "the days before paying. It is deliberately not read as nil — that would "
-    "disqualify every employee at a client who runs payroll without attendance "
-    "records, and the minimum bonus is a debt."
-)
 
 ONE_MINIMUM_WAGE_PER_CLIENT = (
     "Section 26(2) of the Code on Wages compares ₹7,000 with the minimum wage "
@@ -155,18 +153,20 @@ class EmployeeBonus:
     months_worked: int = 0
     working_days: Optional[int] = None     # None = not recorded
     eligible: bool = False
-    payable_paise: int = 0
-    minimum_paise: int = 0
-    maximum_paise: int = 0
-    calculation_base_monthly_paise: int = 0
+    #: None while `questions` stand.
+    payable_paise: Optional[int] = 0
+    minimum_paise: Optional[int] = 0
+    maximum_paise: Optional[int] = 0
+    calculation_base_monthly_paise: Optional[int] = 0
     #: The year's wages the rate is applied to, each month taken as no more than the calculation ceiling.
-    wages_counted_paise: int = 0
-    law: str = bonus_domain.ACT_1965
+    wages_counted_paise: Optional[int] = 0
+    law: Optional[str] = bonus_domain.ACT_1965
     #: The other law's answer, for the one year that has two; None otherwise.
     other_law: Optional[str] = None
     other_payable_paise: Optional[int] = None
     reasons: list = field(default_factory=list)
     gaps: list = field(default_factory=list)
+    questions: list = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return {
@@ -186,23 +186,28 @@ class EmployeeBonus:
             "other_payable_paise": self.other_payable_paise,
             "reasons": list(self.reasons),
             "gaps": list(self.gaps),
+            "questions": list(self.questions),
         }
 
 
 @dataclass
 class Register:
     accounting_year: str = ""
-    rate_bps: int = bonus_domain.MINIMUM_RATE_BPS
-    rate_is_the_statutory_minimum: bool = True
+    #: The employer's own determination, None until it is recorded.
+    rate_bps: Optional[int] = None
+    rate_is_the_statutory_minimum: bool = False
+    rate_question: Optional[str] = None
     minimum_wage_monthly_paise: Optional[int] = None
     scheduled_employment: Optional[str] = None
     due_date: str = ""
     employees: list = field(default_factory=list)
-    total_payable_paise: int = 0
-    total_minimum_paise: int = 0
-    total_maximum_paise: int = 0
+    #: None while any employee's bonus waits: a total that leaves somebody out is not the year's.
+    total_payable_paise: Optional[int] = 0
+    total_minimum_paise: Optional[int] = 0
+    total_maximum_paise: Optional[int] = 0
     eligible_count: int = 0
     excluded_count: int = 0
+    waiting_count: int = 0
     #: The laws this year can be under, and which one the employer recorded (only 2025-26 has two; None = one law, or not recorded).
     laws: list = field(default_factory=list)
     governing_law: Optional[str] = None
@@ -214,6 +219,7 @@ class Register:
             "accounting_year": self.accounting_year,
             "rate_bps": self.rate_bps,
             "rate_is_the_statutory_minimum": self.rate_is_the_statutory_minimum,
+            "rate_question": self.rate_question,
             "minimum_wage_monthly_paise": self.minimum_wage_monthly_paise,
             "scheduled_employment": self.scheduled_employment,
             "due_date": self.due_date,
@@ -223,6 +229,7 @@ class Register:
             "total_maximum_paise": self.total_maximum_paise,
             "eligible_count": self.eligible_count,
             "excluded_count": self.excluded_count,
+            "waiting_count": self.waiting_count,
             "laws": [{"value": law, "label": bonus_domain.LAWS[law]} for law in self.laws],
             "law_question": LAW_QUESTION if len(self.laws) > 1 else None,
             "governing_law": self.governing_law,
@@ -277,8 +284,9 @@ def build(
     rate = int(rate_bps) if rate_bps is not None else bonus_domain.MINIMUM_RATE_BPS
     out = Register(
         accounting_year=accounting_year,
-        rate_bps=rate,
-        rate_is_the_statutory_minimum=(rate == bonus_domain.MINIMUM_RATE_BPS),
+        rate_bps=rate_bps,
+        rate_is_the_statutory_minimum=(rate_bps == bonus_domain.MINIMUM_RATE_BPS),
+        rate_question=RATE_QUESTION if rate_bps is None else None,
         minimum_wage_monthly_paise=minimum_wage_monthly_paise,
         scheduled_employment=scheduled_employment,
         due_date=due_date(accounting_year),
@@ -292,56 +300,41 @@ def build(
     if minimum_wage_monthly_paise is not None:
         out.notes.append(ONE_MINIMUM_WAGE_PER_CLIENT)
 
-    if rate == bonus_domain.MINIMUM_RATE_BPS:
+    if out.rate_is_the_statutory_minimum:
         out.notes.append(
-            "No allocable surplus has been declared for this year, so the "
-            f"minimum of {_minimum_words(out)} applies. That is not a placeholder: section 26(1) "
-            "of the Code on Wages makes it payable whether or not there is a "
-            "surplus. Where the surplus (sections 32, 33 and 36) supports more, "
-            "record the rate — section 26(3) caps it at 20%."
-        )
+            f"The rate recorded is the minimum of {_minimum_words(out)}, which section 26(1) of the Code on Wages makes payable whether or not there is a "
+            "surplus. Where the surplus (sections 32, 33 and 36) supports more, record the rate: section 26(3) caps it at 20%.")
 
-    days_unknown: list = []
     undecided = 0
     for raw in employees:
         line, answer = _one(raw, accounting_year=accounting_year, rate_bps=rate,
                             minimum_wage_monthly_paise=minimum_wage_monthly_paise, governing_law=out.governing_law)
         out.employees.append(line)
         undecided += answer.undecided
-        if line.eligible:
+        if line.questions:
+            out.waiting_count += 1
+        elif line.eligible:
             out.eligible_count += 1
-            out.total_payable_paise += line.payable_paise
-            out.total_minimum_paise += line.minimum_paise
-            out.total_maximum_paise += line.maximum_paise
         else:
             out.excluded_count += 1
-        if line.working_days is None and line.eligible:
-            days_unknown.append(line.employee_name or line.employee_id)
+        if rate_bps is None:
+            line.payable_paise = 0 if not line.eligible and not line.questions else None
+    known = [e for e in out.employees if e.eligible and not e.questions]
+    for total, one in (("total_payable_paise", "payable_paise"), ("total_minimum_paise", "minimum_paise"), ("total_maximum_paise", "maximum_paise")):
+        setattr(out, total, None if out.waiting_count or (known and rate_bps is None and one == "payable_paise") else sum(getattr(e, one) for e in known))
 
+    if out.waiting_count:
+        one = out.waiting_count == 1
+        out.gaps.append(
+            f"The bonus of {out.waiting_count} employee{'' if one else 's'} is not worked out yet, so the year has no total. What each waits for is on "
+            f"{'the' if one else 'their'} line.")
     if undecided:
         out.gaps.append(
-            f"The bonus of {undecided} employee{'s' if undecided != 1 else ''} depends on which law governs 2025-26: the Code on Wages took the "
-            f"place of the Payment of Bonus Act 1965 (the law before 21-11-2025) inside the year and no text says which. The higher figure is used "
-            f"for each, and both are on their line. Record which law this employer follows.")
-    if days_unknown:
-        out.gaps.append(
-            f"Section 26(1) of the Code on Wages requires thirty days' work in "
-            f"the accounting year and no "
-            f"attendance is recorded for {len(days_unknown)} of these "
-            f"employees: {', '.join(sorted(days_unknown)[:12])}"
-            + ("…" if len(days_unknown) > 12 else "")
-            + ". Their bonus is shown so the liability is visible; confirm the "
-              "days before paying."
-        )
-    if minimum_wage_monthly_paise is None:
-        out.gaps.append(
-            "Section 26(2) of the Code on Wages computes bonus on ₹7,000 a month "
-            "(S.O. 4710(E)) OR the minimum wage fixed by the appropriate "
-            "Government, WHICHEVER IS HIGHER. No minimum wage is recorded for "
-            "this client, so ₹7,000 was used throughout. In most "
-            "states, for most scheduled employments, the minimum wage is "
-            "higher — and then every figure on this register is too low."
-        )
+            f"The bonus of {undecided} employee{'s' if undecided != 1 else ''} can depend on which law governs 2025-26: the Code on Wages took the "
+            f"place of the Payment of Bonus Act 1965 (the law before 21-11-2025) inside the year and no text says which. Record which law this "
+            f"employer follows.")
+    if minimum_wage_monthly_paise is None and any("minimum wage a month" in q for e in out.employees for q in e.questions):
+        out.gaps.append("No minimum wage is recorded for this client. Record it above: it decides the bonus of everybody paid more than ₹7,000 a month.")
     return out
 
 
@@ -355,31 +348,23 @@ def _minimum_words(register: Register) -> str:
 
 def _one(raw: dict, *, accounting_year: str, rate_bps: int,
          minimum_wage_monthly_paise: Optional[int], governing_law: Optional[str]) -> tuple[EmployeeBonus, bonus_domain.YearBonus]:
-    """One employee's line. `bonus.compute` decides; this reads the inputs.
-
-    THE WORKING-DAY COUNT IS THE ONE PLACE THIS MODULE SUBSTITUTES ANYTHING,
-    and it substitutes the QUALIFYING count rather than a guess at the real
-    one — so an employee whose attendance is not recorded is computed for and
-    NAMED, instead of being silently dropped from a register of a statutory
-    debt. Every such line carries its own gap, so the substitution travels with
-    the figure rather than living only in the summary.
-    """
+    """One employee's line. `bonus.compute_year` decides; this reads the inputs. Days nobody recorded go in as None and are asked about: the
+    qualifying thirty were put in their place until POST-A-998."""
     days = raw.get("working_days")
-    unknown = days is None
     ground = raw.get("disqualified_ground")
     results = [bonus_domain.compute_year(
         accounting_year=accounting_year,
         law=law,
         months=raw["months"].get(law) or [],
-        working_days_in_year=(bonus_domain.QUALIFYING_WORKING_DAYS if unknown
-                              else int(days or 0)),
+        working_days_in_year=None if days is None else int(days),
         rate_bps=rate_bps,
         minimum_wage_monthly_paise=minimum_wage_monthly_paise,
         under_fifteen=bool(raw.get("under_fifteen")),
         disqualified_ground=str(ground) if ground else None,
     ) for law in bonus_domain.governing_laws(accounting_year)]
     answer = bonus_domain.settle(results, governing_law)
-    result = answer.used
+    result, questions = answer.used, bonus_domain.questions_of(answer)
+    figure = (lambda paise: None) if questions else (lambda paise: paise)
     paid = raw["months"].get(result.law) or []
     line = EmployeeBonus(
         employee_id=str(raw.get("employee_id") or ""),
@@ -388,24 +373,21 @@ def _one(raw: dict, *, accounting_year: str, rate_bps: int,
         months_worked=len(paid),
         working_days=None if days is None else int(days),
         eligible=result.eligible,
-        payable_paise=result.payable_paise,
-        minimum_paise=result.minimum_paise,
-        maximum_paise=result.maximum_paise,
-        calculation_base_monthly_paise=result.calculation_base_monthly_paise,
-        wages_counted_paise=result.wages_counted_paise,
-        law=result.law,
-        other_law=answer.other.law if answer.other else None,
-        other_payable_paise=answer.other.payable_paise if answer.other else None,
+        payable_paise=figure(result.payable_paise),
+        minimum_paise=figure(result.minimum_paise),
+        maximum_paise=figure(result.maximum_paise),
+        calculation_base_monthly_paise=figure(result.calculation_base_monthly_paise),
+        wages_counted_paise=figure(result.wages_counted_paise),
+        law=None if answer.undecided else result.law,
+        other_law=answer.other.law if answer.other and not answer.undecided else None,
+        other_payable_paise=answer.other.payable_paise if answer.other and not answer.undecided else None,
         reasons=list(result.reasons),
         gaps=list(result.gaps) + list(raw.get("gaps") or []),
+        questions=questions,
     )
-    if answer.undecided:
-        line.gaps.insert(0, bonus_domain.undecided_sentence(answer))
     if ground and not result.eligible:
         line.reasons.append(
             f"Disqualified under section 29 of the Code on Wages (section 9 of the 1965 Act before 21-11-2025) — "
             f"{SECTION_9_GROUNDS.get(str(ground), ground)}."
         )
-    if unknown and result.eligible:
-        line.gaps.append(WORKING_DAYS_NOT_RECORDED)
     return line, answer

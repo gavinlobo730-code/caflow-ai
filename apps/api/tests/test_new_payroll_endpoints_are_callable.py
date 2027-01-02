@@ -83,10 +83,40 @@ def test_arrears_relief_is_callable():
 def test_value_perquisites_is_callable():
     body = payroll_requests.PerquisiteValuationIn(client_id=CLIENT, fy="2026-27",
                                     salary_for_rule_3_paise=10_00_000 * 100,
-                                    accommodation=True, population_lakh=50)
+                                    accommodation=True, population_lakh=50, accommodation_months=12, employer_owns_accommodation=True)
     out = pr.value_perquisites(EMPLOYEE, body, USER)
     assert out["success"]
     assert out["data"]["total_paise"] > 0
+
+
+@pytest.mark.parametrize("given,asked", [
+    ({"accommodation": True}, ["the salary for valuing benefits", "the months the accommodation was provided", "whether the employer owns the house or has it on lease"]),
+    ({"accommodation": True, "salary_for_rule_3_paise": 1, "accommodation_months": 12, "employer_owns_accommodation": True}, ["the city's population"]),
+    ({"accommodation": True, "salary_for_rule_3_paise": 1, "accommodation_months": 12, "employer_owns_accommodation": False}, ["the lease rent the employer pays"]),
+    ({"motor_car": True}, ["how the car is used"]),
+    ({"motor_car": True, "car_wholly_official": False, "car_wholly_personal": False, "car_months": 12},
+     ["who bears the car's running costs", "the engine's capacity", "whether a driver is provided", "whether the car is electric"]),
+    ({"motor_car": True, "car_wholly_official": False, "car_wholly_personal": True}, ["the months the car was provided", "who bears the car's running costs"]),
+    ({"loan": True}, ["whether the loan is for the treatment of a disease the rule names"]),
+    ({"loan": True, "loan_for_specified_disease": False}, ["the most owed on the loan in the year", "the months the loan was owed"]),
+])
+def test_a_benefit_is_not_valued_on_what_nobody_said(given, asked):
+    """Twelve months, a house the employer owns in a city of forty lakh, a car of 1.4 litres: each stood in for an answer, and the value went into the
+    employee's taxable salary (POST-A-998)."""
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as refused:
+        pr.value_perquisites(EMPLOYEE, payroll_requests.PerquisiteValuationIn(client_id=CLIENT, fy="2026-27", **given), USER)
+    words = " and ".join([", ".join(asked[:-1]), asked[-1]] if len(asked) > 1 else asked)
+    assert refused.value.status_code == 422 and refused.value.detail == f"Nothing is valued yet. Enter {words}."
+
+
+@pytest.mark.parametrize("given,value", [
+    ({"motor_car": True, "car_wholly_official": True, "car_wholly_personal": False}, 0),
+    ({"loan": True, "loan_for_specified_disease": True}, 0),
+])
+def test_what_an_answer_makes_beside_the_point_is_not_asked(given, value):
+    out = pr.value_perquisites(EMPLOYEE, payroll_requests.PerquisiteValuationIn(client_id=CLIENT, fy="2026-27", **given), USER)
+    assert out["data"]["total_paise"] == value
 
 
 def test_record_perquisites_is_callable():

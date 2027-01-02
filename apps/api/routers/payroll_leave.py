@@ -18,6 +18,7 @@ from domain.payroll import leave
 from models.calendar_month import MonthLabel
 from models.common import api_response
 from models.leave import LeaveAskedIn
+from models.said import fact
 from services import leave_service, personal_data_access
 from services.audit_service import audited
 from services.internal_client_service import assert_practice_payroll_is_the_partners
@@ -42,12 +43,12 @@ class LeaveKindIn(BaseModel):
     days: Optional[Decimal] = None
     work_days: Optional[int] = None
     needs_days: Optional[int] = None
-    carries: bool = False
+    carries: bool = fact(False)
     carry_most: Optional[Decimal] = None
-    half_days: bool = True
-    holidays_inside_count: bool = False
-    counts_as_worked: bool = False
-    paid_on_leaving: bool = False
+    half_days: bool = fact(True)
+    holidays_inside_count: bool = fact(False)
+    counts_as_worked: bool = fact(False)
+    paid_on_leaving: bool = fact(False)
     from_year: int = Field(ge=2000, le=2100)
     #: Read on a change alone: a kind switched off is asked for by nobody new.
     is_active: bool = True

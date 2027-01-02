@@ -38,10 +38,10 @@ import { LoadingRegion } from "@/components/ui/skeleton";
 interface ForecastMonth {
   period: string;
   label: string;
-  opening_paise: number;
+  opening_paise: number | null;
   inflows_paise: number;
   outflows_paise: number;
-  closing_paise: number;
+  closing_paise: number | null;
   by_kind: Record<string, number>;
   is_shortfall: boolean;
 }
@@ -54,7 +54,7 @@ interface UndatedFlow {
 
 interface Forecast {
   as_at: string;
-  opening_paise: number;
+  opening_paise: number | null;
   months: ForecastMonth[];
   first_shortfall: string | null;
   overdue_in_paise: number;
@@ -202,11 +202,11 @@ export default function CashFlowForecastPage() {
                 {forecast.months.map((m) => (
                   <tr key={m.period} className={m.is_shortfall ? "bg-state-problem-surface" : ""}>
                     <td className="px-5 py-3 text-ps-ink">{m.label}</td>
-                    <td className="px-3 py-3 text-right tabular-nums text-ps-label">{rs(m.opening_paise)}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-ps-label">{m.opening_paise === null ? "—" : rs(m.opening_paise)}</td>
                     <td className="px-3 py-3 text-right tabular-nums text-state-ready">{rs(m.inflows_paise)}</td>
                     <td className="px-3 py-3 text-right tabular-nums text-state-problem">{rs(m.outflows_paise)}</td>
                     <td className={`px-3 py-3 text-right tabular-nums font-semibold ${m.is_shortfall ? "text-state-problem" : "text-ps-ink"}`}>
-                      {rs(m.closing_paise)}
+                      {m.closing_paise === null ? "—" : rs(m.closing_paise)}
                     </td>
                     <td className="px-5 py-3">
                       <div className="flex flex-col gap-0.5">

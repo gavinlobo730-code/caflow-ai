@@ -50,9 +50,23 @@ def test_no_pan_floors_at_section_206aa_rate():
 
 
 def test_missing_pan_field_falls_back_to_explicit_is_company_flag():
-    """Existing callers that never pass `pan` keep their prior contract exactly."""
-    result = _compute(section="194C", payment_amount_paise=50_000_00, is_company=True)
+    """A caller may say who the payee is and that a PAN is on record in place of the PAN itself."""
+    result = _compute(section="194C", payment_amount_paise=50_000_00, is_company=True, has_pan=True)
     assert result["data"]["applicable_rate_pct"] == 2.0
+
+
+@pytest.mark.parametrize("said", [{}, {"is_company": True}, {"has_pan": True}])
+def test_a_payee_nobody_described_is_asked_about(said):
+    """With no PAN given the sum was worked as if one were on record, and as an individual's: half the tax of a company with none (POST-A-998)."""
+    with pytest.raises(HTTPException) as exc:
+        _compute(section="194C", payment_amount_paise=50_000_00, **said)
+    assert exc.value.status_code == 422 and "PAN" in exc.value.detail
+
+
+def test_no_pan_at_all_needs_no_other_word():
+    """Section 206AA's rate is the same whoever the payee is, so the kind is not asked. A blank PAN says the same."""
+    said, blank = _compute(section="194C", payment_amount_paise=50_000_00, has_pan=False), _compute(section="194C", payment_amount_paise=50_000_00, pan="")
+    assert said["data"]["applicable_rate_pct"] == blank["data"]["applicable_rate_pct"] == 20.0
 
 
 def test_boundary_at_threshold_no_tds_applies():
@@ -77,8 +91,8 @@ def test_rounding_floors_never_over_deducts():
 
 
 def test_multiple_financial_years_resolve_independently():
-    r_2025 = _compute(section="194H", payment_amount_paise=1_00_000_00, fy="2025-26")
-    r_2026 = _compute(section="194H", payment_amount_paise=1_00_000_00, fy="2026-27")
+    r_2025 = _compute(section="194H", payment_amount_paise=1_00_000_00, pan="ABCPE1234F", fy="2025-26")
+    r_2026 = _compute(section="194H", payment_amount_paise=1_00_000_00, pan="ABCPE1234F", fy="2026-27")
     assert r_2025["data"]["fy"] == "2025-26"
     assert r_2026["data"]["fy"] == "2026-27"
     # Same section, same rate under both currently-registered FYs (2026-27 is a
@@ -91,18 +105,24 @@ def test_a_year_not_held_is_not_called_verified_and_says_why():
     """For a year the registry does not hold, the figures used are another
     year's. The flag is asked of the year requested, never of the table used,
     and the sentence names the substitution (POST-A-732)."""
-    r = _compute(section="194J", payment_amount_paise=60_000_00, fy="2019-20")
+    r = _compute(section="194J(B)", payment_amount_paise=60_000_00, pan="ABCPE1234F", fy="2019-20")
     assert r["data"]["rates_verified"] is False
     assert "2019-20" in r["data"]["rate_gap"] and "not held" in r["data"]["rate_gap"]
     listed = list_tds_sections(fy="2019-20", user=USER)
     assert listed["data"]["rates_verified"] is False and listed["data"]["rate_gap"]
-    held = _compute(section="194J", payment_amount_paise=60_000_00, fy="2026-27")
+    held = _compute(section="194J(B)", payment_amount_paise=60_000_00, pan="ABCPE1234F", fy="2026-27")
     assert held["data"]["rates_verified"] is True and held["data"]["rate_gap"] is None
+
+
+def test_a_section_with_two_rates_is_asked_which_clause():
+    with pytest.raises(HTTPException) as exc:
+        _compute(section="194I")
+    assert exc.value.status_code == 422 and "194I(a)" in exc.value.detail
 
 
 def test_unknown_section_rejected():
     with pytest.raises(HTTPException) as exc:
-        _compute(section="999Z")
+        _compute(section="999Z", pan="ABCPE1234F")
     assert exc.value.status_code == 400
 
 
@@ -114,7 +134,7 @@ def test_matches_authoritative_resolve_tds_directly():
 
     pan = "ABCCE1234F"
     amount = 75_000_00
-    section = "194J"
+    section = "194J(B)"
     endpoint_result = _compute(section=section, payment_amount_paise=amount, pan=pan)
 
     direct = tds_router.computer.resolve_tds(

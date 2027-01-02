@@ -31,6 +31,7 @@ from services.period_validation_service import period_validation_service
 from models.fy import FYLabel, OptionalFYLabel
 from models.iso_date import IsoDate, PatchIsoDate, a_real_date
 from models.tds_from_books import FromBooksRequest
+from models.said import fact
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from core.exceptions import ValidationError
@@ -307,8 +308,8 @@ class CreateChallanRequest(BaseModel):
     #: motion; 400 is a deposit against a demand raised on regular assessment.
     #: The column has existed since migration 037 with a '200' default and no
     #: way to send anything else, so a 400 could not be recorded at all.
-    minor_head: Literal["200", "400"] = Field(
-        default="200",
+    minor_head: Literal["200", "400"] = fact(
+        "200",
         description="200 = TDS payable by the deductor; 400 = regular assessment")
     #: POST-A-267 (migration 695): on a salary challan, the wage month (YYYY-MM) whose section 192 tax it deposits, as the person
     #: recording it states it. It is what lets the challan close that month's salary deposit obligation on the calendar; blank closes
@@ -1139,7 +1140,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
         "aggregate_note": (aggregate_note(section, fy) if supplier is None and has_key and aggregate_tested else None),
         "shortfall_paise": shortfall,
         # The payment code this row takes on a 2025-Act statement, or why it has none yet (POST-B-133). All None before 01-04-2026.
-        "payment_code": _payment_code_of(fy, section, pan, kind, supplier),
+        "payment_code": _payment_code_of(db, firm_id, client_id, fy, section, pan, kind, supplier),
         "supplier": ({"id": supplier.get("id"), "name": supplier.get("name")} if supplier is not None else None),
         "supplier_note": supplier_note,
         "gaps": gaps,
@@ -1149,11 +1150,14 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     return {"row": row, "explain": explain}
 
 
-def _payment_code_of(fy: str, section: str, pan: Optional[str], kind: Optional[str], supplier: Optional[dict]) -> dict:
+def _payment_code_of(db, firm_id: str, client_id: str, fy: str, section: str, pan: Optional[str], kind: Optional[str],
+                     supplier: Optional[dict]) -> dict:
     """The code the statement will put on this row, from the same function the statement asks (`deductee_payment_code.for_line`)."""
     from domain.tds import deductee_payment_code
-    line = deductee_payment_code.for_line(fy, section, deductee_pan=pan, kind=payment_kind.recorded_for(section, kind, supplier))
-    return {"code": line.code, "gap": line.gap, "assumption": line.assumption}
+    buyer = tds_return_service.client_kind_for_codes(db, firm_id, client_id, [section])
+    line = deductee_payment_code.for_line(fy, section, deductee_pan=pan, kind=payment_kind.recorded_for(section, kind, supplier),
+                                          deductor_entity_type=buyer)
+    return {"code": line.code, "gap": line.gap}
 
 
 def _same_name_payments(db, *, ask: bool, firm_id: str, client_id: str, section: str, name: str, when: date,

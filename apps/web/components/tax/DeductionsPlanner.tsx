@@ -28,6 +28,8 @@ import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { getClients } from "@/lib/data/clients";
 import { computeITR, saveTaxPlanningRecord, type ITRComputeResult } from "@/lib/data/income-tax";
 import type { Client } from "@/lib/types";
+import { AskYesNo } from "@/components/ui/ask-yes-no";
+import { AGE_NOT_SAID, AgeQuestion, CITY_NOT_SAID, RESIDENCE_NOT_SAID, ageAsSent, type AgeInTheYear } from "@/components/tax/WhoIsAssessed";
 import { PageHeader } from "@/components/ui/page-header";
 
 import { Button } from "@/components/ui/button";
@@ -79,8 +81,8 @@ interface DeductionState {
   // subject to the s.80G(4) qualifying limit (10% of adjusted GTI), and whether
   // the donation was paid in cash (s.80G(5D) bars over Rs 2,000 in cash).
   // paidInCash is TRI-STATE, matching the engine: null is "the CA has not
-  // said", which s.80G(5D) allows while warning, and which is a different fact
-  // from "paid by cheque". Typing it `boolean` and sending `false` when the box
+  // said", and nothing is deducted for a donation over Rs 2,000 until they do
+  // (POST-A-998); it is a different fact from "paid by cheque". Typing it `boolean` and sending `false` when the box
   // was never ticked asserted a mode of payment nobody stated, and made the
   // engine's warning unreachable from this screen.
   donations: {
@@ -89,12 +91,13 @@ interface DeductionState {
   }[];
   // 80TTA/80TTB
   savingsInterestPaise: number;
-  isSeniorCitizen: boolean;
+  age: AgeInTheYear;
+  isResident: boolean | null;
   // HRA (Section 10(13A))
   basicSalaryPaise: number;
   hraReceivedPaise: number;
   rentPaidPaise: number;
-  cityType: "metro" | "non-metro";
+  cityType: "" | "metro" | "non-metro";
   // Section 24(b)
   homeLoanInterestPaise: number;
 }
@@ -237,11 +240,12 @@ const DEFAULT_STATE: DeductionState = {
     selfFamilyCheckup: 0, parentsCheckup: 0, selfFamilyMedical: 0, parentsMedical: 0 },
   donations: [],
   savingsInterestPaise: 0,
-  isSeniorCitizen: false,
+  age: "",
+  isResident: null,
   basicSalaryPaise: 0,
   hraReceivedPaise: 0,
   rentPaidPaise: 0,
-  cityType: "metro",
+  cityType: "",
   homeLoanInterestPaise: 0,
 };
 
@@ -295,7 +299,8 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
   const baseReq = useMemo(() => {
     return {
       gross_salary_paise: state.grossIncomePaise,
-      is_senior_citizen: state.isSeniorCitizen,
+      ...ageAsSent(state.age),
+      is_resident: state.isResident === true,
       s80c: {
         ppf_paise: state.s80c.ppf,
         elss_paise: state.s80c.elss,
@@ -353,8 +358,11 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
     })),
   }), [baseReq]);
 
+  // What the tax turns on and no record holds: nothing is worked out, and no figure is shown, until it is said (POST-A-998).
+  const unsaid = state.isResident === null ? RESIDENCE_NOT_SAID : !state.age ? AGE_NOT_SAID : state.rentPaidPaise > 0 && !state.cityType ? CITY_NOT_SAID : null;
   useEffect(() => {
     let cancelled = false;
+    if (unsaid) { setOldResult(null); setNewResult(null); setComputeError(null); setComputing(false); return; }
 
     const timer = setTimeout(() => {
       if (cancelled) return;
@@ -378,7 +386,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
     // `baseReq` is intentionally absent: it is rebuilt on every `state` change
     // and `computeKey` is the part of it the server's answer depends on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [computeKey]);
+  }, [computeKey, unsaid]);
 
   // Old regime is the only response with non-zero Chapter VI-A deductions —
   // the new regime disallows all of these except the standard deduction AND
@@ -432,7 +440,8 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
 
   const selfLimit = state.s80d.selfFamilySenior ? LIMIT_80D_SELF_SENIOR : LIMIT_80D_SELF;
   const parentsLimit = state.s80d.parentsSenior ? LIMIT_80D_PARENTS_SENIOR : LIMIT_80D_PARENTS;
-  const ttaLimit = state.isSeniorCitizen ? LIMIT_80TTB : LIMIT_80TTA;
+  const isSenior = state.age === "60_to_80" || state.age === "80_or_more";
+  const ttaLimit = isSenior ? LIMIT_80TTB : LIMIT_80TTA;
 
   async function handleSave() {
     if (!clientId || !oldResult || !newResult) return;
@@ -518,12 +527,9 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
         <PaiseInput label="Gross Total Income (₹)" valuePaise={state.grossIncomePaise}
           onChange={v => upd({ grossIncomePaise: v })}
           note="Before any deductions" />
-        <div className="mt-3 flex items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-ps-body">
-            <input type="checkbox" checked={state.isSeniorCitizen}
-              onChange={e => upd({ isSeniorCitizen: e.target.checked })} />
-            Senior Citizen (60+)
-          </label>
+        <div className="mt-3 grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+          <AgeQuestion value={state.age} onChange={age => upd({ age })} />
+          <AskYesNo label="Resident in India in the year" value={state.isResident} onChange={isResident => upd({ isResident })} />
         </div>
       </div>
 
@@ -670,9 +676,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
               </Select>
               {/* s.80G(5D): no deduction for a cash donation over Rs 2,000.
                   THREE options, not a checkbox. An unticked box said "not paid
-                  in cash" about a donation nobody had asked the mode of, and
-                  the engine's "no mode of payment is recorded" warning could
-                  never fire from this screen. */}
+                  in cash" about a donation nobody had asked the mode of. */}
               <Select value={d.paidInCash === null ? "unstated" : d.paidInCash ? "cash" : "not-cash"}
                 onChange={e => {
                   const v = e.target.value;
@@ -681,9 +685,9 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
                   upd({ donations: ds });
                 }}
                 aria-label={`Donation ${i + 1} mode of payment`}
-                title={say("Section 80G(5D) — no deduction for a donation over Rs 2,000 paid in cash. Leaving this unstated allows the deduction and returns a warning.")}
+                title={say("Section 80G(5D) — no deduction for a donation over Rs 2,000 paid in cash. Nothing is deducted for it until you say how it was paid.")}
                 className="max-lg:max-w-full pl-2 py-1 w-auto">
-                <option value="unstated">Mode not stated</option>
+                <option value="unstated">How was it paid?</option>
                 <option value="not-cash">Not paid in cash</option>
                 <option value="cash">Paid in cash</option>
               </Select>
@@ -701,7 +705,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
       </SectionCard>
 
       {/* 80TTA / 80TTB */}
-      <SectionCard title={state.isSeniorCitizen ? say("Section 80TTB — Interest Income (Senior)") : say("Section 80TTA — Savings Interest")}
+      <SectionCard title={isSenior ? say("Section 80TTB — Interest Income (Senior)") : say("Section 80TTA — Savings Interest")}
         eligible={eligTta} limit={ttaLimit} entered={state.savingsInterestPaise}>
         <PaiseInput label="Savings Account Interest" valuePaise={state.savingsInterestPaise}
           onChange={v => upd({ savingsInterestPaise: v })} />
@@ -743,6 +747,8 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
       <div className="mt-5 lg:mt-0 lg:sticky lg:top-4 bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">
         <h2 className="font-semibold text-ps-ink text-sm">Tax Summary</h2>
         {computeError && <p className="text-xs text-state-problem">{computeError}</p>}
+        {unsaid && <p className="text-xs text-state-attention">{unsaid}</p>}
+        {!unsaid && (<>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between"><span className="text-ps-label">Gross Total Income</span><span className="font-mono">{fmtP(state.grossIncomePaise)}</span></div>
           <div className="flex justify-between"><span className="text-ps-label">Total Deductions (Old Regime)</span><span className="font-mono text-state-ready">— {fmtP(totalDeductions)}</span></div>
@@ -776,6 +782,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
               : <>Recommendation: <strong>{recommended === "new" ? "New Regime" : "Old Regime"}</strong> saves {fmtP(Math.abs(newRegimeTax - oldRegimeTax))} more in taxes.</>}
           </div>
         )}
+        </>)}
 
         <div>
           <label className="text-xs font-medium text-ps-body block mb-1">Notes</label>

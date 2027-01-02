@@ -206,7 +206,7 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
         # revised. This is the figure _compute_slip actually estimated on.
         projected_gross = int(slip.get("gross_paise") or 0)
         gaps.append(
-            "A projected month assumes a full month's attendance, and no "
+            "A projected month is a full month's attendance, with no "
             "one-time earning or perquisite beyond what is already recorded "
             f"for the year. The year's tax is estimated on salary ({provision('salary_estimate', fy_label=fy)}), and a payment nobody "
             f"has decided yet is not salary — {provision('salary_catch_up', fy_label=fy, short=True)} picks it up in the month "

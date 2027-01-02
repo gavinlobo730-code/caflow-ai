@@ -34,7 +34,9 @@ import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
 import type { Answer } from "@/lib/api/contract";
 
-function rupees(paise: number): string {
+/** A figure, or the dash of one that waits for an answer. */
+function rupees(paise: number | null): string {
+  if (paise == null) return "—";
   return "₹" + (paise / 100).toLocaleString("en-IN", {
     minimumFractionDigits: 2, maximumFractionDigits: 2,
   });
@@ -51,9 +53,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
   const [editing, setEditing] = useState(false);
   // Recording the declaration is a write its route asks payroll write for; inside Reports (ReadOnlyView) it is not offered.
   const mayRecord = usePermissions().can("payroll", "write");
-  // Initialised from the SERVER on load — never from a literal here. The
-  // register always answers with a rate, §10's minimum where nothing is
-  // declared, so the statutory figure lives in one place.
+  // Initialised from the SERVER on load and empty until the employer's rate is recorded: the register asks for it (POST-A-998).
   const [rate, setRate] = useState("");
   const [minWage, setMinWage] = useState("");
   const [employment, setEmployment] = useState("");
@@ -76,7 +76,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
       }
       setData(objectWithLists<BonusRegisterData>(res.data, "employees", "notes", "laws", "disqualified") ?? null);
       const d = res.data?.declaration;
-      setRate(((res.data?.rate_bps ?? 0) / 100).toFixed(2));
+      setRate(res.data?.rate_bps != null ? (res.data.rate_bps / 100).toFixed(2) : "");
       setMinWage(d?.minimum_wage_monthly_paise != null
         ? (d.minimum_wage_monthly_paise / 100).toString() : "");
       setEmployment(d?.scheduled_employment ?? "");
@@ -124,9 +124,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
       const res = await api.payroll.saveBonusDeclaration({
         client_id: clientId,
         accounting_year: year,
-        // What was typed, or nothing. The server applies the statutory
-        // minimum for a null and confines anything else to the §10-§11 band;
-        // a fallback here would be a second copy of 8.33%.
+        // What was typed, or nothing. The server asks for the rate where it is blank and confines it to the §10-§11 band.
         rate_bps: rateBps,
         allocable_surplus_paise: surplusPaise,
         minimum_wage_monthly_paise: minWagePaise,
@@ -154,7 +152,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
     months: (e) => e.months_worked,
     days: (e) => e.working_days,
     counted: (e) => (e.eligible ? e.wages_counted_paise : null),
-    payable: (e) => (e.eligible ? e.payable_paise : null),
+    payable: (e) => (e.eligible ? e.payable_paise ?? e.minimum_paise : null),
   });
   return (
     <div className="p-5 space-y-4">
@@ -200,13 +198,14 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
             <div className="px-4 py-3 flex items-start justify-between gap-4">
               <div className="min-w-0 space-y-1">
                 <p className="text-xs font-semibold text-ps-ink">
-                  Rate {(data.rate_bps / 100).toFixed(2)}%
+                  {data.rate_bps == null ? "Rate not recorded" : `Rate ${(data.rate_bps / 100).toFixed(2)}%`}
                   {data.rate_is_the_statutory_minimum && (
                     <span className="ml-2 px-1.5 py-0.5 rounded text-3xs bg-ps-muted text-ps-label border border-ps-border">
                       statutory minimum
                     </span>
                   )}
                 </p>
+                {data.rate_question && <p className="text-2xs text-ps-body leading-relaxed">{data.rate_question}</p>}
                 <p className="text-2xs text-ps-label">
                   Due {formatDate(data.due_date)}
                   {data.minimum_wage_monthly_paise != null && (
@@ -230,7 +229,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
 
             {editing && mayRecord && (
               <div className="border-t border-ps-border px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Field label="Rate % (blank for the statutory minimum)" htmlFor="bonus-rate" size="sm">
+                <Field label="Rate of bonus, %" htmlFor="bonus-rate" size="sm">
                   <Input value={rate} onChange={(e) => setRate(e.target.value)} size="sm" />
                 </Field>
                 <Field label="Allocable surplus ₹ (optional)" htmlFor="bonus-surplus" size="sm">
@@ -268,7 +267,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
               ["Payable", rupees(data.total_payable_paise)],
               ["Minimum", rupees(data.total_minimum_paise)],
               ["Maximum", rupees(data.total_maximum_paise)],
-              ["Employees", `${data.eligible_count} in · ${data.excluded_count} out`],
+              ["Employees", `${data.eligible_count} in · ${data.excluded_count} out${data.waiting_count > 0 ? ` · ${data.waiting_count} waiting` : ""}`],
             ].map(([label, value]) => (
               <div key={label} className="border border-ps-border rounded-lg bg-white px-3 py-2">
                 <p className="text-3xs text-ps-hint">{label}</p>
@@ -297,6 +296,9 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
                   <tr key={e.employee_id} className="border-t border-ps-border align-top">
                     <td className="px-3 py-2">
                       <p className="text-ps-ink">{e.employee_name}</p>
+                      {(e.questions ?? []).map((q) => (
+                        <p key={q} className="text-3xs text-ps-body mt-0.5 leading-relaxed">{q}</p>
+                      ))}
                       {[...e.reasons, ...e.gaps].map((r, i) => (
                         <p key={i} className="text-3xs text-ps-hint mt-0.5 leading-relaxed">{r}</p>
                       ))}
@@ -310,7 +312,8 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
                       {e.eligible ? rupees(e.wages_counted_paise) : "—"}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums font-medium">
-                      {e.eligible ? rupees(e.payable_paise) : "—"}
+                      {!e.eligible ? "—" : e.payable_paise == null && e.minimum_paise != null && e.maximum_paise != null
+                        ? `${rupees(e.minimum_paise)} to ${rupees(e.maximum_paise)}` : rupees(e.payable_paise)}
                       {e.other_law && e.other_payable_paise != null && e.other_payable_paise !== e.payable_paise && (
                         <span className="block text-3xs font-normal text-ps-label">
                           {rupees(e.other_payable_paise)} under {lawName(e.other_law)}

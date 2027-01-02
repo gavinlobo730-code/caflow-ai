@@ -354,3 +354,7 @@ over 68 files is the shape that gets raised until it means nothing.
   non-executive director is not key management personnel by that alone (paragraph 14), and the record does not say which a director is, so
   the row says to leave one out. Provisions for doubtful debts and amounts written off are asked for by paragraph 23 and are not
   recorded against a party, so the note says to add them.
+
+  **A CASH FORECAST STARTS FROM A RECORDED BALANCE OR SHOWS NONE** (POST-A-998, 2-1-2027; no migration). `services/cash_flow_service` added up the bank and cash ledgers
+  and read a client with no entry on any of them as holding nil, so the whole forecast ran below its true level by whatever the bank held. With no such entry the
+  balance is null, each day shows what is expected in and out, and the answer says to record the bank's opening balance or import its statement.

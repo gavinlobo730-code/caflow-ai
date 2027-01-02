@@ -49,6 +49,8 @@ export function DisposalTab({ clientId }: { clientId: string }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [selected, setSelected] = useState<Asset | null>(null);
   const [proceeds, setProceeds] = useState("");
+  // How it left is on no record: a scrapped asset was stored as sold because nothing asked (POST-A-998).
+  const [how, setHow] = useState("");
   // One parse, shared by the gain/loss shown on screen and the payload sent —
   // so the figure the CA reads before confirming is the one that is posted.
   const proceedsPaise = paiseFromRupeeInput(proceeds || "0");
@@ -157,6 +159,7 @@ export function DisposalTab({ clientId }: { clientId: string }) {
                + "125000.50 (commas only where an amount is usually grouped, as in 1,25,000).");
       return;
     }
+    if (!how) { setError("Say how the asset left: sold, scrapped or written off."); return; }
     const why = whyNotYet(preview, dayCounted);
     if (why) { setError(why); return; }
     setDisposing(true); setError("");
@@ -172,6 +175,7 @@ export function DisposalTab({ clientId }: { clientId: string }) {
       }>>(`/api/fixed-assets/${selected.id}/dispose`, {
         method: "PATCH",
         body: JSON.stringify({
+          disposal_type:         how,
           disposal_date:         disposalDate,
           sale_proceeds_paise:   proceedsPaise as number,
           // Sent as null where the CA has not said, which the server names as
@@ -189,7 +193,7 @@ export function DisposalTab({ clientId }: { clientId: string }) {
         gainLoss: Number(j.data?.gain_loss_paise ?? 0),
         toTheSale: j.data?.depreciation_to_the_sale ?? null,
       });
-      setSelected(null); setProceeds(""); setGstRateBps(""); setIsSupply("");
+      setSelected(null); setProceeds(""); setHow(""); setGstRateBps(""); setIsSupply("");
       setInterstate(null); setPreview(null); await load();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Failed to dispose asset");
@@ -288,6 +292,12 @@ export function DisposalTab({ clientId }: { clientId: string }) {
             <Field label="Disposal Date">
               <DateInput size="sm" value={disposalDate} onChange={setDisposalDate} onStateChange={dates.watch("disposalDate", "Disposal date")} aria-label="Disposal date" />
             </Field>
+            <Field label="How it left">
+              <Select value={how} onChange={(e) => setHow(e.target.value)}>
+                <option value="">Choose</option>
+                <option value="Sale">Sold</option><option value="Scrapped">Scrapped</option><option value="Written Off">Written off</option>
+              </Select>
+            </Field>
             <Field label="Sale Proceeds (₹)">
               <Input type="number" size="sm" value={proceeds} onChange={e => setProceeds(e.target.value)} placeholder="0" />
             </Field>
@@ -374,7 +384,7 @@ export function DisposalTab({ clientId }: { clientId: string }) {
           )}
           <div className="flex gap-3">
             <button onClick={() => {
-              setSelected(null); setProceeds(""); setGstRateBps("");
+              setSelected(null); setProceeds(""); setHow(""); setGstRateBps("");
               setIsSupply(""); setInterstate(null); setPreview(null);
             }} className="flex-1 py-2 rounded-lg border border-ps-border text-xs text-ps-label">Cancel</button>
             <Button variant="plain" size="none" onClick={dispose} disabled={disposing} className="flex-1 py-2 rounded-lg bg-state-problem text-white text-xs font-medium hover:bg-state-problem/90 disabled:opacity-50">

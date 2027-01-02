@@ -360,7 +360,8 @@ def test_rent_of_the_two_years_has_one_limit_for_the_year_and_no_month():
         for key, bps in (("194I", 1000), ("194I(A)", 200), ("194I(B)", 1000)):
             assert _row(year, key) == (2_40_000 * RS, bps, bps, 2_40_000 * RS)
             assert not sr.is_monthly(key, fy) and sr.is_monthly(key, "2025-26") and sr.not_held_reason(key, fy) is None
-            assert deduction_section_refusal(key, fy) is None
+            # The bare key says nothing of which rent it is, so it is asked and never withheld on (POST-A-998).
+            assert (deduction_section_refusal(key, fy) is None) == (key != "194I")
         # ₹60,000 a month: over the later month's limit from the first, and nothing in either year until the fifth month passes ₹2,40,000
         assert resolve("194I(B)", 60_000 * RS, fy=fy, fy_prior_taxable_paise=1_80_000 * RS).tds_paise == 0
         assert resolve("194I(B)", 60_000 * RS, fy=fy, fy_prior_taxable_paise=2_40_000 * RS).tds_paise == 30_000 * RS, "the whole year's rent at 10%"
@@ -451,14 +452,14 @@ def test_the_calculator_takes_the_day_and_refuses_such_a_year_without_it():
     from routers.tds import TDSAmountRequest, compute_tds_amount, list_tds_sections
     user = {"id": "u1", "auth_user_id": "a1", "firm_id": FIRM, "role": "Partner"}
     with pytest.raises(HTTPException) as refused:
-        compute_tds_amount(TDSAmountRequest(section="194H", payment_amount_paise=50_000 * RS, fy="2024-25"), user)
+        compute_tds_amount(TDSAmountRequest(section="194H", payment_amount_paise=50_000 * RS, pan="ABCPE1234F", fy="2024-25"), user)
     assert refused.value.status_code == 400 and refused.value.detail.endswith("State the day this sum was credited or paid.")
-    said = compute_tds_amount(TDSAmountRequest(section="194H", payment_amount_paise=50_000 * RS, fy="2024-25",
+    said = compute_tds_amount(TDSAmountRequest(section="194H", payment_amount_paise=50_000 * RS, pan="ABCPE1234F", fy="2024-25",
                                                payment_date="2024-06-01"), user)["data"]
     assert said["tds_paise"] == 2_500 * RS and said["two_rates_note"] == sr.split_note("194H", "2024-25")
     assert said["rates_verified"] is True and said["rate_gap"] is None
     with pytest.raises(HTTPException) as unknown:
-        compute_tds_amount(TDSAmountRequest(section="999Z", payment_amount_paise=50_000 * RS), user)
+        compute_tds_amount(TDSAmountRequest(section="999Z", payment_amount_paise=50_000 * RS, pan="ABCPE1234F"), user)
     assert unknown.value.detail == "Unknown TDS section: 999Z"
     listed = {s["section"]: s for s in list_tds_sections(fy="2024-25", user=user)["data"]["sections"]}
     assert listed["194H"]["two_rates_note"] == sr.split_note("194H", "2024-25") and listed["194C"]["two_rates_note"] is None

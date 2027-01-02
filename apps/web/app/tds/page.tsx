@@ -61,7 +61,7 @@ import type { Column, FilterDef } from "@/lib/table/types";
 const TDS_IMPORT_COLUMNS = [
   { key: "party_name",      label: "Party Name",       required: true,  hint: "Name of deductee e.g. ABC Consulting" },
   { key: "party_pan",       label: "Party PAN",        required: true,  hint: "e.g. AABCU9603R" },
-  { key: "section",         label: "TDS Section",      required: true,  hint: "e.g. 194C | 194J | 194A — the rate, threshold and §206AA floor are applied by the engine, not read from the file" },
+  { key: "section",         label: "TDS Section",      required: true,  hint: "e.g. 194C | 194J(B) | 194A — the rate, threshold and §206AA floor are applied by the engine, not read from the file" },
   { key: "gross_amount_rs", label: "Gross Amount (₹)", required: true,  hint: "e.g. 100000 (in rupees)" },
   { key: "payment_date",    label: "Payment Date",     required: true,  hint: "YYYY-MM-DD e.g. 2025-05-15 — the financial year and the quarter are taken from this date" },
   { key: "challan_no",      label: "Challan No",       required: false, hint: "A note only: it is stored with the deduction, shown nowhere on this screen and matched to nothing. Record the deposit itself as a challan on the Challans tab" },
@@ -266,7 +266,8 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
   const { toast } = useToast();
   const [partyName, setPartyName] = useState("");
   const [partyPan, setPartyPan] = useState("");
-  const [section, setSection] = useState("194J");
+  // No section until one is chosen (POST-A-998): the form opened on 194J, so a payment nobody classed was worked as a fee.
+  const [section, setSection] = useState("");
   // What the payment is (POST-B-133), one of the section's own choices, so another section starts with nothing said.
   const [paymentKind, setPaymentKind] = useState("");
   const chooseSection = (next: string) => { if (next !== section) setPaymentKind(""); setSection(next); };
@@ -337,7 +338,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
   // so what a CA approves is what lands. Debounced because it is a request per
   // keystroke otherwise.
   useEffect(() => {
-    if (!clientId || !paymentDate || grossPaise === null || grossPaise <= 0) {
+    if (!clientId || !section || !paymentDate || grossPaise === null || grossPaise <= 0) {
       setQuote(null); setQuoteErr(null); return;
     }
     let alive = true;
@@ -364,6 +365,10 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
     if (dates.first) { dates.refuseWith(setErr); return; }
     if (!partyName.trim() || !paymentDate) {
       setErr("Party name and payment date are required.");
+      return;
+    }
+    if (!section) {
+      setErr("Choose the TDS section this payment falls under.");
       return;
     }
     if (grossPaise === null || grossPaise <= 0) {
@@ -435,11 +440,12 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">TDS Section</label>
             <EntityLookup ariaLabel="TDS Section"
-              items={choices.deductible.length === 0 ? [section] : choices.deductible}
+              items={choices.deductible}
               value={section}
               onChange={chooseSection}
               getId={k => k}
-              getLabel={k => (choices.deductible.length === 0 ? k : sectionOptionText(k, choices.labels))}
+              getLabel={k => sectionOptionText(k, choices.labels)}
+              placeholder="Choose the section"
               searchPlaceholder="Search sections…"
             />
           </div>
@@ -740,8 +746,9 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
   const [challanDate, setChallanDate] = useState("");
   const [serialNo, setSerialNo] = useState("");
   const [amtRupees, setAmtRupees] = useState("");
-  const [period, setPeriod] = useState("Q1");
-  const [section, setSection] = useState("194J");
+  const [period, setPeriod] = useState("");
+  // No section until one is chosen (POST-A-998): a challan recorded under the section the form opened on paid nobody's tax.
+  const [section, setSection] = useState("");
   // From the clock, not a year typed into the source: a challan recorded under the wrong financial year is not counted for the
   // quarter it paid (the register is judged per year and quarter), and this screen opened on a year already past.
   const [fy, setFy] = useState(currentFinancialYear());
@@ -753,7 +760,7 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
   const [surchargeRupees, setSurchargeRupees] = useState("");
   const [interestRupees, setInterestRupees] = useState("");
   const [penaltyRupees, setPenaltyRupees] = useState("");
-  const [minorHead, setMinorHead] = useState<"200" | "400">("200");
+  const [minorHead, setMinorHead] = useState<"" | "200" | "400">("");
   // POST-A-267: on a salary challan (the server marks which section is one), the wage month whose tax it deposits. It is what lets
   // the challan close that month's salary deposit on the compliance calendar; blank closes none, and the server says so.
   const [wageMonth, setWageMonth] = useState("");
@@ -770,7 +777,10 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
   // would have come back as "Could not record the challan" with no reason.
   const challanMissing = !challanDate ? "Challan date: enter the date on the challan."
     : !serialNo.trim() ? "Challan number: enter the serial number printed on the challan."
-    : !bsrCode.trim() ? "BSR code: enter the code of the bank branch printed on the challan." : null;
+    : !bsrCode.trim() ? "BSR code: enter the code of the bank branch printed on the challan."
+    : !section ? "Section: choose the section whose tax this challan pays."
+    : !period ? "Period: choose the quarter whose tax this challan pays."
+    : !minorHead ? "Minor head: choose the one printed on the challan." : null;
   const refusal = useDateRefusal(dates.first ?? challanMissing);
 
   async function handleAdd() {
@@ -821,7 +831,7 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
         surcharge_paise: surchargePaise,
         interest_paise: interestPaise,
         penalty_paise: penaltyPaise,
-        minor_head: minorHead,
+        minor_head: minorHead === "400" ? "400" : "200",   // blank was refused above
         // Only a month the current quarter offers, and only on a salary challan: a month picked before the section, year or
         // quarter changed is not sent.
         ...(wageMonths.some((m) => m.value === wageMonth) ? { deduction_month: wageMonth } : {}),
@@ -887,7 +897,8 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
             {/* 200 vs 400 is who initiated the payment, NOT company vs
                 non-company — that is the challan's major head (0020/0021) and
                 migration 037's inline comment had it the other way round. */}
-            <Select aria-label="Minor Head" value={minorHead} onChange={e => setMinorHead(e.target.value === "400" ? "400" : "200")}>
+            <Select aria-label="Minor Head" value={minorHead} onChange={e => setMinorHead(e.target.value as "" | "200" | "400")}>
+              <option value="">Choose</option>
               {(["200", "400"] as const).map(h => <option key={h} value={h}>{MINOR_HEAD_LABEL[h]}</option>)}
             </Select>
           </div>
@@ -899,6 +910,7 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1">Period</label>
               <Select aria-label="Period" value={period} onChange={e => setPeriod(e.target.value)}>
+                <option value="">Choose</option>
                 {QUARTERS.map(q => <option key={q} value={q}>{QUARTER_LABEL[q]}</option>)}
               </Select>
             </div>
@@ -918,11 +930,12 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
                 computes it, and the CA records the challan. The deduction form
                 above deliberately excludes it. */}
             <EntityLookup ariaLabel="Section"
-              items={choices.challan.length === 0 ? [{ section, label: section }] : choices.challan}
+              items={choices.challan}
               value={section}
               onChange={setSection}
               getId={c => c.section}
-              getLabel={c => (choices.challan.length === 0 ? c.section : sectionOptionText(c.section, choices.labels))}
+              getLabel={c => sectionOptionText(c.section, choices.labels)}
+              placeholder="Choose the section"
               searchPlaceholder="Search sections…"
             />
           </div>

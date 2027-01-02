@@ -301,7 +301,7 @@ def _post(**payload):
 
 
 def test_the_endpoint_maps_the_client_entity_type_itself():
-    r = _post(entity_type="Private Limited", business_income_paise=FIFTY_LAKH)
+    r = _post(entity_type="Private Limited", company_regime="normal", business_income_paise=FIFTY_LAKH)
     assert r["success"] is True
     assert r["data"]["assessee"]["kind"] == "domestic_company"
     assert r["data"]["assessee"]["rate_percent"] == 30
@@ -327,6 +327,15 @@ def test_an_entity_type_that_cannot_be_placed_is_a_422_with_the_reason():
     assert "80P" in e.value.detail
 
 
+@pytest.mark.parametrize("client,who", [({"entity_type": "Private Limited"}, "company"), ({"entity_type": "Society", "society_kind": "cooperative"}, "society")])
+def test_the_rates_a_company_or_a_society_opted_for_are_asked(client, who):
+    """Left out, the ordinary rates were charged on nobody's word, and the 22% and the 15% are the company's own choice (POST-A-998)."""
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as asked:
+        _post(**client, business_income_paise=FIFTY_LAKH)
+    assert asked.value.status_code == 422 and f"Choose the rates this {who} is taxed at" in asked.value.detail
+
+
 def test_an_unknown_assessee_kind_is_refused_by_name():
     import pytest as _pytest
     from fastapi import HTTPException
@@ -346,7 +355,7 @@ def test_no_entity_type_at_all_is_still_an_individual():
 
 
 def test_the_minimum_tax_block_reaches_the_response():
-    r = _post(entity_type="Private Limited", business_income_paise=1_00_000 * 100,
+    r = _post(entity_type="Private Limited", company_regime="normal", business_income_paise=1_00_000 * 100,
               book_profit_paise=FIFTY_LAKH, assessment_year_end=2027)
     mt = r["data"]["minimum_tax"]
     assert mt["section"] == "115JB"

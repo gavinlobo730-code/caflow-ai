@@ -183,7 +183,7 @@ def tax_audit_due_dates(
         "transfer_pricing_return_due_date": tp_return.isoformat(),
         "transfer_pricing_note": TAX_AUDIT_TRANSFER_PRICING_NOTE.format(ret=day_text(tp_return), report=day_text(tp_report)),
         "basis": ("IT Act §44AB Explanation (ii) — the specified date is one "
-                  "month prior to the §139(1) due date. Assumes §44AB applies."),
+                  "month prior to the §139(1) due date. It is for a client section 44AB reaches."),
     })
 
 

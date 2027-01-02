@@ -9,7 +9,7 @@ from core.authz import assert_client_access
 from services import income_tax_block_names
 from models.fy import FYLabel
 from core import db_provider
-from models.income_tax_requests import Section32BlockIn, Section32BlockRowIn, Section32BusinessIn
+from models.income_tax_requests import Section32BlockIn, Section32BlockRemainsIn, Section32BlockRowIn, Section32BusinessIn
 from services.income_tax import return_working
 
 _db = db_provider.service_db
@@ -38,21 +38,45 @@ def set_section_32_block_row(*, req: Section32BlockRowIn, current_user: dict):
                 detail=f"{req.itr_schedule_row!r} is not a row of the depreciation schedules of the return. "
                        f"Choose one of: {', '.join(_rows.keys_for('ITR-3'))}.")
     db = _db()
+    found = _recorded_block(db, firm_id, req)
+    if chosen is not None:
+        clash = _rows.disagreement(chosen, int(found["rate_percent"]))
+        if clash:
+            raise HTTPException(status_code=422, detail=clash)
+    return _write_one(firm_id, req, found["id"], {"itr_schedule_row": req.itr_schedule_row})
+
+
+def _recorded_block(db, firm_id: str, req: Section32BlockRowIn | Section32BlockRemainsIn) -> dict:
+    """The block the request names, as recorded; a 404 where there is none, never an insert."""
     found = (db.table("income_tax_asset_blocks").select("id, rate_percent")
              .eq("firm_id", firm_id).eq("client_id", req.client_id)
              .eq("financial_year", req.financial_year).eq("block_key", req.block_key)
              .execute().data or [])
     if not found:
         raise HTTPException(status_code=404, detail="No such block is recorded for this client and year.")
-    if chosen is not None:
-        clash = _rows.disagreement(chosen, int(found[0]["rate_percent"]))
-        if clash:
-            raise HTTPException(status_code=422, detail=clash)
-    out = (db.table("income_tax_asset_blocks")
-           .update({"itr_schedule_row": req.itr_schedule_row, "updated_at": datetime.now(timezone.utc).isoformat()})
-           .eq("id", found[0]["id"]).eq("firm_id", firm_id).eq("client_id", req.client_id)
+    return found[0]
+
+
+def _write_one(firm_id: str, req: Section32BlockRowIn | Section32BlockRemainsIn, block_id: str, change: dict) -> dict:
+    """One fact of one recorded block, and nothing else about it."""
+    out = (_db().table("income_tax_asset_blocks").update({**change, "updated_at": datetime.now(timezone.utc).isoformat()})
+           .eq("id", block_id).eq("firm_id", firm_id).eq("client_id", req.client_id)
            .execute())
-    return (out.data or [{"block_key": req.block_key, "itr_schedule_row": req.itr_schedule_row}])[0]
+    return (out.data or [{"block_key": req.block_key, **change}])[0]
+
+
+def set_section_32_block_remains(*, req: Section32BlockRemainsIn, current_user: dict):
+    """Record, or take back, whether any asset of a block remains at the year end (POST-A-998).
+
+    §50's second limb: a block "ceases to exist ... for the reason that all the assets in that block are transferred during the previous
+    year". The register knows what was sold and not what the client still has, so it is asked, and the block's depreciation waits. A
+    door of its own for the reason the row's is: the block's own upsert would put the facts this screen does not hold back to nothing.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal
+    """
+    assert_client_access(current_user, req.client_id)
+    db, firm_id = _db(), current_user["firm_id"]
+    return _write_one(firm_id, req, _recorded_block(db, firm_id, req)["id"], {"assets_remain": req.assets_remain})
 
 
 def section_32_appendix_i(*, current_user: dict):

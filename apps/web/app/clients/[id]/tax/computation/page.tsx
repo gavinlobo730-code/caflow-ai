@@ -17,6 +17,8 @@ import ForeignTaxCreditWorksheet from "@/components/tax/ForeignTaxCreditWorkshee
 import ForeignAssetsWorksheet from "@/components/tax/ForeignAssetsWorksheet";
 import { AskedWorksheet } from "@/components/tax/AskedWorksheet";
 import { StartupSharesPanel, useStartupShares } from "@/components/tax/StartupShares";
+import { AskYesNo } from "@/components/ui/ask-yes-no";
+import { AGE_NOT_SAID, AgeQuestion, CITY_NOT_SAID, RESIDENCE_NOT_SAID, ageAsSent, type AgeInTheYear } from "@/components/tax/WhoIsAssessed";
 import { CompanyQuestions, CompanyRegimePicker, useCompanyRegime } from "@/components/tax/CompanyRegime";
 import { SocietyRegimePicker, TrustAndSocietyQuestions, useTrustAndSociety } from "@/components/tax/TrustAndSociety";
 import { useEffect, useRef, useState, useCallback } from "react";
@@ -235,14 +237,13 @@ export default function TaxComputationPage() {
   // RESIDENCE IS NOT A DEDUCTION and is not gated on the regime. It decides
   // whether an unused basic exemption may be set against a capital gain —
   // the provisos to §111A(1), §112(1)(a)(ii) and §112A(2) reach a RESIDENT
-  // individual only — so `is_resident` defaulting to true with no control
-  // silently granted a non-resident an absorption the statute does not.
-  const [isResident, setIsResident] = useState(true);
+  // individual only — and no record holds it, so it starts unanswered and nothing is worked out until it is said (POST-A-998).
+  const [isResident, setIsResident] = useState<boolean | null>(null);
   // §10(13A) with Rule 2A. Old regime only: §115BAC(2)(i) withdraws it.
   const [hraBasic, setHraBasic] = useState("");
   const [hraReceived, setHraReceived] = useState("");
   const [hraRent, setHraRent] = useState("");
-  const [hraMetro, setHraMetro] = useState(false);
+  const [hraMetro, setHraMetro] = useState<boolean | null>(null);
   // §80CCD(1B) — the assessee's own NPS, ₹50,000 over and above §80C.
   const [nps80ccd1b, setNps80ccd1b] = useState("");
   // §80CCD(2) — the EMPLOYER's contribution, and the one Chapter VI-A head
@@ -272,8 +273,7 @@ export default function TaxComputationPage() {
   const [presError, setPresError] = useState<string | null>(null);
   const [presComputing, setPresComputing] = useState(false);
 
-  const [isSenior, setIsSenior] = useState(false);
-  const [isVerySenior, setIsVerySenior] = useState(false);
+  const [age, setAge] = useState<AgeInTheYear>("");
   const [computing, setComputing] = useState(false);
   const [computeResult, setComputeResult] = useState<ComputeResult | null>(null);
   const [computeError, setComputeError] = useState<string | null>(null);
@@ -558,6 +558,10 @@ export default function TaxComputationPage() {
       setPresError(assesseeRefusal ?? "What kind of taxpayer the client is has not been read, so who the section reaches cannot be told.");
       return;
     }
+    if (presumptiveScheme !== "44ae" && isResident === null) {
+      setPresError("Say whether this client was resident in India in the year: the scheme is a resident's alone.");
+      return;
+    }
     if (presumptiveScheme === "44ae" && !presVehicles.length) {
       setPresError(say("Add at least one goods carriage — §44AE charges per vehicle ")
                    + "per month, so there is nothing to compute without one.");
@@ -583,7 +587,7 @@ export default function TaxComputationPage() {
     // §44AD and §44ADA each name the assessee they reach and each require a
     // resident; §44AE names no kind at all, so its request carries neither.
     // Asked above, before either of the two is worked out.
-    const who = { assessee_kind: assesseeKind as NonNullable<typeof assesseeKind>, is_resident: isResident };
+    const who = { assessee_kind: assesseeKind as NonNullable<typeof assesseeKind>, is_resident: isResident === true };
     // One request for each scheme, each held to what that scheme's own route takes.
     const ask = {
       "44ad": () => apiFetch("/api/income-tax/presumptive/44ad", { method: "POST", body: JSON.stringify({
@@ -669,6 +673,14 @@ export default function TaxComputationPage() {
     }
     // The box is hidden where the server does not offer the relief, and a hidden box is not asked.
     if (offers("s80ee") && sanctionDates.first) { sanctionDates.refuseWith(setComputeError); return; }
+    // What the tax turns on and no record holds is asked before anything is worked out (POST-A-998).
+    const unsaid = isCompany && !company.regime ? "Choose the rates this company is taxed at: the ordinary ones, or the 22% or 15% it has opted for."
+      : trustOrSociety.isSociety && !trustOrSociety.societyRegime ? "Choose the rates this society is taxed at: the ordinary ones, or the 22% or 15% it has opted for."
+      : isEntity ? null
+      : isResident === null ? RESIDENCE_NOT_SAID
+      : regime === "old" && offers("senior_citizen_slab") && !age ? AGE_NOT_SAID
+      : regime === "old" && paiseFromRupeeInput(hraRent || "0") && hraMetro === null ? CITY_NOT_SAID : null;
+    if (unsaid) { setComputeError(unsaid); return; }
     const unreadableCredit = isCompany ? matCreditProblem(matCredits) : null; // never sent as nothing (POST-A-637)
     if (unreadableCredit) { setComputeError(unreadableCredit); return; }
     setComputing(true);
@@ -704,8 +716,7 @@ export default function TaxComputationPage() {
           capital_gains_ltcg_paise: toP(ltcgEquity),
           capital_gains_ltcg_other_paise: toP(ltcgOther), ...gainsSplit.payload(toP),
           exempt_income_paise: toP(exemptIncome),
-          is_senior_citizen: isSenior,
-          is_very_senior_citizen: isVerySenior,
+          ...ageAsSent(age),
           // s.167B's two questions, for an AOP or a BOI only. Null where
           // unanswered — the server refuses that rather than assuming.
           ...(asksAboutMembers ? {
@@ -757,12 +768,12 @@ export default function TaxComputationPage() {
           // IT-05. Sent under BOTH regimes and left to the server to allow or
           // withdraw: §115BAC(2) is a statutory list, and a screen that
           // decided which of these survives would be a second copy of it.
-          is_resident: isResident,
+          is_resident: isEntity || isResident === true,   // an entity's tax does not turn on it; of anybody else it was asked above
           hra: {
             basic_salary_paise: toP(hraBasic),
             hra_received_paise: toP(hraReceived),
             rent_paid_paise: toP(hraRent),
-            is_metro: hraMetro,
+            is_metro: hraMetro === true,   // asked above wherever there is rent to work with
           },
           nps_80ccd1b_paise: toP(nps80ccd1b),
           employer_nps_80ccd2_paise: toP(employerNps),
@@ -1234,6 +1245,8 @@ export default function TaxComputationPage() {
                     </div>
                   </div>
 
+                  {/* An individual says it below, beside the rest of who they are; an entity has no such place, and the scheme is a resident's. */}
+                  {presumptiveScheme !== "44ae" && isEntity && <AskYesNo label="Resident in India in the year" value={isResident} onChange={setIsResident} />}
                   {presumptiveScheme === "44ae" && (
                     <GoodsCarriagesEditor financialYear={fy} vehicles={presVehicles} setVehicles={setPresVehicles}
                       mostOwned={presMostOwned} setMostOwned={setPresMostOwned} />
@@ -1283,16 +1296,10 @@ export default function TaxComputationPage() {
                   Residence and employer NPS
                   <span className="font-normal text-ps-hint"> — both regimes</span>
                 </p>
-                <label className="flex items-start gap-1.5 text-2xs text-ps-body">
-                  <input type="checkbox" checked={isResident} className="mt-0.5"
-                    onChange={e => setIsResident(e.target.checked)} />
-                  <span>
-                    Resident in India
+                <AskYesNo label="Resident in India in the year" value={isResident} onChange={setIsResident} />
                     <span className="block text-3xs text-ps-hint">
-                      {say("Unused basic exemption may be set against a capital gain only for a RESIDENT individual or HUF — the provisos to §111A(1), §112(1)(a)(ii) and §112A(2). Clearing this withdraws it.")}
+                      {say("Unused basic exemption may be set against a capital gain only for a RESIDENT individual or HUF — the provisos to §111A(1), §112(1)(a)(ii) and §112A(2). A No withdraws it.")}
                     </span>
-                  </span>
-                </label>
                 {offers("s80ccd_2") && (<>
                 <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <div>
@@ -1374,16 +1381,13 @@ export default function TaxComputationPage() {
                     </div>
                   ))}
                 </div>
+                {offers("senior_citizen_slab") && <AgeQuestion value={age} onChange={setAge} />}
                 <div className="flex flex-wrap gap-4">
                   {[
                     { label: say("§80D: self/family is a senior citizen"), v: s80dSelfSenior, set: setS80dSelfSenior,
                       relief: "s80d" },
                     { label: say("§80D: parents are senior citizens"), v: s80dParentsSenior, set: setS80dParentsSenior,
                       relief: "s80d" },
-                    { label: "Assessee is a senior citizen (60+)", v: isSenior, set: setIsSenior,
-                      relief: "senior_citizen_slab" },
-                    { label: "Assessee is very senior (80+)", v: isVerySenior, set: setIsVerySenior,
-                      relief: "senior_citizen_slab" },
                   ].filter(f => !f.relief || offers(f.relief)).map(({ label, v, set }) => (
                     <label key={label} className="flex items-center gap-1.5 text-2xs text-ps-body">
                       <input type="checkbox" checked={v} onChange={e => set(e.target.checked)} />
@@ -1569,12 +1573,7 @@ export default function TaxComputationPage() {
                       </div>
                     ))}
                   </div>
-                  <label className="flex items-center gap-1.5 text-2xs text-ps-body">
-                    <input type="checkbox" checked={hraMetro}
-                      onChange={e => setHraMetro(e.target.checked)} />
-                    Accommodation is in Delhi, Mumbai, Kolkata or Chennai
-                    <span className="text-3xs text-ps-hint">(50% of salary, else 40%)</span>
-                  </label>
+                  <AskYesNo label="Is the house in Delhi, Mumbai, Kolkata or Chennai?" value={hraMetro} onChange={setHraMetro} hint="50% of salary there, 40% elsewhere." />
                 </div>
 
                 {/* §80G. Two facts about the DONEE, not one: the percentage and

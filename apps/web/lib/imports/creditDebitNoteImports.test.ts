@@ -104,7 +104,7 @@ test("sales debit notes: linking invoice_no derives is_interstate from the invoi
 
 test("purchase debit notes: linking bill_no derives vendor_id and is_interstate; reverse charge column parsed", () => {
   const { notes, errors } = buildPurchaseDebitNotes([
-    row({ vendor: "Steel Supplies", bill_no: "BILL-001", debit_note_date: "2026-04-13",
+    row({ vendor: "Steel Supplies", input_credit: "yes", bill_no: "BILL-001", debit_note_date: "2026-04-13",
       is_reverse_charge: "yes", product_service: "Steel Rod", quantity: "10" }),
   ], "client-1", vendors, bills, purchaseServices);
   assert.equal(errors.length, 0);
@@ -117,7 +117,7 @@ test("purchase debit notes: linking bill_no derives vendor_id and is_interstate;
 
 test("purchase debit notes: unknown bill_no is rejected", () => {
   const { notes, errors } = buildPurchaseDebitNotes([
-    row({ vendor: "Steel Supplies", bill_no: "BILL-999", debit_note_date: "2026-04-13", product_service: "Steel Rod", quantity: "1" }),
+    row({ vendor: "Steel Supplies", input_credit: "yes", bill_no: "BILL-999", debit_note_date: "2026-04-13", product_service: "Steel Rod", quantity: "1" }),
   ], "client-1", vendors, bills, purchaseServices);
   assert.equal(notes.length, 0);
   assert.match(errors.join(" "), /unknown bill_no/i);
@@ -127,7 +127,7 @@ test("purchase debit notes: unknown bill_no is rejected", () => {
 
 test("purchase credit notes: standalone note uses explicit is_interstate; bill_no groups lines", () => {
   const { notes, errors } = buildPurchaseCreditNotes([
-    row({ vendor: "Steel Supplies", credit_note_date: "2026-04-14", is_interstate: "yes", product_service: "Steel Rod", quantity: "5" }),
+    row({ vendor: "Steel Supplies", input_credit: "yes", credit_note_date: "2026-04-14", is_interstate: "yes", product_service: "Steel Rod", quantity: "5" }),
   ], "client-1", vendors, bills, purchaseServices);
   assert.equal(errors.length, 0);
   assert.equal(notes[0].is_interstate, true);
@@ -137,7 +137,7 @@ test("purchase credit notes: standalone note uses explicit is_interstate; bill_n
 // ── "Did the goods come back?" (POST-A-378) ─────────────────────────────────
 
 const creditRow = (extra: Record<string, string>) => row({ customer: "Acme Pvt Ltd", invoice_no: "INV-001", credit_note_date: "2026-04-10", product_service: "Widget", quantity: "1", ...extra });
-const debitRow = (extra: Record<string, string>) => row({ vendor: "Steel Supplies", bill_no: "BILL-001", debit_note_date: "2026-04-13", product_service: "Steel Rod", quantity: "1", ...extra });
+const debitRow = (extra: Record<string, string>) => row({ vendor: "Steel Supplies", input_credit: "yes", bill_no: "BILL-001", debit_note_date: "2026-04-13", product_service: "Steel Rod", quantity: "1", ...extra });
 
 test("goods returned: only the two imports whose notes can move stock offer the column", () => {
   const keys = (cols: { key: string }[]) => cols.map((c) => c.key);
@@ -195,7 +195,7 @@ test("goods returned: the other two imports do not read the cell at all, so a fi
     const sdn = buildSalesDebitNotes([row({ customer: "Acme Pvt Ltd", invoice_no: "INV-001", debit_note_date: "2026-04-12", product_service: "Widget", quantity: "1", goods_returned: word })], "client-1", customers, invoices, salesServices);
     assert.deepEqual(sdn.errors, [], word);
     assert.equal("goods_returned" in sdn.notes[0], false, word);
-    const pcn = buildPurchaseCreditNotes([row({ vendor: "Steel Supplies", bill_no: "BILL-001", credit_note_date: "2026-04-14", product_service: "Steel Rod", quantity: "1", goods_returned: word })], "client-1", vendors, bills, purchaseServices);
+    const pcn = buildPurchaseCreditNotes([row({ vendor: "Steel Supplies", input_credit: "yes", bill_no: "BILL-001", credit_note_date: "2026-04-14", product_service: "Steel Rod", quantity: "1", goods_returned: word })], "client-1", vendors, bills, purchaseServices);
     assert.deepEqual(pcn.errors, [], word);
     assert.equal("goods_returned" in pcn.notes[0], false, word);
   }
@@ -221,7 +221,7 @@ test("a row against a document billed in another currency is refused, on all fou
   const abroad = (d: OriginalDocRef[]) => d.map((x) => ({ ...x, currency: "USD" }));
   const line = { quantity: "1", rate: "500", gst_rate: "18" };
   const sale = row({ customer: "Acme Pvt Ltd", invoice_no: "INV-001", credit_note_date: "2026-04-10", debit_note_date: "2026-04-10", product_service: "Widget", ...line });
-  const purchase = row({ vendor: "Steel Supplies", bill_no: "BILL-001", credit_note_date: "2026-04-10", debit_note_date: "2026-04-10", product_service: "Steel Rod", ...line });
+  const purchase = row({ vendor: "Steel Supplies", input_credit: "yes", bill_no: "BILL-001", credit_note_date: "2026-04-10", debit_note_date: "2026-04-10", product_service: "Steel Rod", ...line });
   for (const [what, built] of [
     ["INV-001", buildSalesCreditNotes([sale], "client-1", customers, abroad(invoices), salesServices)],
     ["INV-001", buildSalesDebitNotes([sale], "client-1", customers, abroad(invoices), salesServices)],

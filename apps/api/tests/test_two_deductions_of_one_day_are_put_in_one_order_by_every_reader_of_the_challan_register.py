@@ -28,11 +28,11 @@ DAY = "2025-06-10"
 # ── the rule ─────────────────────────────────────────────────────────────────
 
 def _event(row_id, on_date, tds, **extra):
-    return {"id": row_id, "section": "194J", "on_date": on_date, "tds_paise": tds, **extra}
+    return {"id": row_id, "section": "194J(B)", "on_date": on_date, "tds_paise": tds, **extra}
 
 
 def _challan_row(tds):
-    return {"id": "c1", "challan_no": "C1", "section": "194J", "payment_date": "2025-07-07", "tds_paise": tds}
+    return {"id": "c1", "challan_no": "C1", "section": "194J(B)", "payment_date": "2025-07-07", "tds_paise": tds}
 
 
 def test_two_deductions_of_one_day_are_ordered_by_their_source_id_and_the_document_number_takes_no_part():
@@ -57,7 +57,7 @@ def test_a_row_that_names_a_source_is_ordered_by_it_and_not_by_its_own_id():
 
 
 def _register_row(row_id, **extra):
-    return {"id": row_id, "section": "194J", "transaction_date": DAY, "tds_paise": 100, "surcharge_paise": 0, "cess_paise": 0,
+    return {"id": row_id, "section": "194J(B)", "transaction_date": DAY, "tds_paise": 100, "surcharge_paise": 0, "cess_paise": 0,
             **extra}
 
 

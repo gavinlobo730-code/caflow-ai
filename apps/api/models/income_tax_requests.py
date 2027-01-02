@@ -14,6 +14,7 @@ from domain.income_tax import self_assessment as sa_domain
 from domain.income_tax import reinvestment_exemption as rex
 from domain.income_tax.loss_set_off import KNOWN_LOSS_TYPES
 from models.fy import FYLabel, OptionalAYLabel, OptionalFYLabel
+from models.said import fact
 
 _ALL_ASSET_TYPES = set(ASSET_TYPES) | set(REGISTER_ASSET_TYPES)
 _BSR_CODE_RE = _re.compile(r"^[0-9]{7}$")
@@ -43,9 +44,9 @@ class S80CInput(BaseModel):
 
 class S80DInput(BaseModel):
     self_family_premium_paise: int = 0
-    self_family_is_senior: bool = False
+    self_family_is_senior: bool = fact(False)
     parents_premium_paise: int = 0
-    parents_is_senior: bool = False
+    parents_is_senior: bool = fact(False)
     #: A PREVENTIVE HEALTH CHECK-UP is allowed WITHIN the ceiling, not on top
     #: of it — ₹5,000 of the ₹25,000 or ₹50,000. It is also the one part of
     #: §80D that may be paid in cash.
@@ -83,24 +84,24 @@ class ChapterVIAInput(BaseModel):
     #: so an absent date allows NOTHING rather than one being assumed.
     #: an unreadable date is read as not given and allows NOTHING (`_chapter_vi_a_claims`), the direction that cannot over-deduct (POST-A-380: bare on purpose)
     housing_loan_sanctioned_on: Optional[str] = None
-    has_disabled_dependant: bool = False
-    dependant_disability_is_severe: bool = False
-    assessee_is_disabled: bool = False
-    assessee_disability_is_severe: bool = False
+    has_disabled_dependant: bool = fact(False)
+    dependant_disability_is_severe: bool = fact(False)
+    assessee_is_disabled: bool = fact(False)
+    assessee_disability_is_severe: bool = fact(False)
     specified_disease_spend_paise: int = 0
     specified_disease_reimbursed_paise: int = 0
     #: The PATIENT's age band sets §80DDB's ceiling, not the assessee's.
-    patient_is_senior: bool = False
+    patient_is_senior: bool = fact(False)
     rent_paid_paise: int = 0
     #: §80GG is only for an assessee who receives NO house rent allowance.
     #: Where HRA is received, §10(13A) is the relief and is already computed.
-    receives_hra: bool = False
+    receives_hra: bool = fact(False)
 
 
 class Donation80GInput(BaseModel):
     description: str = ""
     amount_paise: int = 0
-    deduction_pct: int = Field(default=100, ge=50, le=100)
+    deduction_pct: int = fact(100, ge=50, le=100)
     # IT Act §80G's four categories are the PRODUCT of two independent facts
     # about the donee, and this model carried only one of them — so every
     # donation was deducted at its percentage with no ceiling at all.
@@ -110,11 +111,10 @@ class Donation80GInput(BaseModel):
     # the residual category. A donee §80G(4) does not name — the PM National
     # Relief Fund and its neighbours — has to be marked, because the direction
     # that guesses wrong here under-claims rather than over-claims.
-    subject_to_qualifying_limit: bool = True
-    # §80G(5D) bars a deduction for a cash donation over ₹2,000. Tri-state on
-    # purpose: None is "the CA did not say", which the engine allows while
-    # raising a warning, because a zero for "paid by cheque" and a zero for
-    # "nobody stated the mode" must not be the same number.
+    subject_to_qualifying_limit: bool = fact(True)
+    # §80G(5D) allows a donation over ₹2,000 only where it is paid by a mode
+    # other than cash. Tri-state on purpose: None is "the CA did not say", and
+    # the engine deducts nothing for it and names it until they do (POST-A-998).
     paid_in_cash: Optional[bool] = None
 
 
@@ -122,7 +122,7 @@ class HRAInput(BaseModel):
     basic_salary_paise: int = 0
     hra_received_paise: int = 0
     rent_paid_paise: int = 0
-    is_metro: bool = False
+    is_metro: bool = fact(False)
 
 
 class BroughtForwardLossInput(BaseModel):
@@ -144,7 +144,7 @@ class BroughtForwardLossInput(BaseModel):
     amount_paise: int = Field(ge=0)
     assessment_year: OptionalAYLabel = None
     expiry_assessment_year: OptionalAYLabel = None
-    is_expired: bool = False
+    is_expired: bool = False   # of a loss typed in with no record; a recorded one is read from its record
     source_itr_ack: Optional[str] = None
 
     @field_validator("loss_type")
@@ -221,7 +221,7 @@ class ComputeITRRequest(BaseModel):
     specified_income_115bbi_paise: int = Field(default=0, ge=0)
     anonymous_donations_115bbc_paise: int = Field(default=0, ge=0)
     # A co-operative society's rates: its own three, or the 22% or 15% it chose, with what of its income the 15% does not reach.
-    society_regime: Literal["normal", "115BAD", "115BAE"] = "normal"
+    society_regime: Optional[Literal["normal", "115BAD", "115BAE"]] = None   # None: not said, and a society is then refused with the question
     society_other_income_paise: Optional[int] = Field(default=None, ge=0)
     deduction_80p_paise: int = Field(default=0, ge=0)
     # A §115BAB company's income that is not from manufacture (22%, POST-A-962), and whether a company is registered as a charity (POST-A-961).
@@ -230,21 +230,18 @@ class ComputeITRRequest(BaseModel):
 
     # WAS THIS ASSESSEE RESIDENT IN INDIA THIS YEAR (§6)?
     #
-    # Defaults True, which is what this endpoint has always assumed — §87A is
-    # granted unconditionally and reaches only "an individual, being a
-    # resident". Exposing it changes nothing for an existing caller and lets
-    # one that knows better say so: a NON-resident individual does not get the
+    # Every screen says it (POST-A-998): §87A reaches only "an individual, being a resident", and a NON-resident individual does not get the
     # basic-exemption absorption in the provisos to §111A(1), §112(1)(a)(ii)
     # and §112A(2), and is charged on the whole capital gain.
     #
     # Not read off the client record on purpose — `clients` has no residential
     # status column, and §6 turns on days present in India, which no ledger
     # holds. This is the CA's answer, not a derived one.
-    is_resident: bool = True
+    is_resident: bool = fact(True)
 
     # Company only — §115BAA (22%) and §115BAB (15%) are elections, and their
     # surcharge is a FLAT 10% whatever the income.
-    company_regime: str = "normal"
+    company_regime: Optional[Literal["normal", "115BAA", "115BAB"]] = None   # None: not said, and a company is then refused with the question
     # A §115BAA/§115BAB company that is a business trust's special purpose vehicle (Schedule V Note 2) is surcharged at 25%
     # from FY 2026-27, Sl. No. 9A (POST-A-654). None: not said, and the computation says so.
     special_purpose_vehicle: Optional[bool] = None
@@ -298,9 +295,9 @@ class ComputeITRRequest(BaseModel):
     exempt_income_paise: int = 0
 
     # Regime
-    use_new_regime: bool = True
-    is_senior_citizen: bool = False
-    is_very_senior_citizen: bool = False
+    use_new_regime: bool = fact(True)
+    is_senior_citizen: bool = fact(False)
+    is_very_senior_citizen: bool = fact(False)
 
     # Deductions
     s80c: S80CInput = Field(default_factory=S80CInput)
@@ -309,7 +306,7 @@ class ComputeITRRequest(BaseModel):
     # regimes (see itr_engine.py's LIMIT_80CCD2_* constants for the
     # government/other cap split and its verification status).
     employer_nps_80ccd2_paise: int = 0
-    is_government_employee: bool = False
+    is_government_employee: bool = fact(False)
     salary_for_80ccd2_paise: Optional[int] = None
     s80d: S80DInput = Field(default_factory=S80DInput)
     chapter_vi_a: ChapterVIAInput = Field(default_factory=ChapterVIAInput)
@@ -567,7 +564,7 @@ class ComputeAdvanceTaxRequest(BaseModel):
     #: limb. Supplied rather than inferred: whether §44AD or §44ADA is opted
     #: into is the CA's determination, and no figure this endpoint receives
     #: decides it (IT-06).
-    is_presumptive_44ad_44ada: bool = False
+    is_presumptive_44ad_44ada: bool = fact(False)
     #: What Explanation 1 to §234C takes off the tax to reach "the tax due on the
     #: returned income", which every instalment is a percentage of: the tax
     #: deducted or collected at source, and the reliefs under §89, §90, §90A and
@@ -631,8 +628,8 @@ class ComputeSection234ABRequest(BaseModel):
     return_furnished_on: Optional[str] = None
     assessment_date: Optional[str] = None
     entity_type: Optional[str] = None
-    has_tax_audit_engagement: bool = False
-    has_transfer_pricing_report: bool = False
+    has_tax_audit_engagement: bool = fact(False)
+    has_transfer_pricing_report: bool = fact(False)
 
     @field_validator("return_furnished_on", "assessment_date")
     @classmethod
@@ -663,7 +660,7 @@ class Compute44ADRequest(BaseModel):
     assessee_kind: AssesseeKind
     #: §44AD reaches a RESIDENT assessee only. Defaults true, matching
     #: ComputeITRRequest, and the screen sends what the CA answered there.
-    is_resident: bool = True
+    is_resident: bool = fact(True)
     turnover_paise: int = Field(ge=0)
     #: The split matters: the 3 crore ceiling and the 6% rate both turn on how
     #: much of the turnover came through a bank. Sending only the total gets
@@ -677,7 +674,7 @@ class Compute44ADARequest(BaseModel):
     fy: OptionalFYLabel = None
     #: REQUIRED, for the same reason as §44AD's — see Compute44ADRequest.
     assessee_kind: AssesseeKind
-    is_resident: bool = True
+    is_resident: bool = fact(True)
     gross_receipts_paise: int = Field(ge=0)
     cash_receipts_paise: int = Field(default=0, ge=0)
     declared_income_paise: Optional[int] = Field(default=None, ge=0)
@@ -693,7 +690,7 @@ class GoodsCarriageInput(BaseModel):
 class PartnerPaymentInput(BaseModel):
     """One partner's salary and interest for the year (§40(b))."""
     remuneration_paise: int = Field(default=0, ge=0)
-    is_working_partner: bool = True
+    is_working_partner: bool = fact(True)
     interest_paise: int = Field(default=0, ge=0)
     interest_rate_bps: Optional[int] = Field(default=None, gt=0)
 
@@ -817,7 +814,7 @@ class Section32BlockIn(BaseModel):
     #: Off last year's return. No default: a zero is a claim that the block is
     #: empty, and it would allow no depreciation at all.
     opening_wdv_paise: int = Field(ge=0)
-    #: §50's second limb. None = nobody has said, and the computation says so.
+    #: §50's second limb. None = nobody has said, and a block something left this year waits for the answer.
     assets_remain: Optional[bool] = None
     notes: Optional[str] = None
     #: Which row of Schedule DPM / DOA the block is declared on (migration 552): the nature half of §2(11)'s "nature and rate", which
@@ -840,6 +837,15 @@ class Section32BlockIn(BaseModel):
         if clash:
             raise ValueError(clash)
         return self
+
+
+class Section32BlockRemainsIn(BaseModel):
+    """Whether any asset of one recorded block remains at the year end, and nothing else about it (POST-A-998)."""
+    client_id: str
+    financial_year: FYLabel
+    block_key: str = Field(min_length=1, max_length=120)
+    #: Null takes the answer back.
+    assets_remain: Optional[bool]
 
 
 class Section32BlockRowIn(BaseModel):

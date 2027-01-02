@@ -43,12 +43,12 @@ def _call(app, method, path=EARLIER, user=PARTNER, **kw):
 
 
 def _record(app, user=PARTNER, **over):
-    body = {"client_id": CLIENT, "vendor_id": SUPPLIER, "financial_year": FY, "section": "194J", "credited_paise": 60_000_00,
+    body = {"client_id": CLIENT, "vendor_id": SUPPLIER, "financial_year": FY, "section": "194J(B)", "credited_paise": 60_000_00,
             "tds_paise": 0, "up_to": UP_TO, **over}
     return _call(app, "put", user=user, json=body)
 
 
-def _aggregate(db, vendor=SUPPLIER, section="194J", **kw):
+def _aggregate(db, vendor=SUPPLIER, section="194J(B)", **kw):
     from services import vendor_tds
     return vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=vendor, section=section, on_date=DAY, client_id=CLIENT, vendor_pan=PAN, **kw)
 
@@ -74,7 +74,7 @@ def test_the_tax_deducted_before_is_credited_and_the_sentence_says_what_it_count
     _supplier(db)
     before, tax = _threshold() + 50_000_00, 10_000_00
     _record(app, credited_paise=before, tds_paise=tax)
-    w = vendor_tds.resolve_resident_tds(db.rows("vendors")[0], "194J", 40_000_00, DAY, FIRM, db, client_id=CLIENT)
+    w = vendor_tds.resolve_resident_tds(db.rows("vendors")[0], "194J(B)", 40_000_00, DAY, FIRM, db, client_id=CLIENT)
     assert (w.fy_prior_paise, w.fy_prior_tds_paise) == (before, tax)
     assert "credited up to 31 May 2026, before the books came here" in w.why and "₹10,000 deducted" in w.why
 
@@ -86,7 +86,7 @@ def test_it_counts_for_the_section_it_was_recorded_under_and_the_year_it_was_rec
     assert _aggregate(db).carried_in_base_paise == 80_000_00
     assert _aggregate(db, section="194C").carried_in_base_paise == 0
     from services import vendor_tds
-    next_year = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J", on_date="2027-06-15", client_id=CLIENT, vendor_pan=PAN)
+    next_year = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J(B)", on_date="2027-06-15", client_id=CLIENT, vendor_pan=PAN)
     assert (next_year.base_paise, next_year.carried_in_base_paise) == (0, 0)
 
 

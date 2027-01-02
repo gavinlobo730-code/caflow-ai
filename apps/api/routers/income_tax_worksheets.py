@@ -34,6 +34,7 @@ from models.common import api_response
 from services.audit_service import log_event
 from models.fy import FYLabel
 from models.income_tax_worksheets import PAYLOADS
+from models.said import fact
 from services import income_tax_worksheet_service as svc
 
 router = APIRouter(prefix="/api/income-tax/worksheets", tags=["income-tax"])
@@ -45,7 +46,7 @@ class SaveWorksheetRequest(BaseModel):
     financial_year: FYLabel
     #: The regime the computation is on. NOT stored: it is a property of the
     #: computation and the working is recomputed for whichever is asked.
-    use_new_regime: bool = True
+    use_new_regime: bool = fact(True)
     #: The CA's inputs. Validated against the kind's own model in the service,
     #: which is also where an unknown kind is refused.
     payload: dict

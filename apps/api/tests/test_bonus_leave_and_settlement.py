@@ -21,6 +21,7 @@ def _bonus(**kw):
     kw.setdefault("months_worked", 12)
     kw.setdefault("working_days_in_year", 250)
     kw.setdefault("law", B.ACT_1965)
+    kw.setdefault("minimum_wage_monthly_paise", 7_000 * 100)
     return B.compute(**kw)
 
 
@@ -37,7 +38,7 @@ def test_the_21000_ceiling_puts_someone_outside_the_act():
     assert _bonus(monthly_salary_paise=21_000 * 100).eligible
 
 
-def test_bonus_is_computed_on_7000_when_no_minimum_wage_is_known():
+def test_bonus_is_computed_on_7000_where_the_minimum_wage_is_no_more_than_that():
     """§12's calculation ceiling. 8.33% of ₹7,000 × 12 = ₹6,997.20."""
     r = _bonus()
     assert r.calculation_base_monthly_paise == 7_000 * 100
@@ -66,9 +67,10 @@ def test_the_base_never_exceeds_the_salary_actually_drawn():
     assert r.calculation_base_monthly_paise == 6_000 * 100
 
 
-def test_an_unknown_minimum_wage_is_reported_not_assumed_away():
-    assert any("WHICHEVER IS HIGHER" in g for g in _bonus().gaps)
-    assert not _bonus(minimum_wage_monthly_paise=11_000 * 100).gaps
+def test_an_unknown_minimum_wage_is_asked_and_gives_no_figure():
+    waits = _bonus(minimum_wage_monthly_paise=None)
+    assert waits.payable_paise is None and "whichever is higher" in waits.questions[0]
+    assert _bonus(minimum_wage_monthly_paise=11_000 * 100).questions == []
 
 
 def test_thirty_working_days_is_the_eligibility_test():

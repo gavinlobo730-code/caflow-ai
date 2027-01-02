@@ -35,6 +35,7 @@ from core.db_provider import privileged_for
 from core.observability import capture_soft_failure
 from models.iso_date import OptionalIsoDate, PatchIsoDate
 from models.clearable import patch_dict
+from models.said import fact
 from services.lead_stage_service import (
     _letters_db, _VALID_STAGES)
 
@@ -437,7 +438,7 @@ class ChecklistStepIn(BaseModel):
 
 class ChecklistStartIn(BaseModel):
     client_id: str
-    entity_type: Optional[str] = "Individual"
+    entity_type: Optional[str] = fact("Individual")
     notes: Optional[str] = None
 
 

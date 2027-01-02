@@ -43,6 +43,7 @@ import { GoodsReturnedChoice } from "@/components/inventory/GoodsReturnedChoice"
 import type { GoodsReturned } from "@/lib/inventory/goodsReturned";
 import { useNamesGoods } from "@/lib/inventory/useNamesGoods";
 import { useSaveKey } from "@/lib/api/saveKey";
+import { blockedCreditPayload } from "@/lib/purchases/noteBlockedCredit";
 import type { Body, Data } from "@/lib/api/contract";
 // Vendor-payment modes — must match the purchase_payments.payment_mode CHECK
 // constraint (migration 050, widened by 161: bank/cash/cheque/upi/neft/rtgs/
@@ -615,6 +616,11 @@ function CreateDebitNoteModal({ bill, clientId, onClose, onDone, onError }: {
         rate_paise: l.rate_paise,
         gst_rate_percent: (l.gst_rate_bps ?? 0) / 100,
         service_catalogue_id: l.service_catalogue_id ?? undefined,
+        unit: l.unit ?? undefined,
+        cess_rate_bps: l.cess_rate_bps ?? undefined,
+        cess_specific_paise_per_unit: l.cess_specific_paise_per_unit ?? undefined,
+        // The bill's own mark: a return against a blocked line takes back no credit, because none was claimed.
+        ...blockedCreditPayload(l),
       }));
       const r = await apiCall("/api/debit-notes/", "POST", {
         client_id: clientId,
@@ -678,6 +684,11 @@ function CreatePurchaseCreditNoteModal({ bill, clientId, onClose, onDone, onErro
         rate_paise: l.rate_paise,
         gst_rate_percent: (l.gst_rate_bps ?? 0) / 100,
         service_catalogue_id: l.service_catalogue_id ?? undefined,
+        unit: l.unit ?? undefined,
+        cess_rate_bps: l.cess_rate_bps ?? undefined,
+        cess_specific_paise_per_unit: l.cess_specific_paise_per_unit ?? undefined,
+        // The bill's own mark: a return against a blocked line takes back no credit, because none was claimed.
+        ...blockedCreditPayload(l),
       }));
       const r = await apiCall("/api/purchase-credit-notes/", "POST", {
         client_id: clientId,

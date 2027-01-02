@@ -41,6 +41,13 @@ def _emp(eid, name, salary_paise, months=12, days=280, code_paise=None, **over):
             "working_days": days, **over}
 
 
+def _build(**kw):
+    """A register whose employer has recorded everything; a test that leaves something out says so (POST-A-998)."""
+    for fact, said in (("rate_bps", 833), ("minimum_wage_monthly_paise", 7_000_00), ("governing_law", bonus_domain.ACT_1965)):
+        kw.setdefault(fact, said)
+    return br.build(**kw)
+
+
 # ── 1. §19 ──────────────────────────────────────────────────────────────────
 
 def test_the_due_date_is_eight_months_from_the_years_close():
@@ -60,7 +67,7 @@ def test_the_due_date_is_derived_rather_than_stated():
 
 
 def test_the_proviso_is_named_rather_than_assumed():
-    reg = br.build(accounting_year=YEAR, employees=[])
+    reg = _build(accounting_year=YEAR, employees=[])
     assert any("two years" in n for n in reg.notes), (
         "§19's proviso allows an extension on application — the date shown is "
         "the unextended one and says so")
@@ -69,7 +76,7 @@ def test_the_proviso_is_named_rather_than_assumed():
 # ── 2. every employee appears ───────────────────────────────────────────────
 
 def test_an_employee_above_the_2_13_ceiling_appears_with_its_reason():
-    reg = br.build(accounting_year=YEAR,
+    reg = _build(accounting_year=YEAR,
                    employees=[_emp("e1", "Bala", 25_000_00)])
     line = reg.employees[0]
     assert line.eligible is False
@@ -79,7 +86,7 @@ def test_an_employee_above_the_2_13_ceiling_appears_with_its_reason():
 
 
 def test_an_employee_short_of_thirty_working_days_appears_with_its_reason():
-    reg = br.build(accounting_year=YEAR,
+    reg = _build(accounting_year=YEAR,
                    employees=[_emp("e1", "Asha", 15_000_00, months=1, days=12)])
     line = reg.employees[0]
     assert line.eligible is False
@@ -87,7 +94,7 @@ def test_an_employee_short_of_thirty_working_days_appears_with_its_reason():
 
 
 def test_the_totals_count_only_the_eligible():
-    reg = br.build(accounting_year=YEAR, employees=[
+    reg = _build(accounting_year=YEAR, employees=[
         _emp("e1", "Asha", 15_000_00),
         _emp("e2", "Bala", 25_000_00),          # above the ceiling
     ])
@@ -97,20 +104,20 @@ def test_the_totals_count_only_the_eligible():
 
 def test_the_12_ceiling_caps_the_base_at_7000_and_not_the_salary():
     # ₹15,000 a month for twelve months, computed on ₹7,000: 84,000 x 8.33% under the 1965 Act.
-    reg = br.build(accounting_year="2024-25",
+    reg = _build(accounting_year="2024-25",
                    employees=[_emp("e1", "Asha", 15_000_00)])
     line = reg.employees[0]
     assert line.calculation_base_monthly_paise == 7_000_00
     assert line.payable_paise == 6_997_20
     # The Code's rate is eight and one-third per cent., which is one-twelfth of 84,000.
-    code = br.build(accounting_year="2026-27", employees=[_emp("e1", "Asha", 15_000_00)]).employees[0]
+    code = _build(accounting_year="2026-27", employees=[_emp("e1", "Asha", 15_000_00)]).employees[0]
     assert (code.law, code.payable_paise) == (bonus_domain.CODE_2019, 7_000_00)
 
 
 def test_a_minimum_wage_above_7000_raises_the_base():
     # §12 is "₹7,000 OR the minimum wage, WHICHEVER IS HIGHER" — reading it as
     # a flat ₹7,000 underpays by a third in a state whose wage is ₹11,000.
-    reg = br.build(accounting_year=YEAR,
+    reg = _build(accounting_year=YEAR,
                    employees=[_emp("e1", "Asha", 15_000_00)],
                    minimum_wage_monthly_paise=11_000_00)
     assert reg.employees[0].calculation_base_monthly_paise == 11_000_00
@@ -118,7 +125,7 @@ def test_a_minimum_wage_above_7000_raises_the_base():
 
 
 def test_the_base_never_exceeds_the_salary_actually_drawn():
-    reg = br.build(accounting_year=YEAR,
+    reg = _build(accounting_year=YEAR,
                    employees=[_emp("e1", "Asha", 9_000_00)],
                    minimum_wage_monthly_paise=11_000_00)
     assert reg.employees[0].calculation_base_monthly_paise == 9_000_00
@@ -126,64 +133,59 @@ def test_the_base_never_exceeds_the_salary_actually_drawn():
 
 # ── 3. the three refusals ───────────────────────────────────────────────────
 
-def test_no_declared_rate_means_the_10_MINIMUM_and_says_it_is_not_a_placeholder():
-    reg = br.build(accounting_year=YEAR, employees=[])
-    assert reg.rate_bps == bonus_domain.MINIMUM_RATE_BPS
-    assert reg.rate_is_the_statutory_minimum is True
-    note = " ".join(reg.notes)
-    assert "whether or not there is a surplus" in note
+def test_no_declared_rate_is_asked_for_and_is_not_taken_as_the_minimum():
+    """POST-A-998: section 26(3) binds the employer to more than 8.33% where the surplus supports it, and nobody here knows the surplus."""
+    reg = _build(accounting_year=YEAR, employees=[], rate_bps=None)
+    assert (reg.rate_bps, reg.rate_is_the_statutory_minimum) == (None, False)
+    assert "whether or not there is an allocable surplus" in reg.rate_question
+    said = _build(accounting_year=YEAR, employees=[])
+    assert said.rate_is_the_statutory_minimum is True and "whether or not there is a surplus" in " ".join(said.notes)
 
 
 def test_a_declared_rate_is_not_flagged_as_the_minimum():
-    reg = br.build(accounting_year=YEAR, employees=[], rate_bps=1500)
+    reg = _build(accounting_year=YEAR, employees=[], rate_bps=1500)
     assert reg.rate_is_the_statutory_minimum is False
     assert not any("applies. That is not a placeholder" in n for n in reg.notes)
 
 
-def test_no_minimum_wage_is_a_GAP_naming_the_direction_of_the_error():
-    reg = br.build(accounting_year=YEAR,
-                   employees=[_emp("e1", "Asha", 15_000_00)])
-    gap = " ".join(reg.gaps)
-    assert "Section 26(2) of the Code on Wages" in gap and "too low" in gap
+def test_no_minimum_wage_is_asked_for_where_it_decides_the_bonus():
+    """The register used to compute on Rs 7,000 and say the figure might be too low (POST-A-998)."""
+    reg = _build(accounting_year=YEAR, employees=[_emp("e1", "Asha", 15_000_00), _emp("e2", "Bala", 6_000_00)], minimum_wage_monthly_paise=None)
+    asha, bala = reg.employees
+    assert asha.payable_paise is None and "section 26(2) of the Code on Wages" in asha.questions[0]
+    assert bala.payable_paise == 5_997_60 and bala.questions == []
+    assert reg.waiting_count == 1 and reg.total_payable_paise is None
+    assert any("No minimum wage is recorded for this client" in g for g in reg.gaps)
 
 
 def test_one_minimum_wage_for_a_whole_client_is_a_STATED_simplification():
-    reg = br.build(accounting_year=YEAR, employees=[],
+    reg = _build(accounting_year=YEAR, employees=[],
                    minimum_wage_monthly_paise=11_000_00)
     assert any("different minimum wages" in n for n in reg.notes)
 
 
 def test_an_unrecorded_working_day_count_is_neither_nil_nor_thirty():
-    # Nil would disqualify every employee at a client who runs payroll without
-    # attendance — hiding a debt §28 makes an offence to miss. Thirty would
-    # assert a fact nobody holds. The figure is shown and the employee NAMED.
-    reg = br.build(accounting_year=YEAR,
-                   employees=[_emp("e1", "Asha", 15_000_00, days=None)])
-    line = reg.employees[0]
-    assert line.working_days is None
-    assert line.eligible is True
-    assert line.payable_paise > 0
-    assert any("attendance" in g for g in line.gaps)
-    assert any("Asha" in g for g in reg.gaps)
-
-
-def test_the_gap_travels_with_the_LINE_not_only_the_summary():
-    # A summary-only gap is invisible on the row a CA is reading.
-    reg = br.build(accounting_year=YEAR, employees=[
+    # Nil would disqualify every employee at a client who runs payroll without attendance; thirty was put in its place until POST-A-998 and
+    # asserted a fact nobody holds. It is asked, on the line of the employee it is about, with what the bonus is if the answer is yes.
+    reg = _build(accounting_year=YEAR, employees=[
         _emp("e1", "Asha", 15_000_00, days=None),
         _emp("e2", "Chitra", 15_000_00, days=280),
     ])
-    assert reg.employees[0].gaps and not [
-        g for g in reg.employees[1].gaps if "attendance" in g]
+    asha, chitra = reg.employees
+    assert (asha.working_days, asha.payable_paise) == (None, None)
+    assert "attendance" in asha.questions[0] and "6,997.20" in asha.questions[0]
+    assert chitra.payable_paise == 6_997_20 and chitra.questions == []
+    assert (reg.waiting_count, reg.total_payable_paise) == (1, None)
+    assert any("1 employee is not worked out yet" in g for g in reg.gaps)
 
 
 def test_nothing_is_posted_and_the_register_says_so():
-    reg = br.build(accounting_year=YEAR, employees=[])
+    reg = _build(accounting_year=YEAR, employees=[])
     assert any("Nothing is posted" in n for n in reg.notes)
 
 
 def test_form_C_and_form_D_are_named_rather_than_produced():
-    reg = br.build(accounting_year=YEAR, employees=[])
+    reg = _build(accounting_year=YEAR, employees=[])
     note = " ".join(reg.notes)
     assert "Form C" in note and "Form D" in note
 
@@ -191,7 +193,7 @@ def test_form_C_and_form_D_are_named_rather_than_produced():
 # ── 4. §9 ───────────────────────────────────────────────────────────────────
 
 def test_section_9_forfeits_the_WHOLE_bonus():
-    reg = br.build(accounting_year=YEAR, employees=[
+    reg = _build(accounting_year=YEAR, employees=[
         _emp("e1", "Asha", 15_000_00, disqualified_ground="fraud")])
     line = reg.employees[0]
     assert line.eligible is False and line.payable_paise == 0
@@ -368,7 +370,7 @@ def test_another_years_declaration_is_not_applied():
         "scheduled_employment": None, "notes": None}])
     out = svc.read_register(db, firm_id=FIRM, client_id=CLIENT,
                             accounting_year=YEAR)
-    assert out["rate_bps"] == 833 and out["declaration"] is None
+    assert out["rate_bps"] is None and out["rate_question"] and out["declaration"] is None
 
 
 def test_a_disqualification_reaches_the_register():

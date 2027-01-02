@@ -27,6 +27,7 @@ import { Input, Select, Textarea } from "@/components/ui/field";
 import { YearPicker } from "@/components/ui/year-picker";
 import { getClients } from "@/lib/data/clients";
 import type { Client } from "@/lib/types";
+import { formatDate } from "@/lib/dates/format";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { api, type Form3cdClause, type Form3cdRegister } from "@/lib/api";
 import { arrayOrEmpty } from "@/lib/api/shape";
@@ -93,6 +94,13 @@ function ClauseRow({ clause, manualValue, onManualChange, showForm26 }: {
   );
 }
 
+/** The day after which clause 22's interest waits for the RBI Bank Rate, or null where nothing turns on it (POST-A-998). */
+function bankRateAskedSince(clauses: Form3cdClause[]): string | null {
+  type Interest = { bank_rate_asked_since?: string | null };
+  const value = clauses.find((c) => c.code === "22")?.value as (Interest & { interest_working?: Interest }) | null | undefined;
+  return value?.interest_working?.bank_rate_asked_since ?? value?.bank_rate_asked_since ?? null;
+}
+
 /** The Form 3CD register for one client. The firm page passes no client and keeps its picker; a client's Tax passes the client, and the picker and
  *  the page's own heading are not drawn (the owner's rule of 11-12-2026, IST: a tool opens where the client is). */
 export default function Form3cdRegister({ clientId: fixedClientId }: { clientId?: string }) {
@@ -102,6 +110,7 @@ export default function Form3cdRegister({ clientId: fixedClientId }: { clientId?
   const [fy, setFy] = useState(FY_OPTIONS[0]);
   const [nature, setNature] = useState<"business" | "profession" | "">("");
   const [bankRateBps, setBankRateBps] = useState("");
+  const [bankRateSinceBps, setBankRateSinceBps] = useState("");
   const [register, setRegister] = useState<Form3cdRegister | null>(null);
   const [manualDrafts, setManualDrafts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -119,14 +128,16 @@ export default function Form3cdRegister({ clientId: fixedClientId }: { clientId?
     }).catch(() => setClients([]));
   }, []);
 
-  // The two optional answers the register is built with; the working paper is asked for with the same two, so the file is the screen.
+  // The optional answers the register is built with; the working paper is asked for with the same ones, so the file is the screen.
   const registerOptions = useCallback(() => {
     const rate = bankRateBps.trim() ? Number(bankRateBps) : undefined;
+    const since = bankRateSinceBps.trim() ? Number(bankRateSinceBps) : undefined;
     return {
       nature: nature || undefined,
       bankRateBps: Number.isFinite(rate) ? rate : undefined,
+      bankRateSinceBps: Number.isFinite(since) ? since : undefined,
     };
-  }, [nature, bankRateBps]);
+  }, [nature, bankRateBps, bankRateSinceBps]);
 
   const load = useCallback(async () => {
     if (!clientId) { setRegister(null); return; }
@@ -173,6 +184,7 @@ export default function Form3cdRegister({ clientId: fixedClientId }: { clientId?
   }
 
   const clauses = arrayOrEmpty<Form3cdClause>(register?.clauses);
+  const askedSince = bankRateAskedSince(clauses);
   const form26 = register?.form_26 ?? null;
 
   return (
@@ -222,6 +234,16 @@ export default function Form3cdRegister({ clientId: fixedClientId }: { clientId?
             onChange={(e) => setBankRateBps(e.target.value)}
           />
         </div>
+        {askedSince && (
+          <div>
+            <label htmlFor="bank-rate-since-bps" className="text-xs text-ps-label">RBI Bank Rate since {formatDate(askedSince)}, bps (for clause 22)</label>
+            <Input id="bank-rate-since-bps"
+              className="mt-1 w-40 px-2 py-1.5"
+              value={bankRateSinceBps}
+              onChange={(e) => setBankRateSinceBps(e.target.value)}
+            />
+          </div>
+        )}
         {Object.keys(manualDrafts).length > 0 && (
           <Button size="sm" onClick={saveManual} disabled={saving}>
             <Save size={14} className="mr-1" /> {saving ? "Saving…" : "Save recorded clauses"}

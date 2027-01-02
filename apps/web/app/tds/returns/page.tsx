@@ -49,20 +49,14 @@ function r(paise: number) {
 
 /** TDS-31. The s.393 payment code one row carries, as the SERVER answered it.
  *
- *  Three states and they are not interchangeable. A code is shown (with a star
- *  where it rests on a stated default — s.192's 1002 assumes a non-government
- *  deductor, and the sentence is the tooltip). A gap is shown as "no code" with
+ *  Three states and they are not interchangeable. A code is shown. A gap is shown as "no code" with
  *  the server's reason: what the payment was is still to be recorded, or the
  *  list gives it none. Neither is
  *  shown as a dash: a 1961-Act statement asks for no code, and a dash there
  *  must not read as a row that is missing one. */
 function PaymentCodeCell({ d }: { d: TDSDeductee }) {
   if (d.payment_code) {
-    return (
-      <span className="font-mono" title={d.payment_code_assumption ?? undefined}>
-        {d.payment_code}{d.payment_code_assumption ? " *" : ""}
-      </span>
-    );
+    return <span className="font-mono">{d.payment_code}</span>;
   }
   if (d.payment_code_gap) {
     return <span className="text-state-attention" title={d.payment_code_gap}>no code</span>;

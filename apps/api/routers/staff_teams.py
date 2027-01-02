@@ -20,6 +20,7 @@ from core.authz import assert_client_access
 from core.permissions import rbac
 from models.common import api_response
 from models.iso_date import OptionalIsoDate
+from models.said import fact
 from services import named_row_ownership, staff_team_service
 
 router = APIRouter(prefix="/api/staff-teams", tags=["staff-teams"])
@@ -35,7 +36,7 @@ class TeamBody(BaseModel):
 class GiveBody(BaseModel):
     client_id: str
     #: 'read_only': to look at and change nothing in it, as on an assignment (POST-B-345).
-    access: Literal["full", "read_only"] = "full"
+    access: Literal["full", "read_only"] = fact("full")
     #: The last day, included; none is no end (migration 1000).
     ends_on: OptionalIsoDate = None
     #: One member of the team, where it is for them alone; left out, it is for the team.

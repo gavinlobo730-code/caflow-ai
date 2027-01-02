@@ -183,6 +183,7 @@ export interface BuiltVendor {
   phone?: string;
   tds_applicable: boolean;
   tds_section?: string;
+  residential_status?: "resident" | "non_resident";
   tds_rate_bps: number;
   opening_balance_paise: number;
 }
@@ -194,7 +195,8 @@ export const VENDOR_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "email", label: "Email", required: false, hint: "Contact email (optional)" },
   { key: "phone", label: "Phone", required: false, hint: "Contact phone (optional)" },
   { key: "tds_applicable", label: "TDS Applicable", required: false, hint: "yes / no" },
-  { key: "tds_section", label: "TDS Section", required: false, hint: "e.g. 194C, 194J, 194I (if TDS applicable)" },
+  { key: "tds_section", label: "TDS Section", required: false, hint: "e.g. 194C, 194J(B), 194I(A) (if TDS applicable)" },
+  { key: "residential_status", label: "Resident for Income Tax", required: false, hint: "yes / no (needed if TDS applicable)" },
   { key: "opening_balance", label: "Opening Balance (₹)", required: false, hint: "Opening payable in rupees, e.g. 0" },
 ];
 
@@ -227,6 +229,17 @@ export function buildVendors(rows: Record<string, string>[], clientId: string): 
         errors.push(`Row ${rowNo}: tds_section is required when TDS applies`); return;
       }
     }
+    // Asked and never taken to be yes (POST-A-998): a resident and a non-resident bear different tax. `toBool` reads anything that is not a yes as
+    // a no, so the words are read here.
+    const residentText = str(r.residential_status).toLowerCase();
+    const residence = ["yes", "y", "resident", "true"].includes(residentText) ? "resident" as const
+      : ["no", "n", "non-resident", "non_resident", "non resident", "false"].includes(residentText) ? "non_resident" as const : undefined;
+    if (residentText && !residence) {
+      errors.push(`Row ${rowNo}: Resident for Income Tax must be yes or no, not "${str(r.residential_status)}"`); return;
+    }
+    if (tdsApplicable && !residence) {
+      errors.push(`Row ${rowNo}: say whether "${name}" is a resident for income tax (yes or no), because TDS applies`); return;
+    }
     // A blank/absent opening_balance must map to 0, not NaN — toPaise("") is
     // NaN, which JSON.stringify turns into `null` on the wire, and the
     // backend's opening_balance_paise: int = 0 (non-Optional) rejects a
@@ -249,6 +262,7 @@ export function buildVendors(rows: Record<string, string>[], clientId: string): 
       phone: str(r.phone) || undefined,
       tds_applicable: tdsApplicable,
       tds_section: tdsSection,
+      residential_status: residence,
       // NO RATE IS READ, so a LITERAL zero — the one value
       // scripts/a-screen-does-not-set-a-vendors-tds-rate.test.ts allows, and
       // written here rather than through a local so that guard can see it.
@@ -413,6 +427,9 @@ export interface BuiltBillLine {
   // let an unlinked line through would be a type error here and not a row that
   // fails at POST in the final report.
   service_catalogue_id: string;
+  /** Whether the GST on the line is claimed, and the clause where it is not. */
+  itc_eligible: boolean;
+  blocked_credit_reason?: string;
 }
 
 export interface BuiltBill {
@@ -464,6 +481,23 @@ function takePrinted(bill: BuiltBill, r: Record<string, string>): string | null 
   return null;
 }
 
+/** Whether the GST on a purchase is claimed is the CA's answer, and a file that did not say it was taken as "yes" on every line: a blocked credit was claimed
+ *  (POST-A-998). Asked of a line that bears GST; on one that bears none no answer changes anything. */
+const INPUT_CREDIT_COLUMNS: ImportColumn[] = [
+  { key: "input_credit", label: "Input Credit", required: false, hint: "yes if the GST on this line is claimed as input credit, no if it is blocked. Needed on every line that bears GST" },
+  { key: "blocked_credit_reason", label: "Why Blocked", required: false, hint: "Needed where Input Credit is no: the clause of section 17(5), e.g. 17(5)(a) motor car" },
+];
+function readInputCredit(r: Record<string, string>, gstBps: number): { said: { itc_eligible: boolean; blocked_credit_reason?: string } | null; problem: string | null } {
+  const word = str(r.input_credit).toLowerCase();
+  const why = str(r.blocked_credit_reason);
+  if (!word && gstBps === 0) return { said: { itc_eligible: true }, problem: null };
+  if (["yes", "y", "true", "1"].includes(word)) return { said: { itc_eligible: true }, problem: null };
+  if (["no", "n", "false", "0"].includes(word)) {
+    return why ? { said: { itc_eligible: false, blocked_credit_reason: why }, problem: null } : { said: null, problem: "give the reason the credit is blocked in Why Blocked" };
+  }
+  return { said: null, problem: word ? `input_credit must be yes or no (not "${str(r.input_credit)}")` : "say in Input Credit whether the GST on this line is claimed: yes or no" };
+}
+
 export const PURCHASE_BILL_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "vendor", label: "Vendor", required: true, hint: "Existing vendor name (must already exist for this client)" },
   { key: "bill_no", label: "Bill No", required: false, hint: "Vendor's bill number (also groups multiple line rows into one bill)" },
@@ -477,6 +511,7 @@ export const PURCHASE_BILL_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "quantity", label: "Quantity", required: true, hint: "e.g. 1" },
   { key: "rate", label: "Rate (₹)", required: false, hint: "Per-unit rate in rupees — required unless the Product/Service has a purchase price" },
   { key: "gst_rate", label: "GST %", required: false, hint: "e.g. 18 (for 18%) — required unless the Product/Service has a default rate" },
+  ...INPUT_CREDIT_COLUMNS,
   ...PRINTED_COLUMNS.map(([key, label]) => ({
     key, label, required: false,
     hint: "As printed on the supplier's bill (optional), for the whole bill, on any one of its rows. A difference of under a rupee is recorded as printed; a rupee or more is refused",
@@ -534,6 +569,9 @@ export function buildPurchaseBills(
     if (gstProblem) { errors.push(gstProblem); return; }
     const gst = gstBps / 100;
 
+    const credit = readInputCredit(r, gstBps);
+    if (!credit.said) { errors.push(`Row ${rowNo}: ${credit.problem}`); return; }
+
     const ref = billNo || `${vendorName.toLowerCase()}|${billDate}`;
     const line: BuiltBillLine = {
       description,
@@ -543,6 +581,7 @@ export function buildPurchaseBills(
       gst_rate_percent: gst,
       unit: service.unit?.trim() || undefined,
       service_catalogue_id: service.id,
+      ...credit.said,
     };
 
     const existing = groups.get(ref);
@@ -816,8 +855,10 @@ export interface BuiltNoteLine {
   unit?: string;
   service_catalogue_id: string;
 }
+/** A purchase note's line says whether the credit it moves was claimed. */
+export type BuiltPurchaseNoteLine = BuiltNoteLine & { itc_eligible: boolean; blocked_credit_reason?: string };
 
-interface NoteGroup {
+interface NoteGroup<L extends BuiltNoteLine = BuiltNoteLine> {
   partyId: string;
   docId?: string;
   noteDate: string;
@@ -827,7 +868,7 @@ interface NoteGroup {
   isReverseCharge: boolean;
   /** The answer to "did the goods come back?", when the file stated it (POST-A-378); undefined is not stated. */
   goodsReturned?: boolean;
-  lines: BuiltNoteLine[];
+  lines: L[];
 }
 
 /** Shared line/grouping parser for both Sales Credit Notes and Sales Debit
@@ -1038,11 +1079,11 @@ function parsePurchaseNoteRows(
   bills: OriginalDocRef[],
   services: PurchaseServiceRef[],
   readsGoodsAnswer: boolean,
-): { groups: Map<string, NoteGroup>; errors: string[] } {
+): { groups: Map<string, NoteGroup<BuiltPurchaseNoteLine>>; errors: string[] } {
   const vendorsByName = new Map(vendors.map((v) => [v.name.trim().toLowerCase(), v.id]));
   const billsByNo = new Map(bills.map((d) => [d.no.trim().toLowerCase(), d]));
   const servicesByName = new Map(services.map((s) => [s.name.trim().toLowerCase(), s]));
-  const groups = new Map<string, NoteGroup>();
+  const groups = new Map<string, NoteGroup<BuiltPurchaseNoteLine>>();
   const errors: string[] = [];
 
   rows.forEach((r, i) => {
@@ -1100,7 +1141,10 @@ function parsePurchaseNoteRows(
     if (gstProblem) { errors.push(gstProblem); return; }
     const gst = gstBps / 100;
 
-    const line: BuiltNoteLine = {
+    const credit = readInputCredit(r, gstBps);
+    if (!credit.said) { errors.push(`Row ${rowNo}: ${credit.problem}`); return; }
+
+    const line: BuiltPurchaseNoteLine = {
       description,
       hsn_sac: str(r.hsn_sac) || service.hsn_sac?.trim() || undefined,
       quantity: qty,
@@ -1108,6 +1152,7 @@ function parsePurchaseNoteRows(
       gst_rate_percent: gst,
       unit: service.unit?.trim() || undefined,
       service_catalogue_id: service.id,
+      ...credit.said,
     };
 
     const key = noteRef || billNo || `${vendorName.toLowerCase()}|${noteDate}`;
@@ -1142,7 +1187,7 @@ export interface BuiltPurchaseDebitNote {
   is_reverse_charge: boolean;
   /** Did the goods go back to the supplier (POST-A-378)? Present only when the file said; the server refuses to issue a note that names goods and has not. */
   goods_returned?: boolean;
-  lines: BuiltNoteLine[];
+  lines: BuiltPurchaseNoteLine[];
 }
 
 export const PURCHASE_DEBIT_NOTE_IMPORT_COLUMNS: ImportColumn[] = [
@@ -1155,6 +1200,7 @@ export const PURCHASE_DEBIT_NOTE_IMPORT_COLUMNS: ImportColumn[] = [
   goodsReturnedColumn("debit_note"),
   { key: "note_ref", label: "Note Reference", required: false, hint: "Your own reference to group multiple lines into one note when Bill No isn't enough — not stored, grouping only" },
   ...NOTE_LINE_COLUMNS,
+  ...INPUT_CREDIT_COLUMNS,
 ];
 
 export function buildPurchaseDebitNotes(
@@ -1189,7 +1235,7 @@ export interface BuiltPurchaseCreditNote {
   reason?: string;
   is_interstate?: boolean;
   is_reverse_charge: boolean;
-  lines: BuiltNoteLine[];
+  lines: BuiltPurchaseNoteLine[];
 }
 
 export const PURCHASE_CREDIT_NOTE_IMPORT_COLUMNS: ImportColumn[] = [
@@ -1201,6 +1247,7 @@ export const PURCHASE_CREDIT_NOTE_IMPORT_COLUMNS: ImportColumn[] = [
   REVERSE_CHARGE_COLUMN,
   { key: "note_ref", label: "Note Reference", required: false, hint: "Your own reference to group multiple lines into one note when Bill No isn't enough — not stored, grouping only" },
   ...NOTE_LINE_COLUMNS,
+  ...INPUT_CREDIT_COLUMNS,
 ];
 
 export function buildPurchaseCreditNotes(

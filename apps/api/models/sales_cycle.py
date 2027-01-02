@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from core.ist_clock import ist_today
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate, a_real_date
+from models.said import fact
 from domain.gst import delivery_challan as dc
 from domain.gst.gstin import problem_with
 from domain.gst.itc_04 import FORM_STATE_CODES
@@ -72,7 +73,7 @@ class CycleInclusiveRateIn(BaseModel):
     (POST-A-587 (2)). The cycle form's lines carry no discount and no cess, so neither is asked; a price of one unit only."""
     client_id: str
     inclusive_paise: int
-    quantity: float = 1.0
+    quantity: float = fact(1.0)
     gst_rate_bps: int
 
     @field_validator("quantity")
@@ -94,10 +95,10 @@ class PreInvoiceLineIn(BaseModel):
 
     description: str
     hsn_sac: Optional[str] = None
-    quantity: float = 1.0
+    quantity: float = fact(1.0)
     unit: Optional[str] = None
     rate_paise: int = 0
-    gst_rate_percent: float = 18.0
+    gst_rate_percent: float = fact(18.0)
 
     @field_validator("gst_rate_percent")
     @classmethod
@@ -110,7 +111,7 @@ class PreInvoiceLineIn(BaseModel):
         if problem:
             raise ValueError(problem)
         return v
-    is_service: bool = False
+    is_service: bool = fact(False)
     service_catalogue_id: Optional[str] = None
     # CGST s.15(3)(a). Present here because a quotation that offered a discount
     # and an invoice that did not is the commonest complaint a customer makes.
@@ -552,7 +553,7 @@ class ChallanReturnIn(BaseModel):
     job_worker_challan_no: Optional[str] = None
     job_worker_challan_date: Optional[str] = None
     nature_of_job_work: Optional[str] = None
-    lot_kind: Literal["back_from_the_same_worker", "back_from_another_worker", "supplied_from_the_premises"] = "back_from_the_same_worker"
+    lot_kind: Literal["back_from_the_same_worker", "back_from_another_worker", "supplied_from_the_premises"] = fact("back_from_the_same_worker")
     other_worker_name: Optional[str] = Field(None, max_length=200)
     other_worker_gstin: Optional[str] = None
     other_worker_state_code: Optional[str] = None

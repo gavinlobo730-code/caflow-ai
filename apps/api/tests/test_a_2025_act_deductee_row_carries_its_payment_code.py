@@ -27,6 +27,8 @@ WHAT THIS PINS
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 import routers.purchase_bills as pb
@@ -75,7 +77,7 @@ def db(monkeypatch):
         ("H", "194H", PAN_COMPANY),
         ("A", "194A", PAN_INDIVIDUAL),
         ("J-B", "194J(B)", PAN_COMPANY),
-        ("J-BARE", "194J", PAN_COMPANY),
+        ("J-BARE", "194J(B)", PAN_COMPANY),
     ]:
         d.seed("vendors", _vendor(vid, section, pan))
     d.seed("vendors", {**_vendor("A-ORD", "194A", PAN_INDIVIDUAL), "interest_threshold_class": "ordinary"})
@@ -129,7 +131,6 @@ def test_a_held_section_carries_its_code_on_the_row(db):
     assert row["section_1961"] == "194H"
     assert row["payment_code"] == "1006"
     assert row["payment_code_gap"] is None
-    assert row["payment_code_assumption"] is None
 
 
 @pytest.mark.parametrize("vendor_id,name,expected", [
@@ -217,7 +218,28 @@ def test_a_royalty_other_than_a_films_has_no_code_in_the_list_and_says_so(db):
 ])
 def test_each_stated_kind_takes_the_annexures_own_code(section, kind, code):
     """Form 140's Annexure 2, row by row."""
-    assert dpc.for_line(NEW_FY, section, kind=kind).code == code
+    assert dpc.for_line(NEW_FY, section, kind=kind, deductor_entity_type="Private Limited").code == code
+
+
+@pytest.mark.parametrize("entity,code", [("LLP", "1037"), ("Partnership", "1037"), ("Trust", "1037"), ("Individual", None), ("Proprietorship", None),
+                                         ("HUF", None), (None, None)])
+def test_code_1037_is_read_off_what_kind_of_client_buys(entity, code):
+    """The Annexure words it "by other than Individual or Hindu Undivided Family". It was filled in for every client with a note asking the
+    CA to check, and the client's kind is on its record (POST-A-998)."""
+    line = dpc.for_line(NEW_FY, "194S", kind="in_money", deductor_entity_type=entity)
+    assert line.code == code and bool(line.gap) is (code is None)
+    assert dpc.for_line(NEW_FY, "194S", kind="in_kind", deductor_entity_type=entity).code == "1038", "1038 says nothing of who buys"
+
+
+@pytest.mark.parametrize("entity,code", [("Private Limited", "1037"), ("Individual", None)])
+def test_the_statement_and_the_form_read_the_clients_kind_themselves(db, entity, code):
+    from routers import tds_workspace
+    for client in db.rows("clients"):
+        client["entity_type"] = entity
+    row = replace(_record("194S"), payment_kind="in_money")
+    rows, _notes = trs._payment_codes(NEW_FY, [row], trs.client_kind_for_codes(db, FIRM, "CLI", [row.section]))
+    assert rows[0]["payment_code"] == code
+    assert tds_workspace._payment_code_of(db, FIRM, "CLI", NEW_FY, "194S", None, "in_money", None)["code"] == code
 
 
 def test_a_kind_stated_for_another_section_gives_nothing():
@@ -234,14 +256,17 @@ def test_a_supplier_typed_under_another_section_does_not_lend_its_kind():
     assert payment_kind.recorded_for("194A", "bank_deposit", supplier) == "bank_deposit", "what was typed on the deduction is its own"
 
 
-def test_winnings_with_nothing_stated_are_taken_as_money_and_say_so():
+def test_winnings_with_nothing_stated_have_no_code_and_say_what_to_state():
+    """They were coded as money, with a note naming the other code, until POST-A-998."""
     line = dpc.for_line(NEW_FY, "194B")
-    assert line.code == "1058" and "1059" in line.assumption
-    assert dpc.for_line(NEW_FY, "194B", kind="in_money").assumption is None
+    assert line.code is None and "1058" in line.gap and "1059" in line.gap
 
 
 def test_a_bare_194j_says_to_record_the_clause(db):
+    # A row recorded before a bill was asked for the clause (POST-A-998); one recorded now is refused the bare section.
     _bill(db, "J-BARE", NEW_DATE)
+    for bill in db.rows("purchase_bills"):
+        bill["tds_section"] = "194J"
     row = _row(_26q(db, NEW_FY, NEW_Q), "Vendor J-BARE")
     assert row["payment_code"] is None
     assert "194J(a)" in row["payment_code_gap"]
@@ -286,8 +311,7 @@ def test_a_1961_act_row_carries_no_code_and_no_gap(db):
     for row in out["deductees"]:
         assert row["payment_code"] is None
         assert row["payment_code_gap"] is None
-        assert row["payment_code_assumption"] is None
-    assert not [g for g in out["statutory_gaps"] if "payment code" in g]
+        assert not [g for g in out["statutory_gaps"] if "payment code" in g]
 
 
 def test_the_keys_are_always_present(db):
@@ -295,7 +319,7 @@ def test_the_keys_are_always_present(db):
     different bugs."""
     _bill(db, "H", OLD_DATE)
     row = _26q(db, OLD_FY, OLD_Q)["deductees"][0]
-    for key in ("payment_code", "payment_code_gap", "payment_code_assumption"):
+    for key in ("payment_code", "payment_code_gap"):
         assert key in row
 
 
@@ -309,19 +333,15 @@ def _record(section, pan="AAAPB1234C", rate_pct=1.0):
         tds_deposited_paise=1, challan_no="", bsr_code="", challan_date="")
 
 
-def test_a_salary_row_carries_1002_on_a_stated_default():
+def test_a_salary_row_carries_1002_because_no_client_here_is_a_government():
+    """Form 138's Annexure 2: 1001 is a government's other than the Union's, 1003 the Union Government's, 1002 everybody else's. Every client
+    has a kind recorded (the column takes no blank) and none of the kinds is a government, so the code is read off the record. A kind of
+    client that IS one has to be given its code the day it is added, and this is what says so."""
+    from services.compliance_obligation_service import CLIENT_ENTITY_TYPES
     rows, notes = trs._payment_codes(NEW_FY, [_record("192")])
-    assert rows[0]["payment_code"] == "1002"
-    # Form 138's Annexure 2: 1001 is a government's other than the Union's, 1003 the Union Government's. The two were the wrong way round here.
-    assert "The Union Government files its employees under 1003" in rows[0]["payment_code_assumption"]
-    assert any("1001" in n and "1003" in n for n in notes), (
-        "the default is named on the statement, not only on the row")
-
-
-def test_the_assumption_is_named_once_however_many_rows_carry_it():
-    _rows, notes = trs._payment_codes(NEW_FY, [_record("192"), _record("192"),
-                                               _record("192")])
-    assert len([n for n in notes if "1002" in n]) == 1
+    assert rows == [{"payment_code": "1002", "payment_code_gap": None}] and notes == []
+    assert set(CLIENT_ENTITY_TYPES) == {"Proprietorship", "Partnership", "LLP", "Private Limited", "Public Limited", "Trust", "Society",
+                                        "Individual", "HUF", "AOP", "BOI"}
 
 
 def _remittance(nature):
@@ -331,14 +351,15 @@ def _remittance(nature):
         tds_rate_pct=20.0, tds_deducted_paise=1, tds_deposited_paise=1, challan_no="", bsr_code="", challan_date="", income_nature=nature)
 
 
-@pytest.mark.parametrize("nature,assumed", [("royalty", False), ("fees_for_technical_services", False), ("other_sums", False),
-                                            ("interest", True), ("dividend", True), ("ltcg_112", True)])
-def test_a_27q_row_for_s195_takes_the_last_row_of_form_144s_table(nature, assumed):
+@pytest.mark.parametrize("nature", ["royalty", "fees_for_technical_services", "other_sums", "interest", "dividend", "ltcg_112"])
+def test_a_27q_row_for_s195_takes_the_last_row_of_form_144s_table(nature):
     """Annexure 2 of Form 144: 1057 is "Any interest (not being interest referred to against serial numbers 2, 3, 4 and 5) or any other
-    sum chargeable". A nature an EARLIER row may take says which."""
+    sum chargeable". The earlier rows are incomes other sections charge, and the supplier's form says so where the nature is chosen."""
     rows, _notes = trs._payment_codes(NEW_FY, [_remittance(nature)])
     assert rows[0]["payment_code"] == "1057" and rows[0]["payment_code_gap"] is None
-    assert bool(rows[0]["payment_code_assumption"]) is assumed
+    from pathlib import Path
+    form = (Path(__file__).resolve().parents[2] / "web" / "components" / "purchases" / "PurchaseVendors.tsx").read_text(encoding="utf-8")
+    assert "Leave it Not established for income another section charges at a rate of its own" in form
 
 
 @pytest.mark.parametrize("nature,says", [("interest_194lc", "1040"), ("business_profits_no_pe", "not chargeable"), (None, "nature of this income")])
@@ -351,15 +372,14 @@ def test_a_27q_row_nobody_can_code_says_why(nature, says):
 def test_the_natures_the_code_rule_names_are_the_natures_the_product_records():
     """A nature added to s.195's registry has to be put against the table, not left to the last sentence by accident."""
     from domain.tds import section_195_rates
-    known = dpc._195_PLAINLY_1057 | dpc._195_MAY_BE_AN_EARLIER_ROW | {"interest_194lc", "business_profits_no_pe"}
+    known = dpc._195_TAKES_1057 | {"interest_194lc", "business_profits_no_pe"}
     held = {str(n).lower() for n in section_195_rates.ALL_NATURES}
     assert held <= known, held - known
 
 
 def test_a_1961_act_period_is_silent_through_the_helper():
     rows, notes = trs._payment_codes(OLD_FY, [_record("194C"), _record("192")])
-    assert rows == [{"payment_code": None, "payment_code_gap": None,
-                     "payment_code_assumption": None}] * 2
+    assert rows == [{"payment_code": None, "payment_code_gap": None}] * 2
     assert notes == []
 
 

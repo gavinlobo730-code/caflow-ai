@@ -14,6 +14,7 @@ from core.ist_clock import ist_today
 from domain.money_text import percent_text
 from domain.pan import normalised, pan_problem
 from models.iso_date import IsoDate, OptionalIsoDate
+from models.said import fact
 
 Paise = Annotated[Optional[int], Field(ge=0, le=10**15)]
 Bps = Annotated[Optional[int], Field(ge=0, le=10_000)]
@@ -72,7 +73,7 @@ class PropertyFacts(_Shared):
     stamp_value_paise: Paise = None
     #: With every charge that comes with the property: club membership, car parking, electricity or water, maintenance, advance (the section's Explanation).
     consideration_paise: Paise = None
-    mode: Literal["lumpsum", "first", "subsequent", "last"] = "lumpsum"
+    mode: Literal["lumpsum", "first", "subsequent", "last"] = fact("lumpsum")
     previous_acknowledgement: Optional[str] = Field(None, max_length=40)
     stamp_method: Optional[Literal["at_the_last", "in_proportion"]] = None
 

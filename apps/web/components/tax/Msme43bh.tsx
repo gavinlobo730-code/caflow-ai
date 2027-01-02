@@ -61,10 +61,12 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // MSMED §16 charges THREE TIMES the RBI Bank Rate. Empty means the server
-  // takes it from the RBI's own notices where one rate covers a bill's period,
-  // and refuses the charge, naming what to look up, where the RBI changed it
-  // during the period (POST-A-596). A rate typed here replaces the notices.
+  // takes it from the RBI's own notices, each monthly rest at the rate on its
+  // last day (POST-A-596). A rate typed here replaces the notices.
   const [bankRate, setBankRate] = useState("");
+  // The rate since the day those notices were last read. Asked only where a
+  // charge turns on it, and the charge waits until it is typed (POST-A-998).
+  const [rateSince, setRateSince] = useState("");
 
   const load = useCallback(async () => {
     if (!clientId || !fy) { setWorking(null); return; }
@@ -74,7 +76,8 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
       // bpsFromPercentInput is the one parser for a typed percentage; a bare
       // parseFloat here is the money-parser defect wearing a rate's clothes.
       const bps = bankRate.trim() === "" ? undefined : bpsFromPercentInput(bankRate);
-      const r = await api.incomeTax.msme43bh(clientId, fy, bps ?? undefined);
+      const since = rateSince.trim() === "" ? undefined : bpsFromPercentInput(rateSince);
+      const r = await api.incomeTax.msme43bh(clientId, fy, bps ?? undefined, since ?? undefined);
       if (!r.success) { setWorking(null); setError(r.error ?? say("Could not compute the §43B(h) working")); return; }
       setWorking(objectWithLists<MSME43BHWorking>(r.data, "bills", "caveats", "gaps"));
     } catch (e) {
@@ -83,7 +86,7 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
     } finally {
       setLoading(false);
     }
-  }, [clientId, fy, bankRate, say]);
+  }, [clientId, fy, bankRate, rateSince, say]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -112,7 +115,8 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
         <ReportExportButtons clientId={clientId} formats={["pdf", "xlsx"]} noun="working" disabled={rows.length === 0 && !working?.carried_over_bills?.length}
           download={(format) => {
             const bps = bankRate.trim() === "" ? undefined : bpsFromPercentInput(bankRate);
-            return api.incomeTax.msme43bhExport(clientId, fy, format, bps ?? undefined);
+            const since = rateSince.trim() === "" ? undefined : bpsFromPercentInput(rateSince);
+            return api.incomeTax.msme43bhExport(clientId, fy, format, bps ?? undefined, since ?? undefined);
           }} />
       </div>
 
@@ -133,6 +137,21 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
           />
           <span className="text-xs text-ps-hint">%</span>
         </div>
+        {working?.msmed_interest?.bank_rate_asked_since && (
+          <div className="flex items-center gap-2">
+            <label htmlFor="bank-rate-since" className="text-xs text-ps-label whitespace-nowrap">
+              Bank Rate since {formatDate(working.msmed_interest.bank_rate_asked_since)}
+            </label>
+            <Input
+              id="bank-rate-since"
+              inputMode="decimal"
+              className="w-[90px] tabular-nums"
+              value={rateSince}
+              onChange={e => setRateSince(e.target.value)}
+            />
+            <span className="text-xs text-ps-hint">%</span>
+          </div>
+        )}
       </div>
 
       {error && <Callout tone="problem">{error}</Callout>}

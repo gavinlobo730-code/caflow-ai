@@ -38,8 +38,6 @@ class Kind:
     #: The payment code a 2025-Act statement carries for it, or None where the Annexure gives none (`gap` then says so).
     code: Optional[str] = None
     gap: Optional[str] = None
-    #: Said with the code, where the Annexure's own words for it take in a further fact nobody recorded.
-    assumption: Optional[str] = None
 
 
 PROFESSIONAL_FEE = "professional_fee"
@@ -47,9 +45,6 @@ NOT_TO_COMPETE = "not_to_compete"
 ROYALTY = "royalty"
 IN_MONEY = "in_money"
 IN_KIND = "in_kind"
-
-_ONLY_A_NON_INDIVIDUAL_BUYER = (
-    "Code 1037 is worded for a buyer other than an individual or a Hindu undivided family. Check it if this client is one.")
 
 KINDS: dict[str, tuple[Kind, ...]] = {
     "194A": (
@@ -73,7 +68,7 @@ KINDS: dict[str, tuple[Kind, ...]] = {
         Kind(IN_KIND, "A benefit in kind, or money that does not cover the tax, the tax being paid before release", "1034"),
     ),
     "194S": (
-        Kind(IN_MONEY, "Consideration in money, the tax taken out of it", "1037", assumption=_ONLY_A_NON_INDIVIDUAL_BUYER),
+        Kind(IN_MONEY, "Consideration in money, the tax taken out of it", "1037"),
         Kind(IN_KIND, "Consideration in kind or in exchange, the tax being paid before release", "1038"),
     ),
 }

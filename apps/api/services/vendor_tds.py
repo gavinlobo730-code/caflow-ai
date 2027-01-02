@@ -967,6 +967,10 @@ def resolve_resident_tds(
             status_code=422,
             detail="Vendor is marked TDS-applicable but has no TDS section set.",
         )
+    from domain.tds.section_rates import which_clause
+    asked = which_clause(tds_section)
+    if asked:
+        raise HTTPException(status_code=422, detail=asked)
     from domain.tds.tds_computer import TDSComputer, is_company_pan, pan_is_a_companys
     from domain.tds.residency import deduction_section_refusal
     from domain.tds import lower_deduction
@@ -1675,8 +1679,11 @@ def resolve_withholding(
     if not vendor.get("tds_applicable"):
         return Withholding()
 
-    from domain.tds.residency import is_non_resident
+    from domain.tds.residency import is_non_resident, residence_not_said
 
+    unsaid = residence_not_said(True, vendor.get("residential_status"))
+    if unsaid:
+        raise HTTPException(status_code=422, detail=unsaid)
     tds_section = (vendor.get("tds_section") or "").upper().strip() or None
     if is_non_resident(vendor.get("residential_status")):
         charged, adjusted, adjusted_txn, adjusted_words = (

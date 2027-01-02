@@ -2102,6 +2102,8 @@ def seed(api: Api, firm: fixture.DemoFirm, *, add_to_existing: bool) -> dict:
                 # that deducts at all (`deducts_tax`: not an individual) is
                 # marked.
                 "tds_applicable": c.deducts_tax and p.withholds_tds,
+                # Every supplier of the demo is in India, and TDS is not worked out for one whose residence is not said (POST-A-998).
+                "residential_status": "resident",
                 # THE PAYEE'S PAN, out of its GSTIN (characters 3 to 12 are
                 # the PAN). An unregistered vendor has none, which is the
                 # s.206AA case -- the higher rate -- and a demo in which every

@@ -20,7 +20,7 @@ const partner = (stub) => stub.route({ method: "GET", re: /identity\/permissions
 export const scenarios = [
   {
     id: "the-bonus-of-the-year-with-two-laws",
-    title: "Bonus: both laws' figures are shown, the law chosen is sent, and a recorded dismissal is removed after a confirmation",
+    title: "Bonus: both laws' figures are shown and neither is the bonus, the law chosen is sent, and a recorded dismissal is removed after a confirmation",
     async run(env) {
       const { page, stub } = env;
       partner(stub);
@@ -28,7 +28,9 @@ export const scenarios = [
       stub.route({ method: "PUT", re: /payroll\/bonus-declaration$/, reply: () => ok({}) });
       stub.route({ method: "DELETE", re: /payroll\/bonus-disqualification\?/, reply: () => ok({ removed: true }) });
       await page.goto(env.at("/payroll/?tab=bonus"), { waitUntil: "networkidle" });
-      await page.getByText("₹4,998.00 under Payment of Bonus Act 1965").waitFor();
+      await page.getByText(/₹7,000\.00 under the Code on Wages, ₹4,998\.00 under the Payment of Bonus Act 1965/).waitFor();
+      await page.getByText("0 in · 0 out · 1 waiting").waitFor();
+      assert.deepEqual(await page.getByText("Payable", { exact: true }).first().locator("xpath=following-sibling::p").allInnerTexts(), ["—"]);
       await page.getByText("Law followed: not recorded").waitFor();
       await page.getByRole("button", { name: "Record", exact: true }).click();
       await page.getByText("Which law does the employer follow for the bonus of 2025-26?").waitFor();
@@ -41,6 +43,28 @@ export const scenarios = [
       const [gone] = await Promise.all([page.waitForRequest((r) => r.method() === "DELETE" && /bonus-disqualification\?/.test(r.url())),
         page.getByRole("alertdialog").getByRole("button").last().click()]);
       assert.match(gone.url(), /employee_id=emp-1/);
+    },
+  },
+  {
+    id: "the-rate-of-bonus-is-asked",
+    title: "Bonus: with no rate recorded the question is shown, the least and the most stand in the line, and the rate typed is sent",
+    async run(env) {
+      const { page, stub } = env;
+      partner(stub);
+      const line = { ...BONUS_REGISTER.employees[0], questions: [], minimum_paise: 700000, maximum_paise: 1680000, wages_counted_paise: 8400000, law: "code_on_wages_2019" };
+      stub.route({ method: "GET", re: /payroll\/bonus-register\?/, reply: () => ok({ ...BONUS_REGISTER, rate_bps: null, rate_is_the_statutory_minimum: false,
+        rate_question: "At what rate is the bonus of this year paid?", employees: [line], eligible_count: 1, waiting_count: 0, total_minimum_paise: 700000, total_maximum_paise: 1680000 }) });
+      stub.route({ method: "PUT", re: /payroll\/bonus-declaration$/, reply: () => ok({}) });
+      await page.goto(env.at("/payroll/?tab=bonus"), { waitUntil: "networkidle" });
+      await page.getByText("Rate not recorded").waitFor();
+      await page.getByText("At what rate is the bonus of this year paid?").waitFor();
+      await page.getByText("₹7,000.00 to ₹16,800.00").waitFor();
+      await page.getByRole("button", { name: "Record", exact: true }).click();
+      assert.equal(await page.getByLabel("Rate of bonus, %").inputValue(), "", "nothing is filled in for the CA");
+      await page.getByLabel("Rate of bonus, %").fill("8.33");
+      const [sent] = await Promise.all([page.waitForRequest((r) => r.method() === "PUT" && /bonus-declaration$/.test(r.url())),
+        page.getByRole("button", { name: "Record", exact: true }).click()]);
+      assert.equal(sent.postDataJSON().rate_bps, 833);
     },
   },
   {

@@ -47,6 +47,7 @@ import re
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 
 from domain.tds.section_rates import tds_rates_for
 from domain.tds.tds_computer import TDSComputer
@@ -219,12 +220,15 @@ def test_fy_2026_27_a_technical_fee_after_a_taxed_professional_fee_is_not_let_of
     assert _charge(db, vendor, TECHNICAL, 50_000, "2026-07-10").tds_paise == 1_000_00
 
 
-def test_fy_2025_26_the_bare_key_added_to_a_technical_fee():
+def test_fy_2025_26_an_earlier_sum_under_the_bare_key_is_added_to_a_professional_fee():
+    """A bill recorded before the clause was asked (POST-A-998) keeps its bare section and still counts; a new one is asked which clause."""
     db = FakeDB()
-    vendor = _supplier(db, section=BARE)
-    _bill(db, "b1", "2025-06-10", 40_000, TECHNICAL)
-    got = _charge(db, vendor, BARE, 20_000, "2025-07-10")
-    assert got.tds_paise == 2_800_00 and "recorded under §194J(A) at 2%" in got.why
+    vendor = _supplier(db, section=PROFESSIONAL)
+    _bill(db, "b1", "2025-06-10", 40_000, BARE)
+    assert _charge(db, vendor, PROFESSIONAL, 20_000, "2025-07-10").tds_paise == 6_000_00
+    with pytest.raises(HTTPException) as asked:
+        _charge(db, vendor, BARE, 20_000, "2025-07-10")
+    assert asked.value.status_code == 422 and "194J(a)" in asked.value.detail and "194J(b)" in asked.value.detail
 
 
 def test_two_bills_under_one_clause_read_as_before():

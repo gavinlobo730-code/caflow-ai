@@ -4,6 +4,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from models.cost_centre import NamesACostCentre
 from models.gst_period import PeriodMMYYYY
+from models.said import fact
 
 
 class BillInclusiveRateIn(BaseModel):
@@ -13,10 +14,10 @@ class BillInclusiveRateIn(BaseModel):
     #: The figure typed, including GST: the price of one unit, or of the whole line, per `basis`.
     inclusive_paise: int
     basis: Literal["unit", "line"]
-    quantity: float = 1.0
+    quantity: float = fact(1.0)
     gst_rate_bps: int
     #: Whether the line carries compensation cess. Such a line is refused in words, not answered without the cess.
-    has_cess: bool = False
+    has_cess: bool = fact(False)
 
 
 class NearDuplicateProbeIn(BaseModel):
@@ -32,7 +33,7 @@ class _BulkPurchaseBillsIn(BaseModel):
     bills: list[dict]
     #: The file's rates are the price of one unit INCLUDING GST (POST-A-587 (3)). Off unless the importer says so, so every
     #: existing file reads exactly as before.
-    rates_include_gst: bool = False
+    rates_include_gst: bool = fact(False)
 
 
 class BillFrom2BIn(BaseModel):

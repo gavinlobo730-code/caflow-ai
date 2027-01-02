@@ -22,6 +22,7 @@ from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft,
 from models.common import api_response
 from models.invoices import PurchaseNoteLineIn, registration_choice
 from models.note_rate import HowTheBooksTakeIt
+from models.said import fact
 from domain.gst import note_blocked_credit
 from domain.gst.uqc import recorded as unit_recorded
 from domain.gst import compensation_cess
@@ -70,7 +71,7 @@ class DebitNoteIn(HowTheBooksTakeIt):
     goods_returned: bool | None = None
     #: Asked only of a note against no document, and only where the two States on record would not say it right (services/tax_heads_service).
     is_interstate: bool | None = None
-    is_reverse_charge: bool = False
+    is_reverse_charge: bool = fact(False)
     #: The note and the attached copy the new-debit-note screen takes (it uploads the copy first and sends the path). The create model had neither field, so both were dropped on the way in
     #: and the screen said "saved as draft" without them (POST-A-399); the edit door has always had both. The path is stored as sent, as the edit door stores it: the signed-URL door re-checks
     #: that it lies under this note's own firm and client folder every time it is opened.

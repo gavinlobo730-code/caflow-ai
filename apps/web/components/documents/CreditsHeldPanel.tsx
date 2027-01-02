@@ -149,7 +149,7 @@ function PayBack({ party, partyId, clientId, credits, onClose, onSaved }: {
     setSaving(true); setErr(null);
     try {
       const res = await apiCall(`/api/credits-held/${party}/${partyId}/refund`, "POST",
-        { ...body, bank_account_id: bank || null, reference_no: reference.trim() || null } satisfies Body<"POST /api/credits-held/{party}/{party_id}/refund">, await getAuthToken());
+        { ...body, payment_mode: "bank", bank_account_id: bank || null, reference_no: reference.trim() || null } satisfies Body<"POST /api/credits-held/{party}/{party_id}/refund">, await getAuthToken());
       const done = res.data as Data<"POST /api/credits-held/{party}/{party_id}/refund">;
       if (!res.success || !done) throw new Error(res.error ?? "The refund was not recorded.");
       onSaved(`Refund ${done.refund_no} recorded. ${done.why}`);

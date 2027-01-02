@@ -30,13 +30,16 @@ THE ONE THAT NEEDS A SECOND FACT, AND WHY IT IS NOT READ OFF THE RATE
     statement it would be a guess — the contractor may well be an individual
     whose PAN simply has not been recorded.
 
-WHAT IS HELD ON A STATED DEFAULT
+NOTHING IS FILLED IN ON A DEFAULT (POST-A-998)
 
     s.192 resolves one of three codes by who the DEDUCTOR is (1001 a government other than the Union Government, 1002 anyone else, 1003
-    the Union Government), and no client here is modelled as a government. 1002 is returned with an `assumption` naming the other two.
-    s.194B with nothing stated is winnings in money (1058), which is what it answered before anything could be stated, and now says so.
-    s.195 is 1057, "any interest (not being interest referred to against serial numbers 2, 3, 4 and 5) or any other sum chargeable";
-    a dividend, interest or a capital gain says which earlier rows of the table would take it instead.
+    the Union Government). A client's kind is recorded for every client and none of the kinds is a government
+    (`compliance_obligation_service.CLIENT_ENTITY_TYPES`, which a test reads), so 1002 is read off the record.
+    s.194B with nothing stated has no code until somebody says whether the winnings were in money or in kind.
+    s.194S in money is 1037 only for a buyer that is neither an individual nor a Hindu undivided family, which the client's kind answers.
+    s.195 is 1057, "any interest (not being interest referred to against serial numbers 2, 3, 4 and 5) or any other sum chargeable". The
+    incomes the table's earlier rows take (sections 208 to 211 and 221 to 224) are charged under sections of their own in both Acts and
+    not under s.195, and the supplier's form says so beside the nature, so a nature recorded there is the last row's.
 
 WHAT THIS DOES NOT DO
 
@@ -51,6 +54,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Optional
 
+from domain.entity_type import normalise_entity_type
 from domain.tds import payment_kind, vocabulary
 from domain.tds.section_rates import tds_rates_for
 from domain.tds.tds_computer import has_pan
@@ -66,24 +70,18 @@ from domain.tds.tds_computer import has_pan
 _INDIVIDUAL_OR_HUF = frozenset("PH")
 _OTHER_HOLDER_TYPES = frozenset("CFATBLJG")
 
-#: 192's stated default, and the sentence that says it is one, in the words of Form 138's Annexure 2.
-_SECTION_192_ASSUMPTION = (
-    "Code 1002 is for employees of anyone other than a government. The Union Government files its employees under 1003 and any other "
-    "government under 1001, and nothing in this product records which a client is.")
+#: s.195: the natures the table's last row takes (the supplier's form says which incomes are not s.195's at all).
+_195_TAKES_1057 = frozenset({"royalty", "fees_for_technical_services", "other_sums", "interest", "dividend", "ltcg_112", "ltcg_112a", "stcg_111a"})
 
-#: 194B's, and the row it would be instead.
-_SECTION_194B_ASSUMPTION = (
-    "Code 1058 is for winnings paid in money. Winnings in kind, or money that does not cover the tax, take 1059: state it on the "
-    "deduction if it is one of those.")
-
-#: s.195: the natures the table's last row plainly takes, and the ones an earlier row may take instead.
-_195_PLAINLY_1057 = frozenset({"royalty", "fees_for_technical_services", "other_sums"})
-_195_MAY_BE_AN_EARLIER_ROW = frozenset({"interest", "dividend", "ltcg_112", "ltcg_112a", "stcg_111a"})
-_SECTION_195_ASSUMPTION = (
-    "Code 1057 is for interest or another sum chargeable that no earlier row of section 393(2)'s table names. Income on units or bonds "
-    "bought in foreign currency (sections 208 and 209), on a foreign investor's securities (section 210), from a business trust or an "
-    "investment fund, or interest on certain loans and bonds raised abroad has a row and a code of its own, 1039 to 1056: use that one "
-    "where the payment is one of them.")
+#: The kinds of client that are an individual or a Hindu undivided family: a proprietorship is its proprietor.
+_AN_INDIVIDUAL_OR_HUF = frozenset({"individual", "proprietorship", "huf"})
+_CODE_1037 = "1037"
+_BUYER_IS_AN_INDIVIDUAL = (
+    "Code 1037 is for a buyer other than an individual or a Hindu undivided family, and this client is one. The list of payment codes for "
+    "this statement gives such a buyer no code for consideration in money, so none is filled in. Ask TRACES which code it takes before filing.")
+_BUYER_IS_NOT_KNOWN = (
+    "Code 1037 is for a buyer other than an individual or a Hindu undivided family, and what kind of client this is could not be read, so "
+    "none is filled in.")
 
 
 @dataclass(frozen=True)
@@ -92,15 +90,15 @@ class LinePaymentCode:
     2025-Act period; both are None in a 1961-Act one."""
     code: Optional[str] = None
     gap: Optional[str] = None
-    assumption: Optional[str] = None
 
 
 def for_line(fy_label: str, section_1961: str, *, deductee_pan: Optional[str] = None, kind: Optional[str] = None,
-             income_nature: Optional[str] = None) -> LinePaymentCode:
+             income_nature: Optional[str] = None, deductor_entity_type: Optional[str] = None) -> LinePaymentCode:
     """The payment code for one deductee row of a statement for `fy_label`.
 
     `section_1961` is the STORED routing key (`d.section`), never the label the row is printed under: s.393(1) has no reverse, so a code
-    keyed on the label could not tell 194C from 194J. `kind` is what the CA stated the payment is, `income_nature` a s.195 bill's nature.
+    keyed on the label could not tell 194C from 194J. `kind` is what the CA stated the payment is, `income_nature` a s.195 bill's nature,
+    `deductor_entity_type` the client's own recorded kind (`clients.entity_type`), which one row of the table turns on.
     """
     vocab = vocabulary.vocabulary_for(fy_label)
     if not vocab.is_2025_act:
@@ -115,21 +113,29 @@ def for_line(fy_label: str, section_1961: str, *, deductee_pan: Optional[str] = 
 
     stated = payment_kind.kind_named(section, kind)
     if stated is not None:
-        return LinePaymentCode(code=stated.code, gap=stated.gap, assumption=stated.assumption)
+        if stated.code == _CODE_1037:
+            return _code_1037_by_who_buys(deductor_entity_type)
+        return LinePaymentCode(code=stated.code, gap=stated.gap)
 
     code, gap = vocab.payment_code(section)
     if code is None:
         return LinePaymentCode(gap=gap.note if gap else None)
-    return LinePaymentCode(code=code, assumption={"192": _SECTION_192_ASSUMPTION, "194B": _SECTION_194B_ASSUMPTION}.get(section))
+    return LinePaymentCode(code=code)
+
+
+def _code_1037_by_who_buys(entity_type: Optional[str]) -> LinePaymentCode:
+    """Form 140's Annexure 2 words 1037 as "by other than Individual or Hindu Undivided Family"."""
+    kind = normalise_entity_type(entity_type)
+    if not kind:
+        return LinePaymentCode(gap=_BUYER_IS_NOT_KNOWN)
+    return LinePaymentCode(gap=_BUYER_IS_AN_INDIVIDUAL) if kind in _AN_INDIVIDUAL_OR_HUF else LinePaymentCode(code=_CODE_1037)
 
 
 def _non_resident_code(nature: Optional[str]) -> LinePaymentCode:
     """s.195: Form 144's Annexure 2, by the nature of income the bill was withheld under."""
     key = str(nature or "").strip().lower()
-    if key in _195_PLAINLY_1057:
+    if key in _195_TAKES_1057:
         return LinePaymentCode(code="1057")
-    if key in _195_MAY_BE_AN_EARLIER_ROW:
-        return LinePaymentCode(code="1057", assumption=_SECTION_195_ASSUMPTION)
     if key == "interest_194lc":
         return LinePaymentCode(gap=(
             "Interest at the concessional rate of s.194LC takes code 1040 where the money was borrowed in foreign currency, 1041 on a "
@@ -184,17 +190,14 @@ def _contractor_code(vocab: vocabulary.Vocabulary, fy_label: str,
 def statement_notes(rows: Iterable[tuple[str, LinePaymentCode]]) -> list[str]:
     """What a statement's own `statutory_gaps` must say about its rows.
 
-    One sentence per distinct section that went unanswered, with how many lines it reaches, and one per distinct assumption, so a CA
+    One sentence per distinct section that went unanswered, with how many lines it reaches, so a CA
     reading the list learns which of their lines need keying by hand and which do not. Empty for a 1961-Act period, whose rows are all
     `LinePaymentCode()`.
     """
     unanswered: dict[str, list[str]] = {}
-    assumptions: list[str] = []
     for section, answer in rows:
         if answer.gap:
             unanswered.setdefault(str(section or "").strip().upper(), []).append(answer.gap)
-        if answer.assumption and answer.assumption not in assumptions:
-            assumptions.append(answer.assumption)
 
     notes: list[str] = []
     for section in sorted(unanswered):
@@ -207,5 +210,4 @@ def statement_notes(rows: Iterable[tuple[str, LinePaymentCode]]) -> list[str]:
         notes.append(
             f"{n} line{'s' if n != 1 else ''} under s.{section or '(blank)'} "
             f"carr{'ies' if n == 1 else 'y'} no payment code. {reasons}")
-    notes.extend(assumptions)
     return notes

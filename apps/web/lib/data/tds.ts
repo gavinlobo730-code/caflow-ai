@@ -58,9 +58,6 @@ export interface TDSDeductee {
   /** WHY a 2025-Act row has no code, in the server's words. Null both where a
    *  code is held and where the period asks for none. */
   payment_code_gap?: string | null;
-  /** A code held on a STATED DEFAULT (s.192's 1002 assumes a non-government
-   *  deductor). Shown beside the code, not hidden behind it. */
-  payment_code_assumption?: string | null;
   nature_of_payment: string;
   payment_date: string;
   payment_amount_paise: number;
@@ -435,7 +432,8 @@ export async function listTdsSections(fy?: string): Promise<TdsSectionsAnswer> {
 export async function computeTdsAmount(params: {
   section: string;
   payment_amount_paise: number;
-  pan?: string | null;
+  /** Blank where the supplier has none: the tax is then worked as with no PAN on record. */
+  pan: string;
   fy?: string;
   /** s.194A(3)(i)'s limit class, when the supplier has one recorded — so the
    *  calculator beside the picker answers what the bill will. */
@@ -495,7 +493,7 @@ export type DeductionExplain = {
    *  non-resident (s.195 is worked on a bill), or every holder is inactive. NULL otherwise, a picked supplier included. */
   supplier_note?: string | null;
   /** The payment code a 2025-Act statement will put on this row, or why it has none yet (POST-B-133). All null before 01-04-2026. */
-  payment_code?: { code: string | null; gap: string | null; assumption: string | null };
+  payment_code?: { code: string | null; gap: string | null };
   gaps: string[];
   gap_messages: string[];
 };
@@ -622,7 +620,7 @@ export interface CreateChallanInput {
   /** Challan 281 minor head: 200 = paid over by the deductor, 400 = against a
    *  demand raised on regular assessment. Migration 037 defaulted it to '200'
    *  and nothing could send anything else. */
-  minor_head?: "200" | "400";
+  minor_head: "200" | "400";
 }
 
 /** The challan-281 worksheet for one DEDUCTION month — GET

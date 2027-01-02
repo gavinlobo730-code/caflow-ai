@@ -20,6 +20,7 @@ from domain.gst import isd as rule
 from models.common import api_response
 from models.fy import FYLabel
 from models.gst_period import PeriodMMYYYY
+from models.said import fact
 from services import gst_return_closes_obligation, isd_pdf_service, isd_records_service as records, isd_service as service
 from services.audit_service import log_event
 from services.obligation_closure import NOT_CLOSED, FROM_COMPLIANCE, answer as closure_answer
@@ -46,7 +47,7 @@ class RecipientYearIn(BaseModel):
     financial_year: FYLabel
     turnover_paise: Optional[Paise] = None
     quarters: Annotated[list[Optional[Paise]], Field(min_length=4, max_length=4)] = [None, None, None, None]
-    operating: bool = True
+    operating: bool = fact(True)
 
 
 class PlaceIn(BaseModel):
