@@ -55,7 +55,7 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [documents-to-receive.md](documents-to-receive.md) | 24 | documents and files the owner sends: every item that waits on a text, a form, a file format or a real file the owner fetches or supplies; counted in the open numbers as its own column |
 | [needs-a-login.md](needs-a-login.md) | 15 | official logins: every item that needs somebody signed in to a government portal (a deductor, an employer, a GST-registered business, a company or a taxpayer); nobody is asked until a login exists; counted in the open numbers as its own column |
 | [money-later.md](money-later.md) | 24 | SET ASIDE: every item that is a spend, for later, when the owner says; NOT counted in the open numbers |
-| [marketing-website-later.md](marketing-website-later.md) | 19 | SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers |
+| [marketing-website-later.md](marketing-website-later.md) | 20 | SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers |
 | [lawyer-later.md](lawyer-later.md) | 20 | SET ASIDE: every item that waits on a lawyer's reading or drafting, for later, when the owner engages one; NOT counted in the open numbers |
 | [insta-ideas.md](insta-ideas.md) | 4 | SET ASIDE: ideas from Instagram for the future that have no line elsewhere, and a table answering every tip so far; NOT counted in the open numbers |
 | [post-demo-parked.md](post-demo-parked.md) | 0 | retired on 18 November 2026: every item that was parked is now an ordinary item in its own letter file |
@@ -80,12 +80,12 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | set aside by the owner, for later, when he says | items |
 |---|---:|
 | Money | 24 |
-| Marketing and website | 19 |
+| Marketing and website | 20 |
 | With a lawyer | 20 |
 | Ideas from Instagram | 4 |
-| **all four groups** | 67 |
+| **all four groups** | 68 |
 
-**All together the ledger holds 220 items**: 153 active (the table above) and 67 set aside in the four groups.
+**All together the ledger holds 221 items**: 153 active (the table above) and 68 set aside in the four groups.
 
 **NEW FINDINGS: 39 open** (5 before the demo, 34 after; 5 `high` priority; 0 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
 
