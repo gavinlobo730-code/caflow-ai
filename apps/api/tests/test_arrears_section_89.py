@@ -9,8 +9,13 @@ from domain.payroll import arrears as A
 from domain.income_tax.statutory_rates import RATES_BY_FY, SlabBracket
 
 
+def _worked(**said):
+    """The year of receipt on the new regime, which is what these are about unless one says otherwise. Nothing is worked on a regime nobody stated (POST-A-998)."""
+    return A.compute_relief(**{"use_new_regime": True, **said})
+
+
 def _slice(fy, amount, income):
-    return A.ArrearSlice(fy=fy, amount_paise=amount, total_income_that_year_paise=income)
+    return A.ArrearSlice(fy=fy, amount_paise=amount, total_income_that_year_paise=income, use_new_regime=True)
 
 
 # ── Rule 21A(2): the comparison ──────────────────────────────────────────────
@@ -19,7 +24,7 @@ def test_relief_is_a_minus_b():
     """A = extra tax caused by the arrears in the year of receipt.
     B = extra tax those arrears would have caused in the years they relate to.
     Relief is A - B."""
-    r = A.compute_relief(
+    r = _worked(
         receipt_fy="2026-27",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2025-26", 5_00_000 * 100, 8_00_000 * 100)],
@@ -33,7 +38,7 @@ def test_no_relief_where_spreading_it_back_would_have_cost_more():
     """Rule 21A(2) gives relief only where A EXCEEDS B. An employee whose
     earlier years were richer than the year of receipt gets nothing, and that is
     the correct answer rather than a negative relief."""
-    r = A.compute_relief(
+    r = _worked(
         receipt_fy="2026-27",
         total_income_receipt_year_paise=20_00_000 * 100,
         arrears=[_slice("2025-26", 5_00_000 * 100, 11_00_000 * 100)],
@@ -47,7 +52,7 @@ def test_the_earlier_years_are_not_reopened():
     changes — no return is revised and no earlier tax is refunded. The module
     reports each year's additional tax as a component of B, never as an amount
     to collect."""
-    r = A.compute_relief(
+    r = _worked(
         receipt_fy="2026-27",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2025-26", 5_00_000 * 100, 8_00_000 * 100)],
@@ -58,7 +63,7 @@ def test_the_earlier_years_are_not_reopened():
 
 
 def test_no_arrears_is_not_relief():
-    r = A.compute_relief(receipt_fy="2026-27",
+    r = _worked(receipt_fy="2026-27",
                          total_income_receipt_year_paise=20_00_000 * 100,
                          arrears=[], form_10e_acknowledgement="10E-1")
     assert not r.available
@@ -81,7 +86,7 @@ def test_a_year_the_registry_does_not_hold_is_refused_not_substituted():
     assert not A.rates_exist_for("2014-15"), (
         "this test's premise is that 2014-15 is absent; if it has been added, "
         "pick another absent year rather than deleting the test")
-    r = A.compute_relief(
+    r = _worked(
         receipt_fy="2026-27",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2014-15", 3_00_000 * 100, 9_00_000 * 100)],
@@ -92,7 +97,7 @@ def test_a_year_the_registry_does_not_hold_is_refused_not_substituted():
 
 
 def test_a_missing_receipt_year_is_refused_too():
-    r = A.compute_relief(
+    r = _worked(
         receipt_fy="2014-15",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2025-26", 3_00_000 * 100, 9_00_000 * 100)],
@@ -109,7 +114,7 @@ def test_rates_exist_for_reads_the_registry_not_the_fallback():
 # ── An earlier year's income is the employee's, not payroll's ────────────────
 
 def test_a_missing_earlier_year_income_blocks_rather_than_guesses():
-    r = A.compute_relief(
+    r = _worked(
         receipt_fy="2026-27",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[A.ArrearSlice(fy="2025-26", amount_paise=5_00_000 * 100)],
@@ -144,7 +149,7 @@ def test_relief_is_blocked_without_form_10e_and_the_reason_is_the_acts(monkeypat
     # The registry holds no year before 2025-26 and section 89 refuses a year it does not hold, so the earlier year is lent 2025-26's
     # rates for this test alone: what is asserted is the reason, not a figure.
     monkeypatch.setitem(RATES_BY_FY, "2024-25", RATES_BY_FY["2025-26"])
-    r = A.compute_relief(
+    r = _worked(
         receipt_fy="2025-26",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2024-25", 5_00_000 * 100, 8_00_000 * 100)])
@@ -163,7 +168,7 @@ def test_from_tax_year_2026_27_the_form_is_no_39_and_the_rule_asks_for_it_by_the
     assert "he may furnish the particulars specified in Form No. 39 to the person responsible for making the payment referred to in section 392(1)" in rules
     act = _stored("income-tax-act-2025.txt")
     assert "(ii) any relief allowable under section 157, where the assessee being a Government servant, or an employee in a company" in act
-    r = A.compute_relief(
+    r = _worked(
         receipt_fy="2026-27",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2025-26", 5_00_000 * 100, 8_00_000 * 100)])
@@ -176,7 +181,7 @@ def test_from_tax_year_2026_27_the_form_is_no_39_and_the_rule_asks_for_it_by_the
 def test_the_amount_is_still_computed_and_shown_when_blocked():
     """Blocked is not hidden. The CA needs to see what is at stake to decide
     whether filing the form is worth it."""
-    r = A.compute_relief(
+    r = _worked(
         receipt_fy="2026-27",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2025-26", 5_00_000 * 100, 8_00_000 * 100)])
@@ -185,7 +190,7 @@ def test_the_amount_is_still_computed_and_shown_when_blocked():
 
 
 def test_a_blank_acknowledgement_does_not_count_as_filed():
-    r = A.compute_relief(
+    r = _worked(
         receipt_fy="2026-27",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2025-26", 5_00_000 * 100, 8_00_000 * 100)],
@@ -230,7 +235,7 @@ def test_an_earlier_year_is_taxed_at_its_own_rates(a_year_with_different_rates):
     cost in the years they relate to — at those years' rates. Computing B at
     the receipt year's slabs collapses the comparison and produces a relief
     that is wrong by whatever the two years' rates differ by."""
-    r = A.compute_relief(
+    r = _worked(
         receipt_fy="2026-27",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2024-25", 5_00_000 * 100, 8_00_000 * 100)],
@@ -240,7 +245,7 @@ def test_an_earlier_year_is_taxed_at_its_own_rates(a_year_with_different_rates):
     assert r.per_year[0]["additional_tax_paise"] == 1_56_000 * 100
 
     # And that is NOT what the receipt year's rates would have produced.
-    same_income_at_receipt_year_rates = A.compute_relief(
+    same_income_at_receipt_year_rates = _worked(
         receipt_fy="2026-27",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2026-27", 5_00_000 * 100, 8_00_000 * 100)],
@@ -257,14 +262,14 @@ def test_an_arrear_of_fy_2023_24_is_taxed_at_fy_2023_24s_own_slabs():
     s.115BAC(1A)(i): nil to 3L, 5% to 6L, 10% to 9L, 15% to 12L. Tax on 9L = 15,000 + 30,000 = 45,000; on 12L = 45,000 + 45,000 =
     90,000; with 4% cess 46,800 and 93,600, so the year's additional tax is 46,800. FY 2026-27's slabs would have said nil and
     62,400 (the Rs 12,00,000 rebate), which is the substitution the registry entry ends."""
-    r = A.compute_relief(
+    r = _worked(
         receipt_fy="2026-27", total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2023-24", 3_00_000 * 100, 9_00_000 * 100)], form_10e_acknowledgement="39-1")
     assert not r.gaps and r.available
     (year,) = r.per_year
     assert (year["tax_before_paise"], year["tax_after_paise"], year["additional_tax_paise"]) == (46_800 * 100, 93_600 * 100, 46_800 * 100)
     assert year["regime"] == "new"
-    assert any(n.startswith("2023-24: the regime the employee was taxed under in that year was not stated") for n in r.notes)
+    assert r.notes == []
 
 
 def test_the_earlier_years_own_regime_is_used_where_it_is_stated():
@@ -272,8 +277,20 @@ def test_the_earlier_years_own_regime_is_used_where_it_is_stated():
     = 1,12,500 + 60,000 = 1,72,500; with cess 96,200 and 1,79,400."""
     old_year = A.ArrearSlice(fy="2023-24", amount_paise=3_00_000 * 100, total_income_that_year_paise=9_00_000 * 100,
                              use_new_regime=False)
-    r = A.compute_relief(receipt_fy="2026-27", total_income_receipt_year_paise=30_00_000 * 100, arrears=[old_year],
+    r = _worked(receipt_fy="2026-27", total_income_receipt_year_paise=30_00_000 * 100, arrears=[old_year],
                          form_10e_acknowledgement="39-1")
     (year,) = r.per_year
     assert (year["regime"], year["tax_before_paise"], year["tax_after_paise"]) == ("old", 96_200 * 100, 179_400 * 100)
     assert r.notes == []
+
+
+def test_nothing_is_worked_on_a_regime_or_an_income_nobody_stated():
+    """POST-A-998. The screen opened with the year of receipt on the new regime, sent a blank total income as nil, and an earlier year nobody stated took the year of receipt's
+    regime with a note. Each is asked for now, and no relief is given until it is said."""
+    earlier = [_slice("2025-26", 5_00_000 * 100, 8_00_000 * 100)]
+    said = dict(receipt_fy="2026-27", total_income_receipt_year_paise=30_00_000 * 100, arrears=earlier, form_10e_acknowledgement="39-1")
+    assert _worked(**said).available
+    for left_out, asks in ((dict(use_new_regime=None), "2026-27: say whether"), (dict(total_income_receipt_year_paise=None), "Enter the total income of 2026-27"),
+                           (dict(arrears=[A.ArrearSlice("2025-26", 5_00_000 * 100, 8_00_000 * 100)]), "2025-26: say whether")):
+        r = _worked(**{**said, **left_out})
+        assert not r.available and not r.relief_paise and any(g.startswith(asks) for g in r.gaps), r

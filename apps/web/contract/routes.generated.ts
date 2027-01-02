@@ -308,9 +308,9 @@ export type ArrearSliceIn = {
 export type ArrearsReliefIn = {
   client_id: string;
   receipt_fy: string;
-  total_income_receipt_year_paise: number;
+  total_income_receipt_year_paise: number | null;
   arrears?: ArrearSliceIn[];
-  use_new_regime: boolean;
+  use_new_regime: boolean | null;
   form_10e_acknowledgement?: string | null;
 };
 export type ArticleCreateIn = {
@@ -2229,11 +2229,11 @@ export type EmployeeIn = {
   bank_account_no?: string | null;
   bank_ifsc?: string | null;
   bank_name?: string | null;
-  eps_eligible: boolean;
+  eps_eligible: boolean | null;
   eps_deferred_to_60: boolean;
   esi_disability_relief_from?: string | null;
-  person_with_disability: boolean;
-  gratuity_act_covered: boolean;
+  person_with_disability: boolean | null;
+  gratuity_act_covered: boolean | null;
   pf_on_actual_wages?: boolean | null;
   pf_on_actual_wages_from?: string | null;
   pf_on_actual_wages_reference?: string | null;
@@ -2245,7 +2245,7 @@ export type EmployeeLoanIn = {
   client_id: string;
   principal_paise: number;
   monthly_instalment_paise: number;
-  interest_rate_bps?: number;
+  interest_rate_bps: number;
   purpose?: string;
   started_on?: string | null;
 };
@@ -3476,11 +3476,11 @@ export type InLieuReliefIn = {
   kind: string;
   receipt_fy: string;
   amount_in_income_paise: number;
-  total_income_receipt_year_paise: number;
-  use_new_regime: boolean;
+  total_income_receipt_year_paise: number | null;
+  use_new_regime: boolean | null;
   service_years?: number | null;
   unexpired_years?: number | null;
-  voluntary_retirement_exemption_claimed: boolean;
+  voluntary_retirement_exemption_claimed: boolean | null;
   earlier?: EarlierYearIn[];
   form_10e_acknowledgement?: string | null;
 };
@@ -4677,8 +4677,8 @@ export type PayHeadIn = {
   pf_wages: boolean;
   esi_wages: boolean;
   taxable: boolean;
-  follows_attendance: boolean;
-  carries_forward: boolean;
+  follows_attendance: boolean | null;
+  carries_forward: boolean | null;
   is_active?: boolean;
 };
 export type PayloadGap = {
@@ -6357,13 +6357,13 @@ export type SaidAgainIn = {
 export type SalaryRevisionIn = {
   client_id: string;
   effective_from: string;
-  basic_paise?: number;
-  hra_percent?: number;
-  da_percent?: number;
-  lta_paise?: number;
-  medical_paise?: number;
-  special_allowance_paise?: number;
-  other_allowances_paise?: number;
+  basic_paise: number;
+  hra_percent: number;
+  da_percent: number;
+  lta_paise: number;
+  medical_paise: number;
+  special_allowance_paise: number;
+  other_allowances_paise: number;
   reason?: string;
 };
 export type SalaryStructureIn = {

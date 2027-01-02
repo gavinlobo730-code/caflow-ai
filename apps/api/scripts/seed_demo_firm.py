@@ -541,6 +541,10 @@ def _payroll(api: Api, c, client_id: str, bank_id: Optional[str],
             "joining_date": e.doj,
             "basic_paise": e.basic_paise,
             "hra_percent": e.hra_percent,
+            "da_percent": 0,
+            # Said, and not left to the door (POST-A-998): everybody in this made-up company is in the provident fund and its pension scheme, and it is one
+            # the gratuity law reaches.
+            "pf_applicable": True, "eps_eligible": True, "gratuity_act_covered": True,
             "special_allowance_paise": e.special_paise,
             "pt_state": fixture.work_state_of(c),
             "uan": e.uan,

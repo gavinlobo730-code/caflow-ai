@@ -120,9 +120,10 @@ COLUMNS: list[tuple[str, bool]] = [
     ("works_in_greater_chennai", False),
     ("pt_half_yearly_income", False),
     ("pt_half_yearly_income_year", False),
-    # BOTH DEFAULT TRUE AND BOTH USED TO BE UNSETTABLE (PAY-12 residual).
+    # BOTH USED TO BE UNSETTABLE (PAY-12 residual) AND BOTH WERE TAKEN TO BE TRUE UNTIL POST-A-998: a new member of the provident fund says the first
+    # (`ASKED_OF_A_NEW_EMPLOYEE`), and a blank second is "not recorded".
     # Migration 295 added `eps_eligible` and 298 `gratuity_act_covered`, each
-    # `NOT NULL DEFAULT true` and each deliberately NOT derived — the EPS test
+    # deliberately NOT derived — the EPS test
     # is pay AT JOINING and the master holds pay today; the gratuity coverage test
     # (the repealed Act's) is headcount on the qualifying date and not today's. The columns were
     # read at six sites and written by nothing, so the exception could not be
@@ -134,8 +135,8 @@ COLUMNS: list[tuple[str, bool]] = [
     # formula instead of clause (iii)'s, which is money paid.
     ("eps_eligible", False),
     ("gratuity_act_covered", False),
-    # POST-B-145, migration 883: recorded by the CA, so the ESI wage limit asked of this employee is Rs 25,000 a month. Defaults FALSE,
-    # which is "not recorded", as the column does.
+    # POST-B-145, migration 883: recorded by the CA, so the ESI wage limit asked of this employee is Rs 25,000 a month. A blank is
+    # "not recorded" (migration 1023), and the run asks where the month's wage is between the two limits.
     ("person_with_disability", False),
     ("bank_account_no", False),
     ("bank_ifsc", False),
@@ -173,9 +174,15 @@ CLEARED_WHEN_BLANK: frozenset[str] = frozenset({"designation", "department", "ba
 IDENTIFIERS: tuple[str, ...] = ("pan", "uan", "esi_number", "bank_account_no", "bank_ifsc")
 #: ... and reads every other empty box as "not changed". A test holds the first two equal to the model's own sets.
 
-#: HRA where the file says nothing. 40% is the non-metro §10(13A) limb and is
-#: what the browser importer used, so an existing template keeps working.
-DEFAULT_HRA_PERCENT = 40.0
+#: WHAT A FILE MUST SAY OF SOMEBODY NEW, AND WHAT IT ASKS WHERE IT DOES NOT (POST-A-998). HRA used to be taken to be 40% of basic pay, dearness allowance nothing, and both
+#: funds to apply, so a file without the columns paid and deducted figures nobody had given. An employee already on file is asked none of it: a blank there changes nothing.
+ASKED_OF_A_NEW_EMPLOYEE: dict[str, str] = {
+    "hra_percent": "the house rent allowance as a percentage of basic pay, 0 for none",
+    "da_percent": "the dearness allowance as a percentage of basic pay, 0 for none",
+    "pf_applicable": "yes or no, whether provident fund is deducted",
+    "esi_applicable": "yes or no, whether ESI is deducted",
+    "eps_eligible": "yes or no, for everybody in the provident fund, whether they are a member of the Employees' Pension Scheme",
+}
 
 _TRUE = {"y", "yes", "true", "1", "t"}
 _FALSE = {"n", "no", "false", "0", "f"}
@@ -217,7 +224,7 @@ def _text(row: dict, key: str) -> str:
     return "" if v is None else str(v).strip()
 
 
-def _bool(row: dict, key: str, default: bool) -> tuple[Optional[bool], Optional[str]]:
+def _bool(row: dict, key: str, default: Optional[bool] = None) -> tuple[Optional[bool], Optional[str]]:
     raw = _text(row, key).lower()
     if not raw:
         return default, None
@@ -282,7 +289,7 @@ def _paise(row: dict, key: str) -> tuple[Optional[int], Optional[str]]:
     return (-value if neg else value), None
 
 
-def _percent(row: dict, key: str, default: float) -> tuple[Optional[float], Optional[str]]:
+def _percent(row: dict, key: str) -> tuple[Optional[float], Optional[str]]:
     """A percentage from a spreadsheet cell.
 
     A COMMA IS A REFUSAL HERE, and that is the difference from `_paise` above.
@@ -298,7 +305,7 @@ def _percent(row: dict, key: str, default: float) -> tuple[Optional[float], Opti
     """
     raw = _text(row, key).replace("%", "").strip()
     if not raw:
-        return default, None
+        return None, None
     if not re.fullmatch(r"\d+(\.\d+)?", raw):
         return None, f'{key} must be a non-negative percentage, got "{_text(row, key)}"'
     return float(raw), None
@@ -372,16 +379,47 @@ def _said_of(row: dict, centres: Mapping[str, str]) -> tuple[dict, list[str]]:
     return out, problems
 
 
+def _left_unsaid(asked: Mapping[str, list[int]], carried: set[str]) -> list[str]:
+    """What the file does not say of somebody new, once for each column however many rows leave it out: a file with no such column is one thing to put right, not fifty."""
+    out = []
+    for column, rows in asked.items():
+        what = f"give {ASKED_OF_A_NEW_EMPLOYEE[column]}"
+        if column not in carried:
+            out.append(f"The file has no {column} column, and {'an employee in it is' if len(rows) == 1 else f'{len(rows)} employees in it are'} not on file yet: {what}.")
+        else:
+            out.append(f"Row{'' if len(rows) == 1 else 's'} {', '.join(map(str, rows))}: {column} is blank for somebody not on file yet: {what}.")
+    return out
+
+
+def _flags_of(row: dict) -> tuple[dict[str, Optional[bool]], list[str]]:
+    """The yes-or-no columns as the row says them, and what is neither. A blank is None, "not said": a new employee is asked the three the file must say, and the other two are
+    stored as not recorded."""
+    read = {column: _bool(row, column) for column in ("pf_applicable", "esi_applicable", "eps_eligible", "gratuity_act_covered", "person_with_disability")}
+    return {column: value for column, (value, _) in read.items()}, [err for _, err in read.values() if err]
+
+
+def _unsaid_of(row: dict, new: bool, in_the_fund: Optional[bool], pension_not_said: bool) -> list[str]:
+    """The columns this row has to fill and leaves blank. Whether somebody is in the pension scheme is asked of an employee on file too, where the row puts them in the
+    provident fund and their record does not say it either."""
+    blank = [c for c in ASKED_OF_A_NEW_EMPLOYEE if not _text(row, c)]
+    if not new:
+        return ["eps_eligible"] if in_the_fund and pension_not_said and "eps_eligible" in blank else []
+    return [c for c in blank if c != "eps_eligible" or in_the_fund]
+
+
 def validate(rows: list[dict], *, existing_by_code: dict, centres: Mapping[str, str] = MappingProxyType({}),
-             with_no_state: frozenset[str] = frozenset()) -> ImportResult:
+             with_no_state: frozenset[str] = frozenset(), pension_not_said: frozenset[str] = frozenset()) -> ImportResult:
     """Read the whole file and decide once.
 
     `existing_by_code` maps an employee_code already on file for this client to
     its row id — the caller reads it in ONE query, which is what makes the
     import idempotent without a lookup per row. `centres` is `centre_index` of the client's cost centres.
     `with_no_state` are the employees on file whose State nobody recorded: a State given for the first time brings its professional tax with it.
+    `pension_not_said` are those outside the provident fund whose record does not say whether they are in the pension scheme.
     """
     result = ImportResult()
+    asked: dict[str, list[int]] = {}
+    carried: set[str] = set()
     if not rows:
         result.problems.append("The file has no rows.")
         return result
@@ -393,6 +431,7 @@ def validate(rows: list[dict], *, existing_by_code: dict, centres: Mapping[str, 
         # under a header — an off-by-one here sends them to the wrong line.
         n = index + 1
         row = {str(k).strip().lower(): v for k, v in (raw_row or {}).items()}
+        carried |= set(row)
         problems: list[str] = []
 
         name = _text(row, "name")
@@ -445,10 +484,10 @@ def validate(rows: list[dict], *, existing_by_code: dict, centres: Mapping[str, 
         if err:
             problems.append(f"Row {n}: {err}")
 
-        hra, err = _percent(row, "hra_percent", DEFAULT_HRA_PERCENT)
+        hra, err = _percent(row, "hra_percent")
         if err:
             problems.append(f"Row {n}: {err}")
-        da, err = _percent(row, "da_percent", 0.0)
+        da, err = _percent(row, "da_percent")
         if err:
             problems.append(f"Row {n}: {err}")
 
@@ -465,28 +504,17 @@ def validate(rows: list[dict], *, existing_by_code: dict, centres: Mapping[str, 
             else:
                 amounts[field_name] = value or 0
 
-        flags: dict[str, bool] = {}
-        for column, field_name, default in (("pf_applicable", "pf_applicable", True),
-                                            ("esi_applicable", "esi_applicable", True),
-                                            # The DB default for both, so a
-                                            # file that omits the column means
-                                            # what it has always meant.
-                                            ("eps_eligible", "eps_eligible", True),
-                                            ("gratuity_act_covered",
-                                             "gratuity_act_covered", True),
-                                            ("person_with_disability", "person_with_disability", False)):
-            value, err = _bool(row, column, default)
-            if err:
-                problems.append(f"Row {n}: {err}")
-            else:
-                flags[field_name] = bool(value)
-
+        flags, unread = _flags_of(row)
         state, charged, found = _state_of(row)
         said, more = _said_of(row, centres)
-        problems.extend(f"Row {n}: {p}" for p in [*found, *more])
+        problems.extend(f"Row {n}: {p}" for p in [*unread, *found, *more])
+        on_file = existing_by_code.get(code.lower()) if code else None
+        unsaid = _unsaid_of(row, not on_file, flags["pf_applicable"], on_file in pension_not_said)
+        for column in unsaid:
+            asked.setdefault(column, []).append(n)
 
-        if problems:
-            result.problems.extend(problems)
+        result.problems.extend(problems)
+        if problems or unsaid:
             continue
 
         payload = {
@@ -514,11 +542,11 @@ def validate(rows: list[dict], *, existing_by_code: dict, centres: Mapping[str, 
             **flags,
         }
 
-        on_file = existing_by_code.get(code.lower()) if code else None
         _place(result, n, on_file, row, payload, brings_the_tax=charged is None and on_file in with_no_state)
 
     # A file that validated row by row can still be refused as a whole: the
-    # duplicate-code check above is a FILE-level fact, not a row-level one.
+    # duplicate-code check above is a FILE-level fact, not a row-level one, and so is a column it does not carry.
+    result.problems.extend(_left_unsaid(asked, carried))
     return result
 
 
@@ -583,7 +611,7 @@ def _update_payload(row: dict, payload: dict) -> tuple[dict, list[str]]:
     """What an UPDATE row writes over the stored employee, and the identifiers it carries as a blank cell (POST-A-472).
 
     A row whose code is on file used to write the whole payload, so a column the file did not carry and a blank cell both became NULL (or the
-    create's default: HRA 40%, PF and ESI on, an allowance of nothing). Re-importing a file of codes, names and basic pay therefore emptied
+    create's default at the time: HRA 40%, PF and ESI on, an allowance of nothing). Re-importing a file of codes, names and basic pay therefore emptied
     every matched employee's PAN, UAN, ESI number and bank details, while the import said "N updated", and the next ECR refused the member.
 
     Now a column the file does not carry is not written at all, and a blank cell in one it does carry means what an emptied box means on the

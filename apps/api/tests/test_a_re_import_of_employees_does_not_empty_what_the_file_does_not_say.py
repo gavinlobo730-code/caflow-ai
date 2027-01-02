@@ -13,6 +13,7 @@ import routers.payroll as payroll_mod
 from domain.payroll import employee_import as importer
 from models.payroll import EMPLOYEE_IDENTIFIERS, EmployeeImportIn, EmployeeUpdateIn
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests.staff_file import SAID_OF_SOMEBODY_NEW
 
 FIRM = "FIRM-REIMPORT"
 USER = {"firm_id": FIRM, "id": "u-1", "auth_user_id": "a-1", "email": "ca@f.test", "role": "Partner"}
@@ -99,10 +100,16 @@ def test_a_cell_with_a_value_is_written_as_before(db):
         "ABCPR9999Z", 0, True, 40.0, "Senior Accountant")
 
 
-def test_a_new_employee_still_takes_the_file_s_defaults(db):
-    _import([{"employee_code": "EMP003", "name": "New Person", "basic": "20000"}])
+def test_a_new_employee_in_the_same_file_is_asked_what_an_update_is_not(db):
+    """Until POST-A-998 the new one was stored at HRA 40%, in both funds and in the pension scheme, on nobody's word."""
+    new = {"employee_code": "EMP003", "name": "New Person", "basic": "20000"}
+    with pytest.raises(Exception) as e:
+        _import([{"employee_code": "EMP001", "name": "Asha Rao", "basic": "30000"}, new])
+    asked = e.value.detail["problems"]
+    assert len(asked) == 4 and all("an employee in it is not on file yet" in p for p in asked), asked
+    _import([{"employee_code": "EMP001", "name": "Asha Rao", "basic": "31000"}, {**new, **SAID_OF_SOMEBODY_NEW, "hra_percent": "0"}])
     row = next(r for r in db.rows("payroll_employees") if r.get("employee_code") == "EMP003")
-    assert row["hra_percent"] == importer.DEFAULT_HRA_PERCENT and row["pf_applicable"] is True
+    assert row["hra_percent"] == 0 and row["pf_applicable"] is True and _stored(db, "EMP-1")["hra_percent"] == 50.0
 
 
 def test_the_importer_s_blank_rules_are_the_edit_s():

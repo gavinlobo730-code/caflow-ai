@@ -239,9 +239,10 @@ class ArrearSliceIn(BaseModel):
 class ArrearsReliefIn(BaseModel):
     client_id: str
     receipt_fy: str
-    total_income_receipt_year_paise: int
+    #: None, like the regime, is "not said": the answer asks for it (POST-A-998).
+    total_income_receipt_year_paise: Optional[int]
     arrears: list[ArrearSliceIn] = []
-    use_new_regime: bool = fact(True)
+    use_new_regime: Optional[bool] = fact(None)
     # §192(2A) with Rule 21AA (Form No. 10E); rule 73 of the 2026 Rules (Form No. 39) from tax year 2026-27: the employer gives the
     # relief on the form's particulars.
     form_10e_acknowledgement: Optional[str] = None
@@ -261,11 +262,11 @@ class InLieuReliefIn(BaseModel):
     receipt_fy: FYLabel
     # Only what is in the total income: an exempt part is left out before this is asked.
     amount_in_income_paise: int
-    total_income_receipt_year_paise: int
-    use_new_regime: bool = fact(True)
+    total_income_receipt_year_paise: Optional[int]
+    use_new_regime: Optional[bool] = fact(None)
     service_years: Optional[int] = Field(default=None, ge=0, le=80)
     unexpired_years: Optional[int] = Field(default=None, ge=0, le=80)
-    voluntary_retirement_exemption_claimed: bool = fact(False)
+    voluntary_retirement_exemption_claimed: Optional[bool] = fact(None)
     earlier: list[EarlierYearIn] = []
     form_10e_acknowledgement: Optional[str] = None
 
@@ -337,13 +338,14 @@ class SalaryRevisionIn(BaseModel):
     """
     client_id: str
     effective_from: IsoDate                    # ISO date
-    basic_paise: int = 0
-    hra_percent: float = 0
-    da_percent: float = 0
-    lta_paise: int = 0
-    medical_paise: int = 0
-    special_allowance_paise: int = 0
-    other_allowances_paise: int = 0
+    #: The whole set, so the sender says every one: a component left out used to be a component taken away (POST-A-998).
+    basic_paise: int = fact(0)
+    hra_percent: float = fact(0)
+    da_percent: float = fact(0)
+    lta_paise: int = fact(0)
+    medical_paise: int = fact(0)
+    special_allowance_paise: int = fact(0)
+    other_allowances_paise: int = fact(0)
     reason: str = ""
 
 
@@ -353,7 +355,7 @@ class EmployeeLoanIn(BaseModel):
     monthly_instalment_paise: int
     # Rule 3(7)(i): below the SBI rate for the same kind of loan, the shortfall
     # is a perquisite. Zero means interest-free.
-    interest_rate_bps: int = 0
+    interest_rate_bps: int = fact(0)
     purpose: str = ""
     started_on: OptionalIsoDate = None
 

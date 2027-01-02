@@ -79,7 +79,7 @@ class ArrearSlice:
     total_income_that_year_paise: int | None = None
     # The regime the employee was taxed under IN THAT YEAR. Rule 21A(2) compares the year's tax as it was, and since the new
     # regime became the default (FY 2023-24) a person may be on one regime in the earlier year and the other in the year of
-    # receipt. None is "not stated": the receipt year's regime is used and the answer says so in `notes`.
+    # receipt. None is "not stated", which is asked for (`regime_of`): the receipt year's used to be taken, and the relief changes with it.
     use_new_regime: bool | None = None
 
 
@@ -95,7 +95,7 @@ class ReliefResult:
     blocked_reason: str = ""
     gaps: list[str] = field(default_factory=list)
     per_year: list[dict] = field(default_factory=list)
-    # What the figure rests on that nobody stated. It does not block the relief; it is said beside it.
+    # What is said beside the figure and does not block it.
     notes: list[str] = field(default_factory=list)
 
 
@@ -159,12 +159,21 @@ def without_the_form(relief_paise: int, receipt_fy: str) -> str:
             "return.")
 
 
+def regime_of(fy: str, stated: bool | None) -> tuple[bool | None, str | None]:
+    """(the regime a year's tax is worked under, the question where nobody said it: POST-A-998). A year that had one regime answers for itself."""
+    if stated is not None:
+        return stated, None
+    if not earlier_year_rates.had_a_choice_of_regime(fy):
+        return False, None
+    return None, f"{fy}: say whether the employee's tax of that year is on the new regime or the old one. The relief changes with it."
+
+
 def compute_relief(
     *,
     receipt_fy: str,
-    total_income_receipt_year_paise: int,
+    total_income_receipt_year_paise: int | None,
     arrears: list[ArrearSlice],
-    use_new_regime: bool = True,
+    use_new_regime: bool | None = None,
     form_10e_acknowledgement: str | None = None,
 ) -> ReliefResult:
     """§89(1) relief on salary arrears, per Rule 21A(2).
@@ -187,16 +196,23 @@ def compute_relief(
         out.gaps.append(out.blocked_reason)
         return out
 
-    refused = year_refusal(receipt_fy, use_new_regime)
+    receipt_regime, unsaid = regime_of(receipt_fy, use_new_regime)
+    if total_income_receipt_year_paise is None:
+        unsaid = f"Enter the total income of {receipt_fy}, the year of receipt, with the arrears in it."
+    if receipt_regime is None or total_income_receipt_year_paise is None:
+        out.blocked_reason = unsaid or ""
+        out.gaps.append(out.blocked_reason)
+        return out
+    refused = year_refusal(receipt_fy, receipt_regime)
     if refused:
         out.blocked_reason = refused
         out.gaps.append(refused)
         return out
 
     # ── A: the receipt year, with and without the arrears ────────────────────
-    with_arrears = tax_of_a_year(total_income_receipt_year_paise, receipt_fy, use_new_regime)
+    with_arrears = tax_of_a_year(total_income_receipt_year_paise, receipt_fy, receipt_regime)
     without = tax_of_a_year(max(0, total_income_receipt_year_paise - total_arrears),
-                   receipt_fy, use_new_regime)
+                   receipt_fy, receipt_regime)
     out.tax_on_receipt_year_with_arrears_paise = with_arrears
     out.tax_on_receipt_year_without_arrears_paise = without
     out.difference_a_paise = max(0, with_arrears - without)
@@ -221,14 +237,10 @@ def compute_relief(
             continue
         base = max(0, slice_.total_income_that_year_paise)
         # Each earlier year at ITS OWN rates, and under the regime the employee was on in it where that is stated.
-        year_regime = use_new_regime if slice_.use_new_regime is None else slice_.use_new_regime
-        if slice_.use_new_regime is None and not earlier_year_rates.had_a_choice_of_regime(slice_.fy):
-            year_regime = False   # the old regime was the only one, so nothing was left unsaid
-        elif slice_.use_new_regime is None and slice_.fy != receipt_fy:
-            out.notes.append(
-                f"{slice_.fy}: the regime the employee was taxed under in that year was not stated, so its tax is worked under "
-                f"the {'new' if use_new_regime else 'old'} regime, the one given for {receipt_fy}. If the return of {slice_.fy} "
-                f"was on the other regime, state it for that year: the relief changes with it.")
+        year_regime, unsaid = (receipt_regime, None) if slice_.fy == receipt_fy and slice_.use_new_regime is None else regime_of(slice_.fy, slice_.use_new_regime)
+        if year_regime is None:
+            out.gaps.append(unsaid or "")
+            continue
         refused = year_refusal(slice_.fy, year_regime)
         if refused:
             out.gaps.append(refused)
@@ -254,8 +266,8 @@ def compute_relief(
     if out.gaps:
         out.blocked_reason = (
             "Relief cannot be quantified — see the gaps. Each earlier year needs "
-            "both its own statutory rates and the employee's total income as "
-            "originally assessed."
+            "its own statutory rates, the regime it was taxed under and the "
+            "employee's total income as originally assessed."
         )
         return out
 

@@ -1412,8 +1412,8 @@ def payroll_registrations(client: "DemoClient") -> dict[str, str]:
     SEED, because nothing checks its shape. The ESIC code is 17 digits because its door asks that (POST-A-911): 99, eleven noughts
     and the PAN's own four digits, which reads as made up on every document it is printed on.
 
-      * the EPF establishment code for a client that runs payroll: every seeded employee is a PF member (`EmployeeIn` defaults
-        `pf_applicable` to True and the fixture does not change it);
+      * the EPF establishment code for a client that runs payroll: every seeded employee is a PF member (the seeder
+        says so of each of them, `scripts/seed_demo_firm`);
       * the ESIC employer code only where an employee is insured (`DemoEmployee.esi_applicable`), because a code recorded for an
         employer with nobody insured would say a registration the fixture has no reason to state.
 

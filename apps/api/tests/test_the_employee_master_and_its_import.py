@@ -152,7 +152,7 @@ def test_a_senior_citizen_s_interest_claim_becomes_80ttb_not_80tta():
 # ─── the import: whole file, one decision ───────────────────────────────────
 
 def _row(**kw) -> dict:
-    base = {"name": "Asha Rao", "basic": "30000"}
+    base = {"name": "Asha Rao", "basic": "30000", **SAID_OF_SOMEBODY_NEW}
     base.update(kw)
     return base
 
@@ -300,7 +300,7 @@ def test_the_ifsc_shape_is_the_rbi_one():
     assert not importer.validate([_row(bank_ifsc="HDFC1001234")], existing_by_code={}).ok
 
 
-def test_a_blank_flag_takes_the_statutory_default_and_a_word_is_read():
+def test_a_flag_is_read_as_the_word_it_is():
     result = importer.validate([_row(), _row(pf_applicable="no", pt_applicable="Yes")],
                                existing_by_code={})
     assert result.ok
@@ -328,6 +328,7 @@ import routers.payroll as payroll_mod
 from services.payroll import slip_gaps  # noqa: E402
 from fastapi import HTTPException  # noqa: E402
 from tests.e2e_harness import FakeDB, wire_e2e  # noqa: E402
+from tests.staff_file import SAID_OF_SOMEBODY_NEW  # noqa: E402
 
 FIRM = "FIRM-IMPORT"
 USER = {"firm_id": FIRM, "id": "u-1", "auth_user_id": "a-1",
@@ -351,7 +352,7 @@ def db(monkeypatch):
 def _import(rows, **kw):
     from models.payroll import EmployeeImportIn
     return payroll_mod.import_employees(
-        EmployeeImportIn(client_id="CLI", rows=rows, **kw), current_user=USER)
+        EmployeeImportIn(client_id="CLI", rows=[{**SAID_OF_SOMEBODY_NEW, **row} for row in rows], **kw), current_user=USER)
 
 
 def test_a_clean_file_is_one_insert_for_every_row(db):

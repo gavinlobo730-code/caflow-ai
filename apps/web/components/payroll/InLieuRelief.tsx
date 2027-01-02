@@ -16,6 +16,7 @@ import { yearsBefore } from "@/lib/payroll/inLieu";
 import { Button } from "@/components/ui/button";
 import { Callout, GapList } from "@/components/ui/callout";
 import { Input, Select } from "@/components/ui/field";
+import { AskYesNo } from "@/components/ui/ask-yes-no";
 import { YearPicker } from "@/components/ui/year-picker";
 const LABEL = "text-2xs text-ps-label block";
 type Regime = "" | "new" | "old";
@@ -36,10 +37,10 @@ export function InLieuRelief({ employeeId, clientId, onDirtyChange }: { employee
   const [fy, setFy] = useState(() => financialYearOfMonth(null));
   const [amount, setAmount] = useState("");
   const [income, setIncome] = useState("");
-  const [newRegime, setNewRegime] = useState(true);
+  const [newRegime, setNewRegime] = useState<boolean | null>(null);
   const [service, setService] = useState("");
   const [unexpired, setUnexpired] = useState("");
-  const [claimed, setClaimed] = useState(false);
+  const [claimed, setClaimed] = useState<boolean | null>(null);
   const [form, setForm] = useState("");
   const [years, setYears] = useState<Record<string, Year>>({});
   const [result, setResult] = useState<InLieuReliefResult | null>(null);
@@ -58,10 +59,10 @@ export function InLieuRelief({ employeeId, clientId, onDirtyChange }: { employee
     setBusy(true); setErr(null);
     try {
       const res = await api.payroll.inLieuRelief(employeeId, {
-        client_id: clientId, kind, receipt_fy: fy, amount_in_income_paise: paiseFromRupeeInput(amount) ?? 0, total_income_receipt_year_paise: paiseFromRupeeInput(income) ?? 0,
+        client_id: clientId, kind, receipt_fy: fy, amount_in_income_paise: paiseFromRupeeInput(amount) ?? 0, total_income_receipt_year_paise: income.trim() ? paiseFromRupeeInput(income) : null,
         use_new_regime: newRegime, service_years: service === "" ? null : Number(service), unexpired_years: unexpired === "" ? null : Number(unexpired),
-        voluntary_retirement_exemption_claimed: kind === "compensation" && claimed, form_10e_acknowledgement: form.trim() || null,
-        earlier: asked.map((y) => ({ fy: y, total_income_paise: paiseFromRupeeInput(years[y]?.income ?? ""), use_new_regime: years[y]?.regime ? years[y].regime === "new" : null })),
+        voluntary_retirement_exemption_claimed: kind === "compensation" ? claimed : false, form_10e_acknowledgement: form.trim() || null,
+        earlier: asked.map((y) => ({ fy: y, total_income_paise: years[y]?.income.trim() ? paiseFromRupeeInput(years[y].income) : null, use_new_regime: years[y]?.regime ? years[y].regime === "new" : null })),
       });
       const read = res.success ? objectWithLists<InLieuReliefResult>(res.data, "per_year") : null;
       if (!read) throw new Error(res.error ?? "That did not compute.");
@@ -94,15 +95,10 @@ export function InLieuRelief({ employeeId, clientId, onDirtyChange }: { employee
         {(kind === "compensation" || kind === "gratuity") && <Box whole label="Completed years of service" value={service} onChange={setService} />}
         {kind === "compensation" && <Box whole label="Years of the term left to run" value={unexpired} onChange={setUnexpired} />}
         <Box label="Form 10E acknowledgement" value={form} onChange={setForm} hint="Form No. 39 from tax year 2026-27. Nothing here files it." />
-        <label className="text-2xs text-ps-label flex items-center gap-1.5 mt-5">
-          <input type="checkbox" checked={newRegime} onChange={(e) => setNewRegime(e.target.checked)} />New regime in the year of receipt
-        </label>
+        <AskYesNo label="Regime in the year of receipt" value={newRegime} onChange={setNewRegime} yes="New regime" no="Old regime" />
       </div>
       {kind === "compensation" && (
-        <label className="text-2xs text-ps-label flex items-center gap-1.5">
-          <input type="checkbox" checked={claimed} onChange={(e) => setClaimed(e.target.checked)} />
-          It is voluntary-retirement money, and the exemption for it was claimed in this or another year
-        </label>
+        <AskYesNo label="Is it voluntary-retirement money for which the exemption was claimed, in this or another year?" value={claimed} onChange={setClaimed} />
       )}
       {kind !== "other" && asked.map((y) => (
         <div key={y} className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">

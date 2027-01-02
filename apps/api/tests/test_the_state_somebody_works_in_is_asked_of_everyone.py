@@ -23,6 +23,7 @@ from models.payroll import EmployeeIn, EmployeeUpdateIn, PTSlabSetIn
 from services import compliance_obligation_service as ob
 from services.payroll import client_payroll, employee_records, pt_schedule, run_builder, run_release, slip_gaps
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests.staff_file import SAID_OF_SOMEBODY_NEW
 
 FIRM, CLIENT = "firm-1", "client-1"
 ON = date(2026, 12, 31)
@@ -134,7 +135,7 @@ def test_an_edit_that_gives_the_first_state_brings_the_tax(monkeypatch, stored, 
 
 def test_an_import_reads_the_state_the_same_way():
     def read(row, **kw):
-        out = imp.validate([{"name": "Asha", "basic": "20000", "employee_code": "E1", **row}], existing_by_code=kw.pop("on_file", {}), **kw)
+        out = imp.validate([{**SAID_OF_SOMEBODY_NEW, "name": "Asha", "basic": "20000", "employee_code": "E1", **row}], existing_by_code=kw.pop("on_file", {}), **kw)
         assert not out.problems, out.problems
         return out
     made = read({"pt_state": "Kerala"}).to_create[0]

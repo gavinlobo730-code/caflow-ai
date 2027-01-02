@@ -22,6 +22,7 @@ import assert from "node:assert/strict";
 import { until } from "../kit.mjs";
 import { ok, refuse } from "../stub.mjs";
 import { CLIENT_ROW } from "../fixtures.mjs";
+import { sayWhatTheEmployeeFormAsks } from "../scenarios/dates.mjs";
 
 export const group = "staff-links";
 
@@ -154,6 +155,7 @@ export const scenarios = [
       assert.match(await form.locator("[data-linked-team-member]").innerText(), /linked to the team sign-in of Kiran Shah[\s\S]*stay separate/);
       await form.getByLabel("Name", { exact: true }).fill("Kiran J. Shah");      // the two names may differ: the record is payroll's
       await form.getByLabel("Basic Salary (Rs/month)").fill("40000");
+      await sayWhatTheEmployeeFormAsks(page);
       assert.equal(created.length, 0);
       await form.getByRole("button", { name: "Add Employee", exact: true }).click();
       await until(() => created.length === 1, "the employee was not created");

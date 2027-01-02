@@ -495,15 +495,18 @@ def _esi_wage_charged(slip: dict) -> int:
 
 
 def _esi_higher_limit_gap(emp: dict, slip: dict, covered_earlier: bool, fy: Optional[str], month: Optional[int]) -> list[str]:
-    """The run's gap where only the Rs 25,000 limit for a person with disability keeps the employee in ESI (POST-B-145).
+    """The run's gap where only the Rs 25,000 limit for a person with disability keeps the employee in ESI (POST-B-145), or would if anybody had said they are one.
 
     Asked of a month under the Code alone: ESIC's page states the limit for the Act before it. Not asked of somebody who contributed
     earlier in the contribution period, who stays covered either way, so it is said once a period and not every month. Read off the
     slip, so the draft and the release ask one question."""
     from domain.payroll import esi_disability
+    charged = _esi_wage_charged(slip)
+    if emp.get("esi_applicable") and not covered_earlier and not int(slip.get("esi_employee_paise") or 0):
+        unsaid = esi_disability.not_said_gap(emp, charged, payroll_rates_for(fy).esi)
+        return [unsaid] if unsaid else []
     if covered_earlier or not int(slip.get("esi_employee_paise") or 0) or not wage_base.rule_in_force(fy, month):
         return []
-    charged = _esi_wage_charged(slip)
     sentence = esi_disability.higher_limit_gap(emp, charged, payroll_rates_for(fy).esi)
     return [sentence] if sentence else []
 

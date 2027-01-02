@@ -1753,7 +1753,8 @@ export type StatutoryRow = {
   pf_employer_epf_paise: number;
   edli_paise: number;
   pf_admin_paise: number;
-  eps_eligible: boolean;
+  /** null: nobody has said whether they are in the pension scheme, and the page's gaps ask it. */
+  eps_eligible: boolean | null;
   /** PF is on ACTUAL wages above the ceiling by the employer's recorded
    *  election (payroll-22) — read off the run's slip, never re-decided. Always
    *  present from the server; optional here for the redeploy window. */
@@ -1763,7 +1764,8 @@ export type StatutoryRow = {
   esi_employee_paise: number;
   esi_employer_paise: number;
   joining_date: string | null;
-  gratuity_payable_paise: number;
+  /** null: it turns on whether the gratuity law reaches the employer, which is not recorded and is asked in the page's gaps. */
+  gratuity_payable_paise: number | null;
   gratuity_eligible: boolean;
   /** The monthly wage the gratuity is worked on, at the rate of pay in force: not this month's basic and DA (POST-C-132). */
   gratuity_wages_paise?: number;
@@ -2040,8 +2042,8 @@ export type AfterLeavingResult = {
 
 /** Section 89 relief on gratuity, compensation or a commuted pension: Rule 21A(3) to (5), by averaging rates. */
 export type InLieuReliefInput = {
-  client_id: string; kind: string; receipt_fy: string; amount_in_income_paise: number; total_income_receipt_year_paise: number; use_new_regime: boolean;
-  service_years: number | null; unexpired_years: number | null; voluntary_retirement_exemption_claimed: boolean; form_10e_acknowledgement: string | null;
+  client_id: string; kind: string; receipt_fy: string; amount_in_income_paise: number; total_income_receipt_year_paise: number | null; use_new_regime: boolean | null;
+  service_years: number | null; unexpired_years: number | null; voluntary_retirement_exemption_claimed: boolean | null; form_10e_acknowledgement: string | null;
   earlier: { fy: string; total_income_paise: number | null; use_new_regime: boolean | null }[];
 };
 export type InLieuReliefResult = {
@@ -2111,13 +2113,13 @@ export type RecordedSettlement = {
 export type SalaryRevisionInput = {
   client_id: string;
   effective_from: string;
-  basic_paise?: number;
-  hra_percent?: number;
-  da_percent?: number;
-  lta_paise?: number;
-  medical_paise?: number;
-  special_allowance_paise?: number;
-  other_allowances_paise?: number;
+  basic_paise: number;
+  hra_percent: number;
+  da_percent: number;
+  lta_paise: number;
+  medical_paise: number;
+  special_allowance_paise: number;
+  other_allowances_paise: number;
   reason?: string;
 };
 
@@ -2132,7 +2134,7 @@ export type EmployeeLoanInput = {
   /** Rule 3(7)(i): below the SBI rate for the same kind of loan the shortfall
    *  is a PERQUISITE. Zero means interest-free — and an employer who records
    *  only the recovery has an unvalued perquisite in the Form 16. */
-  interest_rate_bps?: number;
+  interest_rate_bps: number;
   purpose?: string;
   started_on?: string | null;
 };
@@ -2158,12 +2160,13 @@ export type PerquisiteResult = {
 export type ArrearsReliefInput = {
   client_id: string;
   receipt_fy: string;
-  total_income_receipt_year_paise: number;
+  /** null, like the regime, is not stated: the answer asks for it (POST-A-998). */
+  total_income_receipt_year_paise: number | null;
   arrears: { fy: string; amount_paise: number;
              total_income_that_year_paise?: number | null;
-             /** The regime of THAT year. Null: not stated, so the receipt year's is used and the answer says so. */
+             /** The regime of THAT year. Null: not stated, which the answer asks for. */
              use_new_regime: boolean | null }[];
-  use_new_regime: boolean;
+  use_new_regime: boolean | null;
   /** The proviso to §89 read with Rule 21AA: no Form 10E, no relief. */
   form_10e_acknowledgement?: string | null;
 };
@@ -12605,12 +12608,15 @@ export interface PayHeadInput {
   pf_wages: boolean;
   esi_wages: boolean;
   taxable: boolean;
-  follows_attendance: boolean;
-  carries_forward: boolean;
+  /** The first is asked of an allowance and the second of a deduction; null on the other side, or where nobody has said it. */
+  follows_attendance: boolean | null;
+  carries_forward: boolean | null;
   is_active?: boolean;
 }
 export interface PayHead extends Omit<PayHeadInput, "client_id"> {
   id: string;
+  follows_attendance: boolean;
+  carries_forward: boolean;
   /** How many people have it this month, and whether anybody ever had it: one that was given is switched off and not removed. */
   people?: number;
   ever_given?: boolean;

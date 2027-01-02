@@ -35,12 +35,14 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { DateInput } from "@/components/ui/date-input";
 import { Input, Select } from "@/components/ui/field";
+import { AskYesNo } from "@/components/ui/ask-yes-no";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { api } from "@/lib/api";
 import { LineCostCentre, useCostCentres } from "@/components/journal/LineCostCentre";
 import { removedEmployeeIdentifiers, type EmployeeIdentifier } from "@/lib/payroll/employeeIdentifiers";
 import { esiNumberNotice } from "@/lib/payroll/esiNumber";
+import { employeeQuestion } from "@/lib/payroll/employeeQuestions";
 import { editedChoice, editedText } from "@/lib/forms/editedValue";
 import { WorkStateFields, useWorkStates } from "@/components/payroll/WorkStateFields";
 import { welfareFundFields, workStateFields } from "@/lib/payroll/workState";
@@ -48,6 +50,9 @@ import { chennaiFields, type ChennaiForm, type LocalBody } from "@/lib/payroll/g
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import type { Client, Employee } from "@/components/payroll/shared";
 import { mainAction } from "@/lib/keys/onScreen";
+
+/** Whether an answer is stored: null is an employee nobody said it of, and a row read before migration 1023 always holds one. */
+const onFile = (stored: boolean | null | undefined) => stored === true || stored === false;
 
 export function AddEmployeeModal({
   clients,
@@ -80,28 +85,24 @@ export function AddEmployeeModal({
     gender: employee?.gender ?? "",
     designation: employee?.designation ?? "",
     basic_rs: employee ? String(employee.basic_paise / 100) : "",
-    hra_percent: employee ? String(employee.hra_percent ?? 0) : "40",
-    da_percent: employee ? String(employee.da_percent ?? 0) : "10",
+    hra_percent: employee ? String(employee.hra_percent ?? 0) : "",
+    da_percent: employee ? String(employee.da_percent ?? 0) : "",
     other_rs: employee ? String((employee.other_allowances_paise ?? 0) / 100) : "0",
-    pf_applicable: employee?.pf_applicable ?? false,
-    esi_applicable: employee?.esi_applicable ?? false,
+    // null is "nobody has said" (POST-A-998): it is asked before the first save and never stored as a no.
+    pf_applicable: employee ? employee.pf_applicable : null as boolean | null,
+    esi_applicable: employee ? employee.esi_applicable : null as boolean | null,
     // Where they work, asked of everyone (POST-A-996). Somebody with no State on file and no tax was "No Professional Tax" in the old form, which
     // never kept the State, so the tick starts on for them: it is for a person the State's Act leaves out.
     pt_state: employee?.pt_state ?? "",
     pt_charged: employee?.pt_state ? employee.pt_applicable === true : true,
-    // TWO EXCEPTIONS THAT COULD NOT BE RECORDED FROM ANYWHERE (PAY-12).
-    // Both columns are `NOT NULL DEFAULT true` (migrations 295 and 298), both
-    // are read by the engine, and neither was on a model, in the CSV or on a
-    // form — so every employee was EPS-eligible and Gratuity-Act-covered
-    // forever. Defaulting TRUE here matches the column, so an existing
-    // employee's saved value is what shows and a new one starts at the
-    // ordinary case.
-    eps_eligible: employee?.eps_eligible ?? true,
+    // TWO EXCEPTIONS THAT COULD NOT BE RECORDED FROM ANYWHERE (PAY-12), and were then ticked for everybody new (POST-A-998). Both columns
+    // take NULL since migration 1023, "nobody has said", which is what a new employee starts on.
+    eps_eligible: employee?.eps_eligible ?? null as boolean | null,
     eps_deferred_to_60: employee?.eps_deferred_to_60 ?? false,
     // A date of relief recorded before the tick existed says the same thing (POST-B-145): the server reads it as recorded.
-    person_with_disability: employee?.person_with_disability === true || !!employee?.esi_disability_relief_from,
+    person_with_disability: employee?.person_with_disability === true || !!employee?.esi_disability_relief_from ? true : employee?.person_with_disability ?? null,
     esi_disability_relief_from: employee?.esi_disability_relief_from ?? "",
-    gratuity_act_covered: employee?.gratuity_act_covered ?? true,
+    gratuity_act_covered: employee?.gratuity_act_covered ?? null as boolean | null,
     // FIXED-TERM EMPLOYMENT (POST-A-526, migration 770). Unticked is "never recorded" or "withdrawn": `save()` sends nothing for the first
     // and `false` for the second, as the PF election does, so an ordinary save never names the new columns.
     fixed_term_employment: employee?.fixed_term_employment === true,
@@ -177,6 +178,8 @@ export function AddEmployeeModal({
     if (dates.first) { dates.refuseWith(setErr, undefined, ""); return; }
     if (removed.length) { setErr(removed[0].sentence); return; }
     if (!form.name || !form.basic_rs) { setErr("Name and Basic Salary are required."); return; }
+    const unsaid = employeeQuestion(form, isEdit);
+    if (unsaid) { setErr(unsaid); return; }
 
     // The exact parsers, and they REFUSE rather than coerce.
     //
@@ -264,8 +267,8 @@ export function AddEmployeeModal({
         hra_percent: hraBps / 100,
         da_percent: daBps / 100,
         other_allowances_paise: otherPaise,
-        pf_applicable: form.pf_applicable,
-        esi_applicable: form.esi_applicable,
+        pf_applicable: form.pf_applicable === true,
+        esi_applicable: form.esi_applicable === true,
         eps_eligible: form.eps_eligible,
         eps_deferred_to_60: form.eps_deferred_to_60,
         // Rule 19(2), POST-A-746: sent empty as null, which clears a date recorded by mistake (the server lists it as clearable).
@@ -400,40 +403,34 @@ export function AddEmployeeModal({
             <Input aria-label="Basic Salary (Rs/month)" type="number" value={form.basic_rs} onChange={e => setForm(f => ({ ...f, basic_rs: e.target.value }))} />
           </div>
           <div>
-            <label className="block text-xs font-medium text-ps-body mb-1">HRA %</label>
+            <label className="block text-xs font-medium text-ps-body mb-1">HRA % *</label>
             <Input aria-label="HRA %" type="number" value={form.hra_percent} onChange={e => setForm(f => ({ ...f, hra_percent: e.target.value }))} />
           </div>
           <div>
-            <label className="block text-xs font-medium text-ps-body mb-1">DA %</label>
+            <label className="block text-xs font-medium text-ps-body mb-1">DA % *</label>
             <Input aria-label="DA %" type="number" value={form.da_percent} onChange={e => setForm(f => ({ ...f, da_percent: e.target.value }))} />
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Other Allowances (Rs)</label>
             <Input aria-label="Other Allowances (Rs)" type="number" value={form.other_rs} onChange={e => setForm(f => ({ ...f, other_rs: e.target.value }))} />
           </div>
-          <div className="flex items-center gap-2">
-            <input type="checkbox" id="pf" checked={form.pf_applicable} onChange={e => setForm(f => ({ ...f, pf_applicable: e.target.checked }))} />
-            {/* The base is the s.2(88) wage aggregate, not basic — see the note on
-                the same label in app/payroll/page.tsx. */}
-            <label htmlFor="pf" className="text-sm text-ps-body">PF Applicable (12% of PF wages, or 10% where Setup says so)</label>
-          </div>
-          <div className="flex items-center gap-2">
-            <input type="checkbox" id="esi" checked={form.esi_applicable} onChange={e => setForm(f => ({ ...f, esi_applicable: e.target.checked }))} />
-            <label htmlFor="esi" className="text-sm text-ps-body">ESI Applicable (wages up to Rs 21,000 a month)</label>
-          </div>
+          {/* ASKED, NEVER ASSUMED (POST-A-998): each starts on "Not stated" for somebody new, and the save says which is missing. An answer on file is corrected. */}
+          {/* The base is the s.2(88) wage aggregate, not basic — see the note on
+              the same label in app/payroll/page.tsx. */}
+          <AskYesNo label="Provident fund (PF) *" value={form.pf_applicable} onFile={isEdit} yes="Yes, deduct it" no="No, not in the fund"
+            hint="12% of PF wages, or 10% where Setup says so."
+            onChange={v => setForm(f => ({ ...f, pf_applicable: v }))} />
+          <AskYesNo label="ESI *" value={form.esi_applicable} onFile={isEdit} yes="Yes, deduct it" no="No, not covered"
+            hint="Wages up to Rs 21,000 a month."
+            onChange={v => setForm(f => ({ ...f, esi_applicable: v }))} />
           {form.esi_applicable && (
-            <div className="col-span-2 max-sm:col-span-1 flex items-start gap-2">
-              <input type="checkbox" id="person-with-disability" className="mt-0.5"
-                checked={form.person_with_disability}
-                onChange={e => setForm(f => ({ ...f, person_with_disability: e.target.checked }))} />
-              <label htmlFor="person-with-disability" className="text-sm text-ps-body">
-                A person with a disability
-                <span className="block text-2xs text-ps-hint">
-                  Under the Rights of Persons with Disabilities Act 2016 or the National Trust Act 1999. ESI then covers wages up to
+            <div className="col-span-2 max-sm:col-span-1">
+              <AskYesNo label="A person with a disability" value={form.person_with_disability} onFile={onFile(employee?.person_with_disability)}
+                hint={<>Under the Rights of Persons with Disabilities Act 2016 or the National Trust Act 1999. ESI then covers wages up to
                   Rs 25,000 a month, from ESIC&apos;s own page as reviewed in April 2025. That page is older than the Code on Social
-                  Security, so the run names each person the higher limit keeps in ESI.
-                </span>
-              </label>
+                  Security, so the run names each person the higher limit keeps in ESI. It may be left as not stated: the run then asks only where the
+                  month&apos;s wage is between the two limits.</>}
+                onChange={v => setForm(f => ({ ...f, person_with_disability: v }))} />
             </div>
           )}
           {form.esi_applicable && form.person_with_disability && (
@@ -455,29 +452,22 @@ export function AddEmployeeModal({
             value={form.pt_state} onChange={code => setForm(f => ({ ...f, pt_state: code }))}
             charged={form.pt_charged} onCharged={on => setForm(f => ({ ...f, pt_charged: on }))}
             chennai={chennai} onChennai={setChennai} leftOut={leftOut} onLeftOut={setLeftOut} />
-          {/* The two statutory exceptions. Worded as the EXCEPTION (unticking
-              is the unusual case) because both columns default true and both
-              tests turn on a fact the master cannot hold: EPS on pay AT
-              JOINING, gratuity coverage on the headcount when it first
-              applied. */}
-          <div className="col-span-2 max-sm:col-span-1 flex items-start gap-2">
-            <input type="checkbox" id="eps" className="mt-0.5"
-              checked={form.eps_eligible}
-              onChange={e => setForm(f => ({ ...f, eps_eligible: e.target.checked }))} />
-            <label htmlFor="eps" className="text-sm text-ps-body">
-              Member of the Employees&apos; Pension Scheme, 2026
-              <span className="block text-2xs text-ps-hint">
-                Untick only where the scheme does not reach them: wages above
-                the wage ceiling on the day they joined the provident fund
-                (from 01-09-2014), and still above it on 17-09-2026. A member
-                whose wages on 17-09-2026 were at or below the ceiling is
-                brought in by G.S.R. 847(E): tick them. When ticked, 8.33% of
-                the wages up to the wage ceiling is diverted from the
-                employer&apos;s contribution to the pension fund on the ECR.
-              </span>
-            </label>
-          </div>
-          {form.eps_eligible && (
+          {/* Both turn on a fact the master cannot hold: the pension scheme on pay AT JOINING, gratuity on the headcount when the law first
+              applied. So they are asked, and the first only of somebody in the provident fund. */}
+          {form.pf_applicable && (
+            <div className="col-span-2 max-sm:col-span-1">
+              <AskYesNo label="Member of the Employees' Pension Scheme, 2026 *" value={form.eps_eligible} onFile={onFile(employee?.eps_eligible)}
+                hint={<>No only where the scheme does not reach them: wages above
+                  the wage ceiling on the day they joined the provident fund
+                  (from 01-09-2014), and still above it on 17-09-2026. A member
+                  whose wages on 17-09-2026 were at or below the ceiling is
+                  brought in by G.S.R. 847(E): choose yes. For a member, 8.33% of
+                  the wages up to the wage ceiling is diverted from the
+                  employer&apos;s contribution to the pension fund on the ECR.</>}
+                onChange={v => setForm(f => ({ ...f, eps_eligible: v }))} />
+            </div>
+          )}
+          {form.pf_applicable && form.eps_eligible && (
             <div className="col-span-2 max-sm:col-span-1 flex items-start gap-2">
               <input type="checkbox" id="eps-deferred" className="mt-0.5"
                 checked={form.eps_deferred_to_60}
@@ -549,22 +539,16 @@ export function AddEmployeeModal({
               )}
             </div>
           )}
-          <div className="col-span-2 max-sm:col-span-1 flex items-start gap-2">
-            <input type="checkbox" id="gratuity" className="mt-0.5"
-              checked={form.gratuity_act_covered}
-              onChange={e => setForm(f => ({ ...f, gratuity_act_covered: e.target.checked }))} />
-            <label htmlFor="gratuity" className="text-sm text-ps-body">
-              Gratuity applies (Code on Social Security, 2020, section 53)
-              <span className="block text-2xs text-ps-hint">
-                It reaches every factory, mine, oilfield, plantation, port and
+          <div className="col-span-2 max-sm:col-span-1">
+            <AskYesNo label="Gratuity applies (Code on Social Security, 2020, section 53)" value={form.gratuity_act_covered} onFile={onFile(employee?.gratuity_act_covered)}
+              hint={<>It reaches every factory, mine, oilfield, plantation, port and
                 railway company, and every shop or establishment with
                 ten or more employees on any day of the last twelve months
                 (First Schedule to the Code). One it has reached stays under it
-                when its numbers fall (section 1(8)), so check before clearing
-                this. It also decides how much of a leaver&apos;s gratuity is
-                free of tax: the two cases have different formulae.
-              </span>
-            </label>
+                when its numbers fall (section 1(8)), so check before answering
+                no. It also decides how much of a leaver&apos;s gratuity is
+                free of tax: the two cases have different formulae. It may be left as not stated until somebody leaves.</>}
+              onChange={v => setForm(f => ({ ...f, gratuity_act_covered: v }))} />
           </div>
           {/* FIXED-TERM EMPLOYMENT (POST-A-526). Recorded by the employer, never inferred from a short service. The server judges the date. */}
           <div className="col-span-2 max-sm:col-span-1 flex items-start gap-2">

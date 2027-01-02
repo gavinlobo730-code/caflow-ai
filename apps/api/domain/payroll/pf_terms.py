@@ -40,6 +40,15 @@ NOTES = {
 }
 
 
+_NOT_SAID = ("Say whether {who} a member of the Employees' Pension Scheme: 8.33% of the wages up to the wage ceiling goes to the pension fund out of the employer's "
+             "share for a member, and none of it for somebody paragraph 7(1) of the scheme leaves out.")
+
+
+def membership_not_said(pf_applicable: Any, eps_eligible: Optional[bool], who: str = "this employee is") -> Optional[str]:
+    """The question, where somebody is in the provident fund and nothing says whether they are in the pension scheme (POST-A-998). None where it is said or not a question."""
+    return _NOT_SAID.format(who=who) if pf_applicable and eps_eligible is None else None
+
+
 @dataclass(frozen=True)
 class Terms:
     agreed_wage_paise: Optional[int] = None

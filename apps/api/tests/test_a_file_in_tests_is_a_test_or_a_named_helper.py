@@ -64,6 +64,8 @@ TESTS = pathlib.Path(__file__).resolve().parent
 HELPERS = {
     "__init__.py",
     "conftest.py",
+    # What a staff file must say of somebody new, for tests about something else (POST-A-998).
+    "staff_file.py",
     # A GSTR-3B for a client whose credit ledger opened empty, said once: with nothing said there is no set-off (POST-A-998).
     "_an_empty_credit_ledger.py",
     # Every answer a route gives in any test is read against the model it says it answers with; conftest.py installs it (POST-A-033).

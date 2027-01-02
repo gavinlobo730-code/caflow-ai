@@ -34,6 +34,7 @@ from services import greater_chennai_tax_service as svc
 from services import pt_payment_closes_obligation as closes
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests import stores
+from tests.staff_file import SAID_OF_SOMEBODY_NEW
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "state-professional-tax"
 FIRM, CLIENT = "firm-1", "client-1"
@@ -162,7 +163,7 @@ def test_the_form_and_the_file_record_the_place_and_an_income_with_its_year():
     ({}, (None, None, None)),
 ])
 def test_the_staff_file_reads_them(cells, want):
-    made = imp.validate([{"name": "Kavitha", "basic": "20000", "pt_state": "TN", **cells}], existing_by_code={})
+    made = imp.validate([{**SAID_OF_SOMEBODY_NEW, "name": "Kavitha", "basic": "20000", "pt_state": "TN", **cells}], existing_by_code={})
     assert made.problems == []
     row = made.to_create[0]
     assert tuple(row.get(k) for k in gc.EMPLOYEE_FIELDS) == want
@@ -175,7 +176,7 @@ def test_the_staff_file_reads_them(cells, want):
     ({"pt_half_yearly_income": "1", "pt_half_yearly_income_year": "2025-27"}, "pt_half_yearly_income_year"),
 ])
 def test_the_staff_file_says_what_is_wrong(cells, says):
-    made = imp.validate([{"name": "Kavitha", "basic": "20000", "pt_state": "TN", **cells}], existing_by_code={})
+    made = imp.validate([{**SAID_OF_SOMEBODY_NEW, "name": "Kavitha", "basic": "20000", "pt_state": "TN", **cells}], existing_by_code={})
     assert len(made.problems) == 1 and says in made.problems[0] and made.to_create == []
 
 

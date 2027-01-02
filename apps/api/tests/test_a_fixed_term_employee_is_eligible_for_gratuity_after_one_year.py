@@ -357,8 +357,8 @@ def test_the_statutory_deductions_position_honours_the_record_and_the_recorded_e
 
 
 def test_both_places_the_gratuity_is_computed_pass_the_record():
-    """The settlement and the Statutory Deductions position: a third caller of `gratuity.compute` that forgot it would answer the
+    """The settlement and the Statutory Deductions position: a third caller of `gratuity.for_an_employer` that forgot it would answer the
     five-year rule for a fixed-term employee."""
     src = seams.joined("payroll")
-    assert src.count("gratuity_domain.compute(") == 3, "the settlement works the same facts twice: as said, and with the years waived"
+    assert src.count("gratuity_domain.for_an_employer(") == 3 and "gratuity_domain.compute(" not in src, "the settlement works the same facts twice: as said, and with the years waived"
     assert src.count("**_fixed_term_for_gratuity(emp,") == 2

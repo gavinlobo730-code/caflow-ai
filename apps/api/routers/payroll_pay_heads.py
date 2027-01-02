@@ -33,8 +33,9 @@ class PayHeadIn(BaseModel):
     pf_wages: bool = fact(False)
     esi_wages: bool = fact(False)
     taxable: bool = fact(True)
-    follows_attendance: bool = fact(True)
-    carries_forward: bool = fact(True)
+    #: Asked of an allowance, and the next of a deduction (POST-A-998); None on the other side, where it says nothing.
+    follows_attendance: Optional[bool] = fact(True)
+    carries_forward: Optional[bool] = fact(True)
     #: Read on a change alone: a head switched off is offered to nobody new, and runs on for whoever has it.
     is_active: bool = True
 

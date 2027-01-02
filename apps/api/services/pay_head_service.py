@@ -135,10 +135,12 @@ def one_head(db: Any, firm_id: str, client_id: str, head_id: str) -> dict:
 def _clean(values: dict, taken: list[str]) -> dict:
     name = " ".join(str(values.get("name") or "").split())
     side = str(values.get("side") or "")
+    follows, carries = values.get("follows_attendance", True), values.get("carries_forward", True)
     row: dict[str, Any] = {"name": name, "side": side, "nature": str(values.get("nature") or ""), "pf_wages": bool(values.get("pf_wages")), "esi_wages": bool(values.get("esi_wages")),
-           "taxable": bool(values.get("taxable", True)), "follows_attendance": bool(values.get("follows_attendance", True)),
-           "carries_forward": bool(values.get("carries_forward", True))}
+           "taxable": bool(values.get("taxable", True)), "follows_attendance": follows is not False, "carries_forward": carries is not False}
     wrong = pay_heads.problems(name=name, side=side, nature=row["nature"], pf_wages=row["pf_wages"], esi_wages=row["esi_wages"], taxable=row["taxable"], taken=taken)
+    if unsaid := pay_heads.not_said(side, follows, carries):
+        wrong.append(unsaid)
     if wrong:
         raise HTTPException(status_code=422, detail=" ".join(wrong))
     return row

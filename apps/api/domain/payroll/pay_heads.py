@@ -116,6 +116,15 @@ FIXED_NAMES = frozenset({"basic", "hra", "house rent allowance", "dearness allow
                          "loan / advance recovery", "gross salary", "net pay", "total deductions"})
 
 
+def not_said(side: str, follows_attendance: Optional[bool], carries_forward: Optional[bool]) -> Optional[str]:
+    """What a head has to say of itself and does not (POST-A-998): pay is worked out on it every month, and the client's own rule is the only thing that answers it."""
+    if side == EARNING and follows_attendance is None:
+        return "Say whether this pay head is cut by unpaid days, or paid whole whatever the attendance."
+    if side == DEDUCTION and carries_forward is None:
+        return "Say whether what a month cannot take is added to the next month."
+    return None
+
+
 def problems(*, name: str, side: str, nature: str, pf_wages: bool, esi_wages: bool, taxable: bool, taken: Iterable[str]) -> list[str]:
     """Every problem with a head somebody typed, in sentences. `taken` is the names the client's other heads have."""
     out = []
