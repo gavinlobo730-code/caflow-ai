@@ -144,7 +144,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 
 # One FY-string resolver for the whole codebase — do not re-implement.
-from domain.income_tax.statutory_rates import current_fy
+from domain.income_tax.statutory_rates import YearNotHeld, current_fy
 
 
 # ── Data model ────────────────────────────────────────────────────────────────
@@ -1246,20 +1246,24 @@ def tds_rates_for(fy: str | None = None) -> FYTDSRates:
     For a year BEFORE it, they are simply the wrong law — and since Finance Act
     2025 RAISED most thresholds, applying today's to an earlier year makes the
     engine answer "nothing due" where tax was due. §194J at ₹40,000 in FY
-    2024-25 comes back nil against that year's ₹30,000 threshold.
+    2024-25 came back nil against that year's ₹30,000 threshold.
 
     Under-deduction is the direction that costs: §40(a)(ia) disallows 30% of
     the expenditure (the whole of it for a non-resident under §40(a)(i)), and
     it surfaces at assessment rather than at entry.
 
-    So the substitution stays — refusing outright would make a late-entered
-    prior-year bill unbookable — and `rates_are_verified` below is how a caller
-    learns it happened. `services/tds_register_service.py` raises it as a named
-    gap, the same way it already does for §195.
+    So a year BEFORE the first one held is refused, in words that name it
+    (POST-A-998): no tax is worked out for it. A year AFTER the last one held
+    takes the last one's, because the Act's own table stands until an Act
+    changes it; `rates_are_verified` below is how a caller learns that nobody
+    has read whether one did, and `services/tds_register_service.py` raises it
+    as a named gap, the same way it already does for §195.
     """
     fy = fy or current_fy()
     if fy in TDS_RATES_BY_FY:
         return TDS_RATES_BY_FY[fy]
+    if fy < min(TDS_RATES_BY_FY):
+        raise YearNotHeld(fy_rate_gap(fy) or "")
     return TDS_RATES_BY_FY[LATEST_VERIFIED_TDS_FY]
 
 
@@ -1361,20 +1365,20 @@ def rates_are_verified(fy: str | None = None) -> bool:
 def fy_rate_gap(fy: str | None = None) -> str | None:
     """The sentence naming what could not be confirmed for this year, or None.
 
-    Two different sentences, because they are two different problems and a CA
-    can act on only one of them. A year the registry has never heard of is a
-    substitution and the numbers may be wrong in either direction; a year held
+    Three sentences, because they are three problems. A year before the first one
+    held has no figure (`tds_rates_for` refuses it); a year after the last one
+    held is at the Act's rates as they were last read; a year held
     but unverified is this year's own table, carried forward and not yet read
     against the Act.
     """
     key = fy or current_fy()
     entry = TDS_RATES_BY_FY.get(key)
     if entry is None:
-        return (f"TDS rates and thresholds for FY {key} are not held. This was "
-                f"computed at FY {LATEST_VERIFIED_TDS_FY}'s figures, which are not "
-                f"that year's law — Finance Act 2025 raised most thresholds, so an "
-                f"earlier year is likely UNDER-deducted. Check the deduction "
-                f"against that year's Finance Act before the return is filed.")
+        if key < min(TDS_RATES_BY_FY):
+            return (f"TDS rates and limits for FY {key} are not held, so no tax is worked out for it. The years held are FY {min(TDS_RATES_BY_FY)} to "
+                    f"FY {max(TDS_RATES_BY_FY)}.")
+        return (f"The Finance Act for FY {key} has not been read here. This is worked at the rates and limits of FY {LATEST_VERIFIED_TDS_FY}, which "
+                f"stand until an Act changes them. Check them against that year's Finance Act before the tax is paid.")
     if not entry.verified:
         return (f"TDS rates for FY {key} were carried forward from FY "
                 f"{LATEST_VERIFIED_TDS_FY} and have not been read against that "

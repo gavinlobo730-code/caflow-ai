@@ -46,7 +46,7 @@ PAN_COMPANY = "AAACA1234A"
 #: A day in FY 2025-26, the latest year the registry's rates are confirmed for; 2026-06-15 is FY 2026-27 (not confirmed) and 2024-06-15 is FY 2024-25 (not held).
 CONFIRMED_DAY = "2025-06-15"
 UNCONFIRMED_DAY = "2026-06-15"
-NOT_HELD_DAY = "2019-06-15"   # FY 2019-20: FY 2020-21 to FY 2022-23 are held since 28-12-2026 (POST-C-110)
+NOT_HELD_DAY = "2027-06-15"   # FY 2027-28, whose Finance Act is not read; a day before FY 2020-21 is refused (POST-A-998)
 
 
 # ── a PAN is a key only if it is one ─────────────────────────────────────────
@@ -492,13 +492,16 @@ def test_the_year_is_said_to_be_added_up_exactly_for_the_sections_that_have_a_ye
 
 
 def test_a_year_nobody_has_confirmed_is_never_called_added_up_and_says_so(app_db, monkeypatch):
-    """The review's reproduction, in a year still not held: s.194J at Rs 40,000 typed for FY 2019-20 comes back nil from the substituted year's bar, and the typed door said
-    nothing, as the bill and advance paths do. A year held but not confirmed (FY 2026-27 until 06-12-2026, rebuilt here) is the other case. Both get the gap and
-    neither is told the year was added up."""
+    """The review's reproduction: s.194J at Rs 40,000 typed for FY 2019-20 came back nil from another year's bar, and the typed door said nothing. That year is refused now.
+    A year after the last one read, and a year held but not confirmed (FY 2026-27 until 06-12-2026, rebuilt here), get the gap, and neither is told the year was added up."""
     from domain.tds.residency import GAP_RESIDENT_RATES_UNVERIFIED
     from tests._an_unverified_year import an_unverified_tds_2026_27
     an_unverified_tds_2026_27(monkeypatch)
     app, _ = app_db
+    import routers.tds_workspace as mod
+    with pytest.raises(ValueError, match="FY 2019-20 are not held, so no tax is worked out"):
+        mod._resolve_manual_deduction(FakeDB(), FIRM, CLIENT, {"client_id": CLIENT, "deductee_name": "Acme Services", "deductee_pan": PAN_COMPANY, "section": "194J(B)",
+                                                              "payment_amount_paise": 40_000_00, "transaction_date": "2019-06-15"})
     for day in (NOT_HELD_DAY, UNCONFIRMED_DAY):
         explain = _post(app, section="194J(B)", payment_amount_paise=40_000_00, transaction_date=day).json()["data"]["explain"]
         assert explain["aggregate_tested"] is False, day

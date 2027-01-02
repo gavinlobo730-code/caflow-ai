@@ -473,8 +473,9 @@ class DraftLine(BaseModel):
     what: Optional[str] = Field(default=None, max_length=500)
     quantity: Decimal = Field(default=Decimal(1), gt=0)
     amount_paise: Optional[int] = Field(default=None, gt=0, le=10 ** 15)
-    for_one: bool = fact(True)
-    includes_gst: bool = fact(False)
+    #: None where nobody has said: the server asks, and works nothing out from either reading (POST-A-998).
+    for_one: Optional[bool] = fact(None)
+    includes_gst: Optional[bool] = fact(None)
     gst_percent_said: Optional[str] = Field(default=None, max_length=10, pattern=r"^\d{1,2}(\.\d{1,2})?$")
 
     @field_validator("quantity")

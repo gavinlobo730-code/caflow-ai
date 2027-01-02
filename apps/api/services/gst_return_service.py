@@ -1386,9 +1386,14 @@ def _bank_detail_rows(db, firm_id, client_id, start, end, *, inward: bool, block
     return out
 
 
+#: A figure that could not be read is not one that nobody recorded, and the sentences below it say "not recorded" (POST-A-998).
+TURNOVER_NOT_READ = ("The client's aggregate turnover could not be read just now. Where this return says it is not recorded, open the return again before "
+                     "recording it.")
+
+
 def _late_fee_turnover(db, firm_id: str, client_id: str,
-                       period: str) -> Optional[int]:
-    """The turnover that bands §47's CAP, or None where none is recorded.
+                       period: str) -> tuple[Optional[int], Optional[str]]:
+    """(the turnover that bands §47's CAP, or None where none is recorded; `TURNOVER_NOT_READ` where it could not be read).
 
     THE SAME FIGURE AND THE SAME HOP the HSN-digit requirement uses — CGST
     §2(6) aggregate turnover for the PRECEDING financial year, resolved through
@@ -1402,25 +1407,23 @@ def _late_fee_turnover(db, firm_id: str, client_id: str,
     FAILS TO None, NEVER TO ZERO. Zero is a real turnover meaning "below every
     band", which is exactly the mistake `lib/data/gst.ts` made with the HSN
     requirement — it sent `aggregate_turnover_paise: 0` and every client was
-    silently told HSN was optional. None is the third state the engine handles
-    by assuming the lowest cap and saying so.
+    silently told HSN was optional. None is the third state, which the engine
+    asks about wherever the fee turns on it.
     """
     try:
         period_start = date(int(period[2:]), int(period[:2]), 1)
     except (ValueError, IndexError):
-        # FAILS TO None, NEVER TO ZERO (docstring): no readable period, no turnover, and the engine assumes the lowest cap and says so.
-        return None
+        # FAILS TO None, NEVER TO ZERO (docstring): no readable period, no turnover.
+        return None, None
     try:
         return client_gst_turnover_service.turnover_governing_period(
-            db, firm_id, client_id, period_start.isoformat())
+            db, firm_id, client_id, period_start.isoformat()), None
     except Exception as exc:
-        # A failed lookup must not fail the return. The engine's own
-        # lowest-cap assumption is the safe answer and it is reported as an
-        # assumption, which is strictly better than a 500 on a screen a CA is
-        # trying to file from.
+        # A failed lookup must not fail the return, which then says that the
+        # figure could not be read.
         capture_soft_failure(exc, operation="gst.late_fee_turnover",
                              client_id=str(client_id), period=str(period))
-        return None
+        return None, TURNOVER_NOT_READ
 
 
 INTEREST_NEEDS_THE_CASH_FIGURE = (
@@ -2979,8 +2982,11 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         db, firm_id, client_id, gstin, window=window, result=result,
         sales=sales, registration_caveat=registration_caveat)
 
+    turnover, turnover_not_read = _late_fee_turnover(db, firm_id, client_id, period)
     late_filing = late_filing_block(result, period, filed_on, frequency=window.frequency, state_code=state_code, cash_in_ledger=cash_in_ledger,
-                                     aggregate_turnover_paise=_late_fee_turnover(db, firm_id, client_id, period))
+                                     aggregate_turnover_paise=turnover)
+    if turnover_not_read and late_filing["available"]:
+        late_filing["caveats"].append(turnover_not_read)
     # TABLE 5.1 IS THE SCREEN'S OWN INTEREST, not a second working of it (POST-A-763).
     # A quarter's file carries the quarter's LAST month (`ReturnPeriod.payload_period`), never the storage key.
     payload = result.as_gstn_payload(
@@ -3524,8 +3530,9 @@ def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
                     db, firm_id, client_id, start))
         except Exception:  # noqa: BLE001 — a missing table or a failed read
             # must not take the whole return down: the requirement is then
-            # reported as not known, which is exactly the state this resolves.
+            # not known, and the return says it is because the read failed.
             aggregate_turnover_paise = None
+            validation.append(ValidationError("aggregate_turnover", TURNOVER_NOT_READ, severity="warning"))
 
     # TABLE 13's CANCELLED DOCUMENTS (GST-18). Fetched here rather than derived
     # in the builder, which is given the posted-and-issued documents only —

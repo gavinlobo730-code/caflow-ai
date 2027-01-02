@@ -218,9 +218,9 @@ LATEST_VERIFIED_FY = "2026-27"
 
 
 def entity_rates_for(fy: Optional[str] = None) -> EntityTaxRates:
-    from domain.income_tax.statutory_rates import current_fy
-    fy = fy or current_fy()
-    return RATES_BY_FY.get(fy, RATES_BY_FY[LATEST_VERIFIED_FY])
+    """The year's own rates, or what the law puts in their place until its Finance Act is in force; any other year is refused (`year_to_work_at`)."""
+    from domain.income_tax.statutory_rates import year_to_work_at
+    return RATES_BY_FY[year_to_work_at(fy, RATES_BY_FY, "firm and company rates")]
 
 
 def turnover_reference_fy(fy: str, rates: Optional[EntityTaxRates] = None) -> str:

@@ -1305,23 +1305,16 @@ something is not on this list, it does not need an annual edit.
 
 ### The trap that makes this list necessary
 
-Every rate lookup falls back rather than failing:
+Every rate lookup fell back rather than failing: a year not held was worked at
+another year's rates, **a confidently wrong number**. Since 2-1-2027 (POST-A-998)
+a year not held is REFUSED in words (`statutory_rates.YearNotHeld`, a 422 on any
+route), with the two exceptions the law itself makes: the year straight after the
+last one held, whose Finance Act is awaited (s.530 of the 2025 Act; the answer
+says it is not final), and TDS, whose table stands until an Act changes it. So on
+1 April every screen still works, at LAST year's rates: that is why this has to be
+a checklist someone works through.
 
-```python
-def rates_for(fy):
-    if fy in RATES_BY_FY:
-        return RATES_BY_FY[fy]
-    return RATES_BY_FY[LATEST_VERIFIED_FY]   # <- silently LAST year's rates
-```
-
-`entity_rates`, `presumptive`, `minimum_tax`, `section_rates` and `cii_for` all
-do the same. So a missing year is **not an error — it is a confidently wrong
-number**, computed at last year's rates and presented with no warning. That is
-the whole reason this has to be a checklist someone works through, rather than
-something that surfaces on its own.
-
-That trap was live until 2026-09-08 and is now closed, but read what actually
-happened, because the fallback was the SECOND problem. `CII_BY_FY` stopped at
+Read what happened with the index, because the fallback was the SECOND problem. `CII_BY_FY` stopped at
 2025-26 and held **380** for it — and 380 was itself wrong; six independent
 sources say **376**. So `cii_for("2026-27")` returned last year's index AND
 last year's index was a figure nobody had checked. Both are fixed: 2025-26 is
@@ -1450,7 +1443,7 @@ code REFUSES rather than guessing, and the refusal comes back as a named gap in
 the response. Adding any of them is a human step, like the ITR schemas.
 
 **§89 also refuses a year the rate registry does not hold**, and that is worth
-knowing: `rates_for()` substitutes `LATEST_VERIFIED_FY` for a missing year, and
+knowing: `rates_for()` works the year that awaits its Finance Act at the year before's, and
 §89 is a comparison of years AT THEIR OWN RATES — so a substitute makes the
 whole relief a fiction that looks entirely reasonable. Rates are held from FY
 2015-16 (`earlier_year_rates` before FY 2021-22, for s.89 alone); an earlier arrear is refused.

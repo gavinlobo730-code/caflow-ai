@@ -774,7 +774,7 @@ function openStockForm(kind) {
     stub.route({ method: "POST", re: /api\/inventory\/items\/sc1\/(adjust|writedown)$/, reply: () => ok({ id: "mv-1" }) });
     await page.goto(env.at("/inventory/"), { waitUntil: "networkidle" });
     await page.getByRole("button", { name: kind === "adjust" ? "Adjust" : "Write down", exact: true }).first().click();
-    if (kind === "adjust") { await page.getByLabel("Quantity", { exact: true }).fill("2"); await page.getByLabel("Reason", { exact: true }).selectOption("damage"); }
+    if (kind === "adjust") { await page.getByLabel("Quantity", { exact: true }).fill("2"); await page.getByLabel("Direction", { exact: true }).selectOption("decrease"); await page.getByLabel("Reason", { exact: true }).selectOption("damage"); }
     else await page.getByLabel("Net realisable value / unit (₹)").fill("200");
   };
 }
@@ -1981,7 +1981,7 @@ const openLeaveHoliday = async (env) => {
   await page.getByRole("region", { name: "Holidays" }).getByLabel("Holiday", { exact: true }).fill("Diwali");
 };
 
-export const openGratuityProvision = async (env, { put } = {}) => {
+export const openGratuityProvision = async (env, { put, said = true } = {}) => {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { year_end: ["read", "write", "approve"], payroll: ["read", "write"], accounting: ["read", "write"] } }) });
   stub.route({ method: "GET", re: /api\/year-end\/engagements\/eng-1$/, reply: () => ok({ id: "eng-1", client_id: CLIENT_ID, financial_year: "2025-26", status: "draft", version: 1, created_at: "2026-04-05T00:00:00Z", updated_at: "2026-04-05T00:00:00Z" }) });
@@ -1994,6 +1994,7 @@ export const openGratuityProvision = async (env, { put } = {}) => {
   await page.goto(env.at("/year-end/eng-1/?tab=checklist"), { waitUntil: "networkidle" });
   const panel = page.getByRole("region", { name: "Gratuity owed to the staff", exact: true });
   await panel.getByRole("button", { name: "Answer it", exact: true }).click();
+  if (!said) return panel;
   await panel.getByLabel("What this year's accounts carry", { exact: true }).selectOption("actuary");
   await panel.getByLabel("Gratuity owed at the year end (₹)", { exact: true }).fill("5,00,000");
   await panel.getByLabel("Valued by", { exact: true }).fill("A Rao, FIAI");

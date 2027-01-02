@@ -28,6 +28,12 @@ async function atTheAdjustment(env, reply) {
   await page.goto(env.at("/inventory/"), { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Adjust", exact: true }).first().click();
   const box = page.getByRole("dialog", { name: /Adjust Stock/ });
+  // A write-off and a surplus are opposite entries: which one is asked before its reason can be (POST-A-998).
+  assert.equal(await box.getByLabel("Direction").inputValue(), "", "the form picked a write-off for the person");
+  await box.getByLabel("Quantity").fill("12");
+  await box.getByRole("button", { name: "Save Adjustment" }).click();
+  await box.getByText("Say whether the stock went down or up.").waitFor();
+  await box.getByLabel("Direction").selectOption("decrease");
   await box.getByLabel("Reason").selectOption("damage");
   await box.getByLabel("Quantity").fill("12");
   return box;

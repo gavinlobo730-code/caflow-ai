@@ -12103,11 +12103,12 @@ export type CapacityRiskPayload = {
   obligations_folded_into_tasks: number;
   median_week_items: number | null;
   peak_weeks: string[];
-  /** Headcount and configured hours, BESIDE the load and never multiplied into
-   *  it: `max_concurrent_tasks` is a limit on what may be open, not a weekly
-   *  throughput. */
+  /** Headcount and the hours somebody recorded for them (null where nobody's are), BESIDE the load and never
+   *  multiplied into it: `max_concurrent_tasks` is a limit on what may be open, not a weekly throughput. */
   people: number;
-  configured_weekly_hours: number;
+  configured_weekly_hours: number | null;
+  /** How many of them have no weekly hours recorded. Absent from an older server. */
+  people_without_hours?: number;
   peak_multiple: number;
   not_forecast: string[];
 };

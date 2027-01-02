@@ -83,8 +83,6 @@ from dataclasses import dataclass, field
 from typing import Optional
 from domain.money_sentence import rupee_text
 
-VERIFIED = False
-
 TABLE_7_NOT_BUILT = (
     "Table 7 (TDS/TCS credit received) is populated by the portal itself "
     "from GSTR-7/GSTR-8 filed by others against this GSTIN — nothing here "

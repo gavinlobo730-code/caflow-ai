@@ -508,15 +508,18 @@ def test_every_nature_carries_the_provision_it_comes_from():
 def test_the_resolution_reports_which_year_it_priced_on():
     r = resolve_section_195(amount_paise=TEN_LAKH, nature="royalty", fy="2025-26")
     assert r.fy == "2025-26" and r.rates_verified is True
-    # A year the registry does not hold is priced on another year's figures,
-    # and `.fy` names that other year rather than the one asked about (the
-    # 27Q warning asks rates_are_verified(fy) for the year itself; see below).
-    r = resolve_section_195(amount_paise=TEN_LAKH, nature="royalty", fy="2019-20",
+    # A year after the last one held is priced on the last one's figures, and
+    # `.fy` names that year rather than the one asked about (the 27Q warning
+    # asks rates_are_verified(fy) for the year itself; see below).
+    r = resolve_section_195(amount_paise=TEN_LAKH, nature="royalty", fy="2027-28",
                             payee_class="foreign_company")
-    assert r.fy == LATEST_VERIFIED_FY != "2019-20"
+    assert r.fy == LATEST_VERIFIED_FY != "2027-28"
     # ... and it does not call those figures verified: the flag is asked of the
     # year requested, never of the year whose table was used (POST-A-732).
     assert r.rates_verified is False
+    # A year before the first one held has no figure (POST-A-998).
+    with pytest.raises(ValueError, match="section 195 rates for FY 2019-20 are not held, so no tax is worked out"):
+        resolve_section_195(amount_paise=TEN_LAKH, nature="royalty", fy="2019-20", payee_class="foreign_company")
 
 
 # ── Saying so where the money moves ─────────────────────────────────────────

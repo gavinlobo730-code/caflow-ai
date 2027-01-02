@@ -163,21 +163,12 @@ PROVISO_OF_2017_LIMIT_PAISE = 2 * CRORE_PAISE
 #: The first year taxed under the Income-tax Act 2025, whose s.63(2) excludes a declaration as per s.58(2) or s.61(2).
 ACT_2025_FROM_FY = "2026-27"
 
-_FALLBACK_FY = "2025-26"
-
 
 def thresholds_for(fy: Optional[str] = None) -> TaxAuditThresholds:
-    """Thresholds for `fy`, falling back to the earliest seeded year.
-
-    The fallback carries the same hazard every registry in this codebase
-    carries and CLAUDE.md records: a year that is not held comes back with
-    another year's figures and no warning. `answer()` states the FY it used
-    and caveats an unheld year, so the warning travels with the answer rather
-    than living only here.
-    """
-    from domain.income_tax.statutory_rates import current_fy
-    fy = fy or current_fy()
-    return THRESHOLDS_BY_FY.get(fy, THRESHOLDS_BY_FY[_FALLBACK_FY])
+    """Thresholds for `fy`, or the latest year's for the year that awaits its Finance Act, which `answer()` states and caveats. Any other
+    year is refused (`year_to_work_at`): FY 2017-18 used to be answered with FY 2025-26's limits."""
+    from domain.income_tax.statutory_rates import year_to_work_at
+    return THRESHOLDS_BY_FY[year_to_work_at(fy, THRESHOLDS_BY_FY, "tax-audit limits")]
 
 
 #: The limbs this module does not test, and what each would need. Emitted with

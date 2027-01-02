@@ -281,7 +281,7 @@ def test_a_members_capacity_is_set_with_the_privileged_client(capacity):
 @pytest.mark.parametrize("user_id", ["U2", "nobody"])
 def test_capacity_for_someone_who_is_not_a_member_of_the_firm_is_refused(capacity, user_id):
     with pytest.raises(ValueError):
-        capacity_mod.capacity_repo.upsert("F1", user_id, {})
+        capacity_mod.capacity_repo.upsert("F1", user_id, {"weekly_capacity_hours": 30, "max_concurrent_tasks": 9})
     assert capacity.rows("user_capacity") == []
 
 

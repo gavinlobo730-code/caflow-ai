@@ -93,10 +93,9 @@ from typing import Optional
 from core.ist_clock import fy_quarters, ist_fy_label
 from domain.gst.registrations import FILING_FREQUENCIES, MONTHLY, QUARTERLY
 
-#: The windows below are the Act's and are written from the notifications
-#: named in the header rather than read off them, because egress is refused
-#: here. A test pins every one.
-VERIFIED = False
+#: Read on 2-1-2027 (POST-A-998) in the stored texts, and a test holds the words: a quarter is section 2(92)'s, and who may take one, from when and until when is
+#: Notification 84/2020-Central Tax with Rule 61A. It stood here as written from knowledge because the notifications could not be opened then.
+VERIFIED = True
 
 
 @dataclass(frozen=True)

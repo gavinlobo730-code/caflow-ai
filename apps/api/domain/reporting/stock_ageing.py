@@ -28,8 +28,9 @@ CONTRADICTION
 
     Goods leave a godown oldest-first whether or not the books cost them that
     way. A weighted-average client does not sell its newest stock first; it
-    just values the issue at a blended figure. So the consumption assumption
-    here is FIFO for every client, and `domain/inventory/costing.py` is
+    just values the issue at a blended figure. So the basis of this report is
+    FIFO for every client, and every answer says it is the basis and that the
+    ledger does not record which units left (POST-A-998). `domain/inventory/costing.py` is
     untouched — a test asserts this module never reads the costing policy and
     that module never reads these buckets.
 
@@ -127,10 +128,11 @@ VALUE_IS_PRO_RATED = (
 )
 
 AGEING_IS_FIFO_WHATEVER_THE_POLICY = (
-    "Ageing assumes goods leave oldest-first, for every client, whatever cost "
-    "formula their books use. That is a physical assumption about the godown "
-    "and not a cost assignment: AS-2 paragraph 16's choice governs what an "
-    "issue is valued at, not which carton was carried out."
+    "This report is made on the first-in-first-out basis for every client: the "
+    "goods that came in first are counted as the goods that went out first. The "
+    "stock ledger records how much left and not which units, so a physical count "
+    "is what shows whether older goods are still there. It is not the cost "
+    "formula: AS-2 paragraph 16's choice governs what an issue is valued at."
 )
 
 NO_PROVISION_IS_COMPUTED = (

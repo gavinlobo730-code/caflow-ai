@@ -18,6 +18,8 @@ being written down:
           available only while 10 or fewer goods carriages are owned.
 """
 
+import pytest
+
 from domain.income_tax.itr_engine import ITRComputeRequest, ITREngine
 from domain.income_tax.presumptive import (
     CRORE_PAISE, LAKH_PAISE, GoodsCarriage, compute_44ad, compute_44ada,
@@ -213,8 +215,11 @@ def test_tax_year_2026_27_is_verified_and_unchanged():
         {k: v for k, v in prior.__dict__.items() if k not in ("fy", "verified")}
 
 
-def test_a_year_beyond_the_registry_falls_back_rather_than_failing():
-    assert limits_for("2099-00").fy == "2026-27"
+def test_only_the_year_that_awaits_its_finance_act_takes_another_years_limits():
+    assert limits_for("2027-28").fy == "2026-27"
+    for fy in ("2099-00", "2020-21"):
+        with pytest.raises(ValueError, match=f"No presumptive limits are held for FY {fy}"):
+            limits_for(fy)
 
 
 # ── Wired into the return ────────────────────────────────────────────────────

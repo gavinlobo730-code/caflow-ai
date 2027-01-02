@@ -78,7 +78,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-from domain.income_tax.statutory_rates import current_fy
+from domain.income_tax.statutory_rates import YearNotHeld, current_fy
 
 
 # ── Natures of income s.195 can be resolved for ──────────────────────────────
@@ -589,13 +589,16 @@ def coverage() -> list[dict]:
 def rates_for(fy: str | None = None) -> FY195Rates:
     """The s.195 rates for one FY.
 
-    Falls back to LATEST_VERIFIED_FY for a year the registry does not hold —
-    the same shape as every other rate registry here, and the same trap
-    CLAUDE.md warns about: a missing year is not an error, it is last year's
-    rates returned confidently. `.fy` on the result tells you which year you
-    actually got.
+    A year AFTER the last one held takes the last one's, and
+    `rates_are_verified` is how the caller learns nobody has read its Finance
+    Act; `.fy` on the result tells you which year you actually got. A year
+    BEFORE the first one held is refused (POST-A-998): another year's "rates in
+    force" are not its law.
     """
     key = fy or current_fy()
     if key in RATES_BY_FY:
         return RATES_BY_FY[key]
+    if key < min(RATES_BY_FY):
+        raise YearNotHeld(f"The section 195 rates for FY {key} are not held, so no tax is worked out for it. The years held are FY {min(RATES_BY_FY)} to "
+                         f"FY {max(RATES_BY_FY)}.")
     return RATES_BY_FY[LATEST_VERIFIED_FY]

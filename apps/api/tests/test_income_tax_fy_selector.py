@@ -22,6 +22,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import routers.income_tax as it_router
 from models.income_tax_requests import ComputeITRRequest
+import pytest
+
 from domain.income_tax.statutory_rates import LATEST_VERIFIED_FY, RATES_BY_FY, current_fy
 
 CALLER = {"firm_id": "firm-1", "id": "u1"}
@@ -43,10 +45,10 @@ def test_omitted_fy_defaults_to_current_fy(monkeypatch):
 def test_an_omitted_year_the_registry_does_not_hold_yet_is_said_and_never_called_checked(monkeypatch):
     """1 April of a year whose Finance Act has not been entered: the rates used are last year's, and the answer says so as it does when the year is named."""
     for module in ("domain.income_tax.statutory_rates", "domain.income_tax.itr_engine"):
-        monkeypatch.setattr(f"{module}.current_fy", lambda: "2041-42")
-    omitted, named = _compute()["data"], _compute(fy="2041-42")["data"]
+        monkeypatch.setattr(f"{module}.current_fy", lambda: "2027-28")
+    omitted, named = _compute()["data"], _compute(fy="2027-28")["data"]
     assert (omitted["fy"], omitted["rates_verified"]) == (named["fy"], named["rates_verified"]) == (LATEST_VERIFIED_FY, False)
-    assert omitted["warnings"] == named["warnings"] and any("2041-42" in w for w in omitted["warnings"])
+    assert omitted["warnings"] == named["warnings"] and any("2027-28" in w for w in omitted["warnings"])
 
 
 def test_explicit_previous_fy_is_respected():
@@ -117,13 +119,10 @@ def test_the_current_year_is_named_so_the_picker_can_default_to_it():
     assert out["data"]["current_fy"] == current_fy()
 
 
-def test_an_unregistered_year_still_reports_the_year_it_actually_used():
-    """The engine's own honesty, pinned. The substitution is defensible for a
-    FUTURE year; what was not defensible was the screen hiding it."""
+def test_an_unregistered_year_has_no_computation_and_the_one_that_awaits_its_act_reports_the_year_it_used():
+    """It was worked at another year's rates and said so; since POST-A-998 it is refused. The law itself makes the one exception."""
     from domain.income_tax.itr_engine import ITREngine, ITRComputeRequest
-    r = ITREngine().compute(ITRComputeRequest(gross_salary_paise=10_00_000_00,
-                                              fy="2019-20"))
-    assert r.fy in RATES_BY_FY
-    assert r.fy != "2019-20", (
-        "a year with no rate table cannot report itself as the year computed"
-    )
+    with pytest.raises(ValueError, match="No income-tax rates are held for FY 2019-20, so nothing is worked out for it"):
+        ITREngine().compute(ITRComputeRequest(gross_salary_paise=10_00_000_00, fy="2019-20"))
+    r = ITREngine().compute(ITRComputeRequest(gross_salary_paise=10_00_000_00, fy="2027-28"))
+    assert r.fy in RATES_BY_FY and r.fy != "2027-28", "a year with no rate table cannot report itself as the year computed"

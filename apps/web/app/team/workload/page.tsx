@@ -25,7 +25,8 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { Input } from "@/components/ui/field";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
-function UtilisationBar({ pct }: { pct: number }) {
+function UtilisationBar({ pct }: { pct: number | null }) {
+  if (pct === null) return <p className="text-2xs text-state-attention">Weekly hours and task limit are not recorded, so there is no utilisation. Record them with the pencil.</p>;
   const clamped = Math.min(100, Math.max(0, pct));
   const color =
     clamped > 90 ? "bg-sev-critical" :
@@ -53,8 +54,8 @@ function CapacityModal({ member, onClose, onSaved }: {
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [weeklyHours, setWeeklyHours] = useState(String(member.weekly_capacity_hours));
-  const [maxTasks, setMaxTasks] = useState(String(member.max_concurrent_tasks));
+  const [weeklyHours, setWeeklyHours] = useState(member.weekly_capacity_hours === null ? "" : String(member.weekly_capacity_hours));
+  const [maxTasks, setMaxTasks] = useState(member.max_concurrent_tasks === null ? "" : String(member.max_concurrent_tasks));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -157,8 +158,9 @@ function MemberCard({ member, onEditCapacity }: { member: WorkloadMember; onEdit
 
         <UtilisationBar pct={member.utilisation_pct} />
         <p className="text-2xs text-ps-label">
-          {fmtHours(member.minutes_logged_this_week)} logged of {member.weekly_capacity_hours}h weekly capacity
-          · max {member.max_concurrent_tasks} tasks
+          {member.weekly_capacity_hours === null
+            ? `${fmtHours(member.minutes_logged_this_week)} logged this week`
+            : `${fmtHours(member.minutes_logged_this_week)} logged of ${member.weekly_capacity_hours}h weekly capacity · max ${member.max_concurrent_tasks} tasks`}
         </p>
         {/* What their open work is EXPECTED to take, where anybody estimated it —
             the recorded minutes are the server's total and the tasks that carry
@@ -267,7 +269,8 @@ function CapacityRiskPanel() {
           <div className="text-right shrink-0">
             <p className="text-xs text-ps-label">
               {risk.people} {risk.people === 1 ? "person" : "people"} ·{" "}
-              {risk.configured_weekly_hours}h configured a week
+              {risk.configured_weekly_hours === null ? "no weekly hours recorded" : `${risk.configured_weekly_hours}h recorded a week`}
+              {risk.configured_weekly_hours !== null && (risk.people_without_hours ?? 0) > 0 ? ` · ${risk.people_without_hours} with none recorded` : ""}
             </p>
             {risk.overdue_items > 0 && (
               <p className="text-xs text-state-problem mt-0.5">
@@ -498,7 +501,7 @@ export default function WorkloadPage() {
             <Card>
               <CardContent className="py-4">
                 <p className="text-xs text-ps-label">Avg Utilisation</p>
-                <p className="text-2xl font-bold text-ps-ink mt-1">{workload.avg_utilisation_pct}%</p>
+                <p className="text-2xl font-bold text-ps-ink mt-1">{workload.avg_utilisation_pct === null ? "—" : `${workload.avg_utilisation_pct}%`}</p>
                 {workload.utilisation_counts && <p className="text-3xs text-ps-hint mt-1">{workload.utilisation_counts}</p>}
               </CardContent>
             </Card>

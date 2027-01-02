@@ -225,16 +225,16 @@ def test_rate_basis_names_the_non_individual_limb_and_the_pan_character(app_db):
 
 def test_rate_basis_explains_the_default_when_there_is_no_pan(app_db):
     """A freshly-typed vendor with no matching record must not silently get
-    the higher rate with no statement of why — the finding's own complaint."""
+    the higher rate with no statement of why — the finding's own complaint. It used to name "the non-individual rate", which is 2% here, beside a tax of 20%."""
     app, _ = app_db
     d = _post(app, section="194C", deductee_pan=None,
               payment_amount_paise=5_00_000_00).json()["data"]
     basis = d["explain"]["rate_basis"]
-    assert "non-individual" in basis
-    assert "no PAN is on file" in basis
-    # No PAN also floors the section itself is silent about — but the rate
-    # story is the individual/company limb, told apart from s.206AA's floor.
-    assert d["tds_rate_pct"] == 20.0  # s.206AA floor, still named separately
+    assert "non-individual" not in basis
+    assert "no PAN is on file" in basis and "20%, whichever is higher" in basis
+    assert d["tds_rate_pct"] == 20.0
+    bought = _post(app, section="194Q", deductee_pan=None, payment_amount_paise=60_00_000_00).json()["data"]
+    assert "5%, whichever is higher" in bought["explain"]["rate_basis"]
 
 
 # ── the aggregate, which the browser had no notion of ────────────────────────

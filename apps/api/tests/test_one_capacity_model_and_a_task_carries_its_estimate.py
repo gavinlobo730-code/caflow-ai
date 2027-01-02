@@ -33,6 +33,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 import pytest
+from pydantic import ValidationError
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -407,6 +408,31 @@ def test_each_person_carries_what_their_open_work_is_expected_to_take(db, monkey
     assert asha["estimated_open_minutes"] == 240, "recorded estimates, open tasks only"
     assert asha["open_tasks_without_estimate"] == 1, "counted, never averaged over"
     assert asha["weekly_capacity_hours"] == 45, "the capacity is the configured one, not a role constant"
+
+
+def test_a_person_whose_week_nobody_recorded_has_no_utilisation_and_is_in_no_average(db, monkeypatch):
+    """Ravi has no capacity row. Forty hours and fifteen tasks were filled in for them, so sixteen open tasks read "overloaded" and none read "underutilised"
+    (POST-A-998). Overdue work still says so: it is measured against nothing anybody has to record."""
+    for d in range(16):
+        _task(db, days=4000 + d, assignee="u2")     # not late on any day this test runs
+    monkeypatch.setattr(wl, "_get_db", lambda: db)
+    _configured(monkeypatch)
+    out = _app(wl).get("/api/workload").json()["data"]
+    ravi = _member(out, "u2")
+    assert (ravi["weekly_capacity_hours"], ravi["max_concurrent_tasks"], ravi["utilisation_pct"]) == (None, None, None)
+    assert (ravi["is_overloaded"], ravi["is_underutilised"]) == (False, False) and ravi["active_tasks"] == 16
+    assert out["avg_utilisation_pct"] == _member(out, "u1")["utilisation_pct"] and out["members_without_capacity"] == len(out["members"]) - 1 >= 1
+    for _ in range(4):
+        _task(db, days=-3, assignee="u2")
+    assert _member(_app(wl).get("/api/workload").json()["data"], "u2")["is_overloaded"] is True
+    monkeypatch.setattr(wl.capacity_repo, "capacity_map", lambda firm_id: {})
+    assert _app(wl).get("/api/workload").json()["data"]["avg_utilisation_pct"] is None
+
+
+def test_hours_and_a_limit_are_recorded_together_and_neither_is_filled_in():
+    for half in ({"weekly_capacity_hours": 30}, {"max_concurrent_tasks": 9}):
+        with pytest.raises(ValidationError, match="Field required"):
+            wl.CapacityUpdate(user_id="u2", **half)
 
 
 def test_a_person_carries_their_open_tasks_earliest_due_first_and_bounded(db, monkeypatch):

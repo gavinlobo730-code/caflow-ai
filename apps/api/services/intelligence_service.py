@@ -375,7 +375,7 @@ def compute_workload_insights(firm_id: str) -> dict:
     """Team workload insights built on the capacity-aware workload engine."""
     from repositories.user_repository import user_repo
     from repositories.task_repository import task_repo
-    from repositories.capacity_repository import capacity_repo, DEFAULT_MAX_TASKS
+    from repositories.capacity_repository import capacity_repo
 
     users = user_repo.find_all(firm_id=firm_id)
     tasks = task_repo.find_all(firm_id=firm_id)
@@ -392,8 +392,9 @@ def compute_workload_insights(firm_id: str) -> dict:
     for u in users:
         uid = u["id"]
         active = per_user.get(uid, 0)
-        max_tasks = capacity_map.get(uid, {}).get("max_concurrent_tasks", DEFAULT_MAX_TASKS)
-        if active > max_tasks:
+        cap = capacity_map.get(uid)             # a person with no row has no limit to be over (POST-A-998)
+        max_tasks = int(cap["max_concurrent_tasks"]) if cap else None
+        if max_tasks is not None and active > max_tasks:
             insights.append({
                 "type": "overload",
                 "user_id": uid,

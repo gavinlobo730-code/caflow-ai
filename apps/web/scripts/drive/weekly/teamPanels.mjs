@@ -16,8 +16,10 @@
  *      gives focus back to the row's Open button; with something typed Escape asks first, Escape on the question dismisses the question
  *      ALONE, and the sheet and what was typed are still there.
  *
- * Edit Capacity needs the workload the browser assembles from several tables and is not driven here. The tick screen inside Member
- * access is the weekly `ticks` group's, on the same build.
+ *   5. on Team Workload a person whose hours and task limit nobody recorded has no utilisation, the average leaves them out, and the pencil
+ *      opens on empty boxes that are asked for.
+ *
+ * The tick screen inside Member access is the weekly `ticks` group's, on the same build.
  *
  * No scenario asserts a date of its own, so none has a zone.
  */
@@ -66,7 +68,37 @@ async function tabStaysInside(page, dialog, n, what) {
   }
 }
 
+const person = (over) => ({ user_id: "u-2", user_name: "Dev Mehta", user_email: "dev@firm.example", role: "Executive", active_tasks: 3, overdue_tasks: 0, due_this_week: 1,
+  completed_this_week: 2, weekly_capacity_hours: 40, max_concurrent_tasks: 8, minutes_logged_this_week: 600, utilisation_pct: 25, is_overloaded: false,
+  is_underutilised: false, estimated_open_minutes: 0, open_tasks_without_estimate: 3, open_tasks: [], ...over });
+
 export const scenarios = [
+  {
+    id: "a-person-whose-week-nobody-recorded-has-no-utilisation",
+    title: "Team > Workload: a person with no hours and task limit recorded shows none, the average is a dash where nobody has any, and the pencil asks for both",
+    async run(env) {
+      const { page, stub } = env;
+      teamReads(env);
+      const unsaid = person({ weekly_capacity_hours: null, max_concurrent_tasks: null, utilisation_pct: null });
+      stub.route({ method: "GET", re: /\/api\/workload$/, reply: () => ok({ members: [unsaid], total_active_tasks: 3, total_overdue_tasks: 0, overloaded_count: 0,
+        underutilised_count: 0, avg_utilisation_pct: null, members_without_capacity: 1 }) });
+      stub.route({ method: "PUT", re: /\/api\/workload\/capacity$/, reply: () => ok({ capacity: {} }) });
+      await page.goto(`${env.base}/team/workload/`, { waitUntil: "networkidle" });
+      await page.getByText("Weekly hours and task limit are not recorded, so there is no utilisation.", { exact: false }).waitFor();
+      assert.equal(await page.getByText("null", { exact: false }).count(), 0, "an unrecorded figure was written as the word null");
+      await page.getByText("10h logged this week", { exact: true }).waitFor();
+      await page.locator('button[title="Edit capacity"]').first().click();
+      const box = page.getByRole("dialog", { name: /^Edit Capacity — / });
+      assert.deepEqual([await box.getByLabel("Weekly Hours").inputValue(), await box.getByLabel("Max Concurrent Tasks").inputValue()], ["", ""], "a week was filled in for somebody");
+      await box.getByRole("button", { name: "Save", exact: true }).click();
+      await box.getByText("Enter valid values (minimum 1)").waitFor();
+      await box.getByLabel("Weekly Hours").fill("24");
+      await box.getByLabel("Max Concurrent Tasks").fill("6");
+      await box.getByRole("button", { name: "Save", exact: true }).click();
+      await until(() => stub.writesTo(/\/api\/workload\/capacity$/, "PUT").length === 1, "the capacity to be sent");
+      assert.deepEqual(JSON.parse(stub.writesTo(/\/api\/workload\/capacity$/, "PUT")[0].body), { user_id: "u-2", weekly_capacity_hours: 24, max_concurrent_tasks: 6 });
+    },
+  },
   {
     id: "the-team-row-menu-opens-from-the-keyboard-and-gives-focus-back",
     title: "Team > a member's actions: opened from the keyboard, focus is on the first action; Escape closes it and focus is back on the row's button; nothing covers the window while it is open",

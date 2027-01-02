@@ -23,7 +23,7 @@ test("the browser works out nothing and states no rule of its own", () => {
 
 test("payroll's figure is offered only to someone who may read payroll, and is recorded only once it has been seen", () => {
   assert.match(panel, /filter\(\(k\) => k !== "formula" \|\| maySeePay\)/);
-  assert.match(panel, /disabled=\{busy \|\| \(basis === "formula" && !working\)\}/);
+  assert.match(panel, /disabled=\{busy \|\| basis === "" \|\| \(basis === "formula" && !working\)\}/);
 });
 
 test("a year that still asks is red, and the notice is silent where nothing is asked", () => {

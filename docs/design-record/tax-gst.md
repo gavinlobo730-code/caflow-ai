@@ -687,6 +687,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   three months because nothing records what was furnished. Rule 43's own working stays
   MONTHLY and says why: whether 43(1)(c)'s one-sixtieth tax period is the
   quarter was not settled here.
+  **THE WINDOWS WERE READ** on 2-1-2027 (POST-A-998): section 2(92), Notification 84/2020-Central Tax and Rule 61A are stored and a test holds their words, so
+  `return_period.VERIFIED` is true. `gstr4_annual` had such a flag and nothing read it; it is gone.
 
 - **THE INVOICE FURNISHING FACILITY IS ONE CALENDAR MONTH AT A TIME, FOR
   REGISTERED RECIPIENTS ONLY, AND STORES NOTHING** (Rule 59(2) with Rule 61A).
@@ -1017,6 +1019,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   **`filed_on` is OPTIONAL everywhere it appears** — a return being prepared
   has no filing date, and defaulting to today would put a figure on Table 5.1
   that changes every day the return is not filed.
+  **A TURNOVER THAT COULD NOT BE READ IS NOT ONE NOBODY RECORDED** (POST-A-998, 2-1-2027). A failed read came back as None, which every sentence below it says is
+  "not recorded". Both returns say the read failed (`gst_return_service.TURNOVER_NOT_READ`) and to open the return again before recording anything.
 
 - **COMPENSATION CESS HAS TWO LIMBS, ITS OWN LEDGERS, AND IS NEVER PART OF
   `total_gst_paise`.** GST (Compensation to States) Act 2017 §8(2) levies "on

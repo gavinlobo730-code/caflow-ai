@@ -219,12 +219,14 @@ def test_an_unverified_year_says_so_on_the_answer(monkeypatch):
     assert any("not been confirmed" in c for c in a.caveats)
 
 
-def test_a_year_the_registry_does_not_hold_is_named_rather_than_silently_substituted():
-    """The fallback trap CLAUDE.md records: a missing year comes back with
-    another year's figures. The answer states which year it used."""
-    a = ta.answer(nature="business", turnover_paise=2 * CRORE, financial_year="2031-32")
-    assert a.financial_year == "2025-26"
-    assert any("No §44AB figures are held for FY 2031-32" in c for c in a.caveats)
+def test_only_the_year_that_awaits_its_finance_act_is_answered_at_another_years_limits():
+    """The fallback trap CLAUDE.md records: a missing year came back with another year's figures. Every other year is refused (POST-A-998), and the one the
+    law works at the year before's says which year it used."""
+    a = ta.answer(nature="business", turnover_paise=2 * CRORE, financial_year="2027-28")
+    assert a.financial_year == "2026-27"
+    assert any("No §44AB figures are held for FY 2027-28" in c for c in a.caveats)
+    with pytest.raises(ValueError, match="No tax-audit limits are held for FY 2031-32, so nothing is worked out for it"):
+        ta.answer(nature="business", turnover_paise=2 * CRORE, financial_year="2031-32")
 
 
 def test_a_negative_turnover_is_refused():

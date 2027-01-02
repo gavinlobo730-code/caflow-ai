@@ -220,18 +220,17 @@ LATEST_VERIFIED_FY = "2026-27"
 
 
 def minimum_tax_rates_for(fy: Optional[str] = None) -> MinimumTaxRates:
-    from domain.income_tax.statutory_rates import current_fy
-    fy = fy or current_fy()
-    return RATES_BY_FY.get(fy, RATES_BY_FY[LATEST_VERIFIED_FY])
+    """The year's own figures, or the latest year's for the year that awaits its Finance Act; any other year is refused (`year_to_work_at`)."""
+    from domain.income_tax.statutory_rates import year_to_work_at
+    return RATES_BY_FY[year_to_work_at(fy, RATES_BY_FY, "minimum-tax rates")]
 
 
 def year_not_held(fy: Optional[str] = None) -> Optional[str]:
     """The sentence a minimum-tax answer carries when it was asked for a year this module holds no figures for, or None.
 
-    `minimum_tax_rates_for` answers such a year with the latest held one, and FY 2026-27's MAT is 14 per cent with no credit
-    under the 2025 Act, so an earlier year's book profit was charged at a rate and under credit rules that are not that year's
-    while the answer said nothing (the no-assumption sweep, POST-A-732, code.md P2-3). The rate and the credit of an unheld year
-    are not stated here: they are that year's Finance Act's, which is not held."""
+    An earlier year's book profit was once charged at FY 2026-27's 14 per cent with no credit, which is not that year's law, and the answer
+    said nothing (POST-A-732, code.md P2-3); then it said so beside the figure. Since POST-A-998 `minimum_tax_rates_for` refuses such a
+    year, and this is left for the one that awaits its Finance Act, whose rate and credit are not stated here."""
     from domain.income_tax.statutory_rates import current_fy
     asked = fy or current_fy()
     if asked in RATES_BY_FY:

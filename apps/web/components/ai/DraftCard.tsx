@@ -28,7 +28,7 @@ import type { Body } from "@/lib/api/contract";
 
 interface Party { id: string; name: string; gstin?: string | null }
 interface Line {
-  what: string | null; service_catalogue_id: string | null; item_name: string | null; quantity: string; amount_paise: number | null; for_one: boolean; includes_gst: boolean; gst_percent_said: string | null;
+  what: string | null; service_catalogue_id: string | null; item_name: string | null; quantity: string; amount_paise: number | null; for_one: boolean | null; includes_gst: boolean | null; gst_percent_said: string | null;
   description: string | null; hsn_sac: string | null; gst_rate_bps: number | null; rate_paise: number | null; taxable_paise: number | null; tax_paise: number | null;
 }
 interface Totals { taxable_paise: number; cgst_paise: number; sgst_paise: number; igst_paise: number; total_paise: number; inter_state: boolean | null; why: string | null }
@@ -67,11 +67,11 @@ function Notes({ lines }: { lines: string[] }) {
 // ── a sales invoice ──────────────────────────────────────────────────────────
 
 /** A line as the boxes hold it. The amount and the quantity stay text until they are read. */
-interface TypedLine { item: Party | null; what: string; quantity: string; amount: string; forOne: boolean; includesGst: boolean; percentSaid: string | null }
+interface TypedLine { item: Party | null; what: string; quantity: string; amount: string; forOne: boolean | null; includesGst: boolean | null; percentSaid: string | null }
 
 const typedOf = (l: Line): TypedLine => ({
   item: l.service_catalogue_id ? { id: l.service_catalogue_id, name: l.item_name ?? "" } : null, what: l.what ?? "", quantity: String(l.quantity ?? "1"),
-  amount: l.amount_paise === null ? "" : rupeeInputFromPaise(l.amount_paise), forOne: l.for_one !== false, includesGst: l.includes_gst === true, percentSaid: l.gst_percent_said ?? null,
+  amount: l.amount_paise === null ? "" : rupeeInputFromPaise(l.amount_paise), forOne: l.for_one ?? null, includesGst: l.includes_gst ?? null, percentSaid: l.gst_percent_said ?? null,
 });
 
 function InvoiceCard({ clientId, draft }: { clientId: string; draft: InvoiceDraft }) {
@@ -183,11 +183,11 @@ function InvoiceCard({ clientId, draft }: { clientId: string; draft: InvoiceDraf
               <Field label="Quantity" size="sm"><Input inputMode="decimal" value={l.quantity} onChange={(e) => change(i, { quantity: e.target.value })} /></Field>
               <Field label="Amount in rupees" size="sm"><Input inputMode="decimal" value={l.amount} onChange={(e) => change(i, { amount: e.target.value })} placeholder={w?.rate_paise && !l.amount ? rupeeInputFromPaise(w.rate_paise) : ""} /></Field>
               <Field label="The amount is" size="sm">
-                <Select value={l.includesGst ? "with" : "before"} onChange={(e) => change(i, { includesGst: e.target.value === "with" })}><option value="before">before GST</option><option value="with">including GST</option></Select>
+                <Select value={l.includesGst === null ? "" : l.includesGst ? "with" : "before"} onChange={(e) => change(i, { includesGst: e.target.value === "with" })}>{l.includesGst === null && <option value="" disabled>Not stated</option>}<option value="before">before GST</option><option value="with">including GST</option></Select>
               </Field>
               {parseQuantity(l.quantity) !== 1 && (
                 <Field label="And it is for" size="sm">
-                  <Select value={l.forOne ? "one" : "all"} onChange={(e) => change(i, { forOne: e.target.value === "one" })}><option value="one">one unit</option><option value="all">the whole line</option></Select>
+                  <Select value={l.forOne === null ? "" : l.forOne ? "one" : "all"} onChange={(e) => change(i, { forOne: e.target.value === "one" })}>{l.forOne === null && <option value="" disabled>Not stated</option>}<option value="one">one unit</option><option value="all">the whole line</option></Select>
                 </Field>
               )}
             </div>

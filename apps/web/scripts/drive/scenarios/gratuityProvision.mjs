@@ -54,7 +54,10 @@ export const scenarios = [
     id: "none-needs-its-reason-and-a-refusal-keeps-it",
     title: "Year-end > Gratuity: none is recorded with why, and a refusal is shown in the server's words with the reason still in its box",
     async run(env) {
-      const panel = await openGratuityProvision(env, { put: refuse("Say why no gratuity is provided for this year.", 422) });
+      const panel = await openGratuityProvision(env, { said: false, put: refuse("Say why no gratuity is provided for this year.", 422) });
+      // The three answers are opposite statements about the accounts, so the form starts on none of them (POST-A-998).
+      assert.equal(await panel.getByLabel("What this year's accounts carry", { exact: true }).inputValue(), "", "an answer was picked for the person");
+      assert.equal(await panel.getByRole("button", { name: "Record it and prepare the entry", exact: true }).isDisabled(), true, "nothing chosen could be recorded");
       await panel.getByLabel("What this year's accounts carry", { exact: true }).selectOption("not_provided");
       await panel.getByLabel("Why none is provided", { exact: true }).fill("Everybody is covered by an insurer");
       await panel.getByRole("button", { name: "Record that none is provided", exact: true }).click();

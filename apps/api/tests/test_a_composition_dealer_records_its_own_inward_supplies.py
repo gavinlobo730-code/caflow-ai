@@ -10,10 +10,6 @@ from __future__ import annotations
 from domain.gst import gstr4_annual as g4
 
 
-def test_the_module_says_it_is_unverified():
-    assert g4.VERIFIED is False
-
-
 # ── Table 4A / 4B row shape ──────────────────────────────────────────────────
 
 def _b2b_row(**over):

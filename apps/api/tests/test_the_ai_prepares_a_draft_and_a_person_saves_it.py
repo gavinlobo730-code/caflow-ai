@@ -150,8 +150,13 @@ def test_a_price_that_has_the_gst_in_it_is_worked_back_by_the_invoice_forms_own_
 def test_what_was_not_said_is_said_and_never_filled_in(groq, client, db):  # noqa: F811
     card = _ask(client, groq, "Invoice Metro for 10 hours of design 2,500", _reply(party="Metro", lines=[{"what": "design", "quantity": "10 hours", "amount": "2,500"}]))["draft"]
     assert card["customer_id"] is None and {c["id"] for c in card["customers"]} == {"c-metro1", "c-metro2"} and card["save"] is None
-    assert card["open"] == ["Choose the customer."]
-    assert any("before GST" in n for n in card["notes"]) and any("for one or for all 10" in n for n in card["notes"])
+    # Neither reading of the amount is taken: both are asked, no rate is shown, and the answer given on the card works it out (POST-A-998).
+    assert card["open"] == ["Choose the customer.", "Line 1: say whether ₹2,500.00 is before GST or has GST in it.", "Line 1: say whether ₹2,500.00 is the price of one or of all 10."]
+    assert (card["lines"][0]["rate_paise"], card["lines"][0]["includes_gst"], card["lines"][0]["for_one"]) == (None, None, None)
+    line = {k: card["lines"][0][k] for k in ("service_catalogue_id", "quantity", "amount_paise")}
+    answered = client.post("/api/assistant/draft-figures", json={"client_id": CLIENT, "customer_id": "c-metro1", "invoice_date": "2026-12-29", "invoice_no": "A-2",
+                                                                "lines": [{**line, "includes_gst": False, "for_one": False}]}).json()["data"]
+    assert answered["open"] == [] and answered["lines"][0]["rate_paise"] == 25_000
     # An amount nobody gave is the catalogue's price and says so, or is asked for where the catalogue has none.
     priced = _ask(client, groq, "Invoice Acme for 1 retainer", _reply(party="Acme", lines=[{"what": "retainer", "quantity": "1"}]))["draft"]
     assert priced["lines"][0]["rate_paise"] == 4_000_000 and "price in the catalogue" in priced["said"][0]
@@ -173,10 +178,10 @@ def test_another_clients_customer_and_an_inactive_one_are_not_found(groq, client
 
 
 def test_a_change_on_the_card_is_worked_out_by_the_server_with_no_ai(groq, client, db):  # noqa: F811
-    r = client.post("/api/assistant/draft-figures", json={"client_id": CLIENT, "customer_id": "c-mehta", "invoice_date": "2026-12-29", "invoice_no": "A-1", "lines": [{"service_catalogue_id": "s-ret", "amount_paise": 1_000_000, "quantity": "3", "for_one": False}]})
+    r = client.post("/api/assistant/draft-figures", json={"client_id": CLIENT, "customer_id": "c-mehta", "invoice_date": "2026-12-29", "invoice_no": "A-1", "lines": [{"service_catalogue_id": "s-ret", "amount_paise": 1_000_000, "quantity": "3", "for_one": False, "includes_gst": False}]})
     data = r.json()["data"]
     assert data["save"] is None and "does not divide into 3 equal prices" in data["open"][0]
-    r = client.post("/api/assistant/draft-figures", json={"client_id": CLIENT, "customer_id": "c-mehta", "invoice_date": "2026-12-29", "invoice_no": "A-1", "lines": [{"service_catalogue_id": "s-ret", "amount_paise": 1_000_000, "quantity": "4", "for_one": False}]})
+    r = client.post("/api/assistant/draft-figures", json={"client_id": CLIENT, "customer_id": "c-mehta", "invoice_date": "2026-12-29", "invoice_no": "A-1", "lines": [{"service_catalogue_id": "s-ret", "amount_paise": 1_000_000, "quantity": "4", "for_one": False, "includes_gst": False}]})
     assert r.json()["data"]["lines"][0]["rate_paise"] == 250_000 and r.json()["data"]["totals"]["igst_paise"] == 180_000 and r.json()["data"]["save"]["invoice_no"] == "A-1"
     assert groq.sent == []
     assert client.post("/api/assistant/draft-figures", json={"client_id": CLIENT, "invoice_date": "2026-12-29", "lines": [{"quantity": "1.2345"}]}).status_code == 422

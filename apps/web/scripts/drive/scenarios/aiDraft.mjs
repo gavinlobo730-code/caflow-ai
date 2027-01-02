@@ -62,15 +62,19 @@ export const scenarios = [
     async run(env) {
       const { page, stub } = env;
       stub.route({ method: "POST", re: FIGURES, reply: () => ok(invoice()) });
-      await ask(env, "invoice Metro 50,000", invoice({ customer_id: null, customer_name: null, open: ["Choose the customer."], save: null, notes: ["You did not say whether ₹50,000 is before GST. It is taken as before GST."] }));
+      await ask(env, "invoice Metro 50,000", invoice({ customer_id: null, customer_name: null, save: null, lines: [{ ...LINE, includes_gst: null, rate_paise: null, taxable_paise: null, tax_paise: null }],
+        open: ["Choose the customer.", "Line 1: say whether ₹50,000.00 is before GST or has GST in it."] }));
       const card = page.locator("[data-draft-card=invoice]");
       const save = card.getByRole("button", { name: "Save as a draft" });
       await card.getByText("Choose the customer.").waitFor();
-      await card.getByText("It is taken as before GST.", { exact: false }).waitFor();
+      await card.getByText("say whether ₹50,000.00 is before GST or has GST in it.", { exact: false }).waitFor();
+      assert.equal(await card.getByLabel("The amount is").inputValue(), "", "neither reading of the amount is picked");
+      await card.getByLabel("The amount is").selectOption("with");
       assert.ok(await save.isDisabled());
       await pick(page, card.getByLabel("Customer"), "Metro Steel");
       await until(() => save.isEnabled(), "Save is offered once the customer is chosen");
       assert.equal(JSON.parse(stub.writesTo(FIGURES, "POST").at(-1).body).customer_id, "cu2");
+      assert.equal(JSON.parse(stub.writesTo(FIGURES, "POST").at(-1).body).lines[0].includes_gst, true);
       const before = stub.writesTo(FIGURES, "POST").length;
       await card.getByLabel("Amount in rupees").fill("12,5000");
       await card.getByText(/Line 1: Type the amount in rupees/).waitFor();
