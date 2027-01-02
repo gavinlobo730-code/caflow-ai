@@ -6,7 +6,7 @@
  * from the server's one table of places. This file looks a label up and works nothing out. A test on the server's side reads every label handed to `say` or
  * `cited` and holds the file to the table, so a label written here and not there fails.
  */
-import { ACT_2025_FROM_YEAR, ACT_2025_WORDS } from "./act2025Words.ts";
+import { ACT_2025_FROM_YEAR, ACT_2025_WORDS, HALF_SALARY_CITIES } from "./act2025Words.ts";
 
 type Say = (label: string) => string;
 const inThe1961Act: Say = label => label;
@@ -21,4 +21,10 @@ export function actWords(financialYear: string | null | undefined): Say {
 /** A label kept in a table outside a component, where no year is known: it is given to `say` where it is drawn. */
 export function cited(label: string): string {
   return label;
+}
+
+/** The cities where the rent exemption counts half of the salary in that year, joined for a question ("or") or a statement ("and"). Four to 2025-26 (IT Rules 1962,
+ *  rule 2A) and eight from 2026-27 (Income-tax Rules 2026, rule 279). */
+export function halfSalaryCities(financialYear: string, joined: "or" | "and"): string {
+  return HALF_SALARY_CITIES[financialYear >= ACT_2025_FROM_YEAR ? "from" : "before"][joined];
 }

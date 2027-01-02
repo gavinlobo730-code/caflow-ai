@@ -13,6 +13,7 @@ import re
 import sys
 from pathlib import Path
 
+from domain.income_tax import rent_cities
 from domain.income_tax.act_2025_places import FROM_YEAR, in_label_words
 
 WEB = Path(__file__).resolve().parents[2] / "web"
@@ -34,8 +35,12 @@ def labels() -> set[str]:
 def wanted() -> str:
     words = {label: in_label_words(label) for label in sorted(labels())}
     rows = "".join(f"  {json.dumps(k, ensure_ascii=False)}:\n    {json.dumps(v, ensure_ascii=False)},\n" for k, v in words.items() if v != k)
+    cities = "".join(f"  {when}: {{ or: {json.dumps(rent_cities.named(places, 'or'))}, and: {json.dumps(rent_cities.named(places, 'and'))} }},\n" for when, places in
+                     (("before", rent_cities.UNDER_THE_1962_RULES), ("from", rent_cities.UNDER_THE_2026_RULES)))
     return ("// Written by apps/api/scripts/write_act_words.py from the server's table of places. Not edited by hand.\n"
-            f"export const ACT_2025_FROM_YEAR = {json.dumps(FROM_YEAR)};\n\nexport const ACT_2025_WORDS: Readonly<Record<string, string>> = {{\n{rows}}};\n")
+            f"export const ACT_2025_FROM_YEAR = {json.dumps(FROM_YEAR)};\n\nexport const ACT_2025_WORDS: Readonly<Record<string, string>> = {{\n{rows}}};\n\n"
+            "/** Where the rent exemption counts half of the salary, before the year above and from it (domain/income_tax/rent_cities.py). */\n"
+            f"export const HALF_SALARY_CITIES = {{\n{cities}}} as const;\n")
 
 
 def main(argv: list[str]) -> int:

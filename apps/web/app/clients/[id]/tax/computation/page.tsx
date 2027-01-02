@@ -18,7 +18,7 @@ import ForeignAssetsWorksheet from "@/components/tax/ForeignAssetsWorksheet";
 import { AskedWorksheet } from "@/components/tax/AskedWorksheet";
 import { StartupSharesPanel, useStartupShares } from "@/components/tax/StartupShares";
 import { AskYesNo } from "@/components/ui/ask-yes-no";
-import { AGE_NOT_SAID, AgeQuestion, CITY_NOT_SAID, RESIDENCE_NOT_SAID, ageAsSent, type AgeInTheYear } from "@/components/tax/WhoIsAssessed";
+import { AGE_NOT_SAID, AgeQuestion, RESIDENCE_NOT_SAID, ageAsSent, cityNotSaid, type AgeInTheYear } from "@/components/tax/WhoIsAssessed";
 import { CompanyQuestions, CompanyRegimePicker, useCompanyRegime } from "@/components/tax/CompanyRegime";
 import { SocietyRegimePicker, TrustAndSocietyQuestions, useTrustAndSociety } from "@/components/tax/TrustAndSociety";
 import { useEffect, useRef, useState, useCallback } from "react";
@@ -53,7 +53,7 @@ import { useGainsBeforeSplit, type GainBox, type SupportedFY } from "@/lib/tax/g
 import { ClaimableCreditPanel } from "@/components/tax/ClaimableCreditPanel";
 import { DisallowancesSection } from "@/components/tax/DisallowancesSection";
 import { PAYABLE_LABEL, REFUND_LABEL, apiFetch, paise, regimeLabel, type BFLoss, type ComputeResult, type Disallowance, type Snapshot } from "@/components/tax/computationShared";
-import { actWords } from "@/lib/incomeTax/actWords";
+import { actWords, halfSalaryCities } from "@/lib/incomeTax/actWords";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { Modal } from "@/components/ui/modal";
 import type { Answer, Body } from "@/lib/api/contract";
@@ -679,7 +679,7 @@ export default function TaxComputationPage() {
       : isEntity ? null
       : isResident === null ? RESIDENCE_NOT_SAID
       : regime === "old" && offers("senior_citizen_slab") && !age ? AGE_NOT_SAID
-      : regime === "old" && paiseFromRupeeInput(hraRent || "0") && hraMetro === null ? CITY_NOT_SAID : null;
+      : regime === "old" && paiseFromRupeeInput(hraRent || "0") && hraMetro === null ? cityNotSaid(fy) : null;
     if (unsaid) { setComputeError(unsaid); return; }
     const unreadableCredit = isCompany ? matCreditProblem(matCredits) : null; // never sent as nothing (POST-A-637)
     if (unreadableCredit) { setComputeError(unreadableCredit); return; }
@@ -1573,7 +1573,7 @@ export default function TaxComputationPage() {
                       </div>
                     ))}
                   </div>
-                  <AskYesNo label="Is the house in Delhi, Mumbai, Kolkata or Chennai?" value={hraMetro} onChange={setHraMetro} hint="50% of salary there, 40% elsewhere." />
+                  <AskYesNo label={`Is the house in ${halfSalaryCities(fy, "or")}?`} value={hraMetro} onChange={setHraMetro} hint="50% of salary there, 40% elsewhere." />
                 </div>
 
                 {/* §80G. Two facts about the DONEE, not one: the percentage and

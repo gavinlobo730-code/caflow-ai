@@ -421,3 +421,9 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
   "— §80E, §80EE/§80EEA, §80DD, §80DDB, §80U, §80GG":
     "— §129, §130/§131, §127, §128, §154, §134 (was §80E, §80EE/§80EEA, §80DD, §80DDB, §80U, §80GG)",
 };
+
+/** Where the rent exemption counts half of the salary, before the year above and from it (domain/income_tax/rent_cities.py). */
+export const HALF_SALARY_CITIES = {
+  before: { or: "Delhi, Mumbai, Kolkata or Chennai", and: "Delhi, Mumbai, Kolkata and Chennai" },
+  from: { or: "Delhi, Mumbai, Kolkata, Chennai, Hyderabad, Pune, Ahmedabad or Bengaluru", and: "Delhi, Mumbai, Kolkata, Chennai, Hyderabad, Pune, Ahmedabad and Bengaluru" },
+} as const;

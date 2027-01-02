@@ -15,7 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { RetirementBenefitLines, benefitPayload, benefitRowsFrom, type BenefitKind, type BenefitRow } from "@/components/tax/RetirementBenefitLines";
-import { actWords, cited } from "@/lib/incomeTax/actWords";
+import { actWords, cited, halfSalaryCities } from "@/lib/incomeTax/actWords";
+import { AskYesNo } from "@/components/ui/ask-yes-no";
+import { cityNotSaid } from "@/components/tax/WhoIsAssessed";
 // The redeploy-window FALLBACK for the vocabularies `domain/income_tax/
 // schedule_s` owns (PERQUISITE_KINDS, EXEMPTION_KINDS), pinned from the Python
 // side. Whether an exemption survives §115BAC(2) is NOT held here: the server
@@ -52,7 +54,7 @@ interface Emp {
   perqs: PerqRow[]; esop: EsopRow[]; exempts: ExemptRow[]; benefits: BenefitRow[];
   government: boolean; entertainment: string; plainSalary: string;
 }
-interface HraState { basic: string; received: string; rent: string; metro: boolean }
+interface HraState { basic: string; received: string; rent: string; metro: boolean | null }
 
 let _seq = 0;
 function newEmp(over: Partial<Emp> = {}): Emp {
@@ -98,10 +100,10 @@ function hraFrom(payload: unknown): HraState {
   const h = p?.hra ?? {};
   const boxText = (k: string) => (typeof h[k] === "number" ? rupeeInputFromPaise(h[k] as number) : "");
   return { basic: boxText("basic_salary_paise"), received: boxText("hra_received_paise"),
-           rent: boxText("rent_paid_paise"), metro: h.is_metro === true };
+           rent: boxText("rent_paid_paise"), metro: typeof h.is_metro === "boolean" && (h.is_metro || Number(h.rent_paid_paise) > 0) ? h.is_metro : null };
 }
 
-function payloadFrom(emps: Emp[], hra: HraState): { payload?: Record<string, unknown>; error?: string } {
+function payloadFrom(emps: Emp[], hra: HraState, fy: string): { payload?: Record<string, unknown>; error?: string } {
   const amt = (text: string, what: string): number => {
     const v = paiseFromRupeeInput(text);
     if (v === null) throw new Error(`${what} is not an amount.`);
@@ -137,14 +139,16 @@ function payloadFrom(emps: Emp[], hra: HraState): { payload?: Record<string, unk
         salary_without_allowances_paise: e.government ? amt(e.plainSalary, `${who}: salary without allowances`) : 0,
       };
     });
+    const rent = amt(hra.rent, "Rent paid");
+    if (rent > 0 && hra.metro === null) throw new Error(cityNotSaid(fy));
     return {
       payload: {
         employers,
         hra: {
           basic_salary_paise: amt(hra.basic, "HRA: basic salary"),
           hra_received_paise: amt(hra.received, "HRA received"),
-          rent_paid_paise: amt(hra.rent, "Rent paid"),
-          is_metro: hra.metro,
+          rent_paid_paise: rent,
+          is_metro: hra.metro === true,      // with no rent there is no house to place
         },
       },
     };
@@ -177,7 +181,7 @@ export function SalaryWorksheet({
 }) {
   const say = actWords(fy);
   const [emps, setEmps] = useState<Emp[]>([]);
-  const [hra, setHra] = useState<HraState>({ basic: "", received: "", rent: "", metro: false });
+  const [hra, setHra] = useState<HraState>({ basic: "", received: "", rent: "", metro: null });
   const [result, setResult] = useState<SalaryResult | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -208,7 +212,7 @@ export function SalaryWorksheet({
 
   async function workOut() {
     if (dates.first) { dates.refuseWith(setErr); return; }
-    const built = payloadFrom(emps, hra);
+    const built = payloadFrom(emps, hra, fy);
     if (built.error || !built.payload) { setErr(built.error ?? "Check the figures."); return; }
     setBusy(true); setErr(null);
     try {
@@ -377,10 +381,7 @@ export function SalaryWorksheet({
             </div>
           ))}
         </div>
-        <label className="flex items-center gap-1.5 text-2xs text-ps-body">
-          <input type="checkbox" checked={hra.metro} onChange={ev => setHra(h => ({ ...h, metro: ev.target.checked }))} />
-          Delhi, Mumbai, Kolkata or Chennai
-        </label>
+        <AskYesNo label={`Is the rented house in ${halfSalaryCities(fy, "or")}?`} value={hra.metro} onChange={metro => setHra(h => ({ ...h, metro }))} />
       </div>
 
       <div className="flex flex-wrap gap-2">
