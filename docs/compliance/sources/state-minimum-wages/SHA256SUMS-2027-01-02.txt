@@ -1,0 +1,13 @@
+# 2-1-2027 (IST): the original file each text was made from
+83a6818ba9144e9e700b63a65ee5a80b3d7508a4d63a9109647e713076c4d5fb     388967  haryana-gazette-51-2026-04-09.txt
+4d2c6c61d64e51018c431deb2e110ae8c724db3581279824b48a1a4e2a91fe85     231350  haryana-labour-commissioner-25744-2026-10-05.txt
+1145dbb73d8745f6e67c729ab16281b06e75acdf124f02eba7e2fcc40bd5876d     181738  uttar-pradesh-i-1498869-2026-10-21.txt
+1d2ddff09c1dec8a2faba448f22a4b4d19632f5db9629814188caa710e89a8c6      27236  gujarat-allowance-2026-10-05-and-basic-orders.txt
+b66ee7a0d1a13f1ad003cf8fa94a00c8b12879bab3ffb6f0b8589717c8ab33b4      54732  gujarat-allowance-2026-10-05-and-basic-orders.txt
+92829864325e5a6b3e3075cfaab2c9d834119b897832f0364fcd9e496223678f    1474925  gujarat-allowance-2026-10-05-and-basic-orders.txt
+8da1eb52890d531361f9b143b6e0dc43fc5234c35883a14df7b3c279297442d6    1850843  gujarat-allowance-2026-10-05-and-basic-orders.txt
+8c2703051cd8f7b9f239749bcf2469a771d21eb9e0293a1d45802799db0c3ef1    2037377  gujarat-allowance-2026-10-05-and-basic-orders.txt
+79d5f326cd639c8b0983856ed0d385990bbedb3728df67b39f4d1025acf4ea40     184616  gujarat-allowance-2026-10-05-and-basic-orders.txt
+7862a81c1c0ce93d7fe66bd0e52928a66555e49dabfec7342ce48bf42d27bfcb     433813  goa-gazette-series-i-19-2023-08-11.txt
+4e6f505c6d64af043f69832a079a78f6729e0bd867be354c1f3d44aa1cfa2277    3937890  andhra-pradesh-gazette-400-2026-09-28.txt
+290b60cbc0af1b70319c0733f19db5395cd27ec35418782ffbc4d76fe0f2c7d7     120283  andhra-pradesh-contract-labour-2025-10-01.txt

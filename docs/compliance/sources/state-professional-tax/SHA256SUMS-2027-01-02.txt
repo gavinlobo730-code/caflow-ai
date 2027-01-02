@@ -1,0 +1,7 @@
+# 2-1-2027 (IST): the original file each text was made from
+2e30fd07cbaffd45716f7dc57d1a8bf111d37169a8ddcbd393d4a1ea8fc64fe0     112607  gujarat-surat-municipal-corporation-faq-2027-01-02.txt
+fb698133dd490490628c24525db7ebb442c6dd17b1fe442bee55aff541e33bff     923457  telangana-pt-rules-1987-department-copy-2027-01-02.txt
+1697d9b05fceb8b2fdd7947defbf1db6094ddb40e944a057ad2d8b2ad1fde053     886163  telangana-pt-schedule-department-copy-2027-01-02.txt
+45f68c15c3a6c5a2b65b4461ae2cf906e492c5efcfe8cdef0f79a1b9b77578f3     117323  telangana-pt-form-v-2027-01-02.txt
+8c36179960e5efcb3b606274e3bd0690ee174cfba91867715fd1b8434d4f2ce6     231849  kerala-go-rt-1149-2024-lsgd-2024-06-27.txt
+438a4d81eaf94e6c4de7a30ad85f0a15b7e022c5ef1751fde3ec8b6926f0f2c9     953720  puducherry-go-ms-24-f3-2017.txt

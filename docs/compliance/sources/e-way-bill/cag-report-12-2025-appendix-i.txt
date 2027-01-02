@@ -1,0 +1,62 @@
+TEXT OF THE FILE (pdftotext), pages 59 and 60 (Appendix I) of Report No. 12 of 2025 of the Comptroller and Auditor General of India, the performance audit of the e-way bill system, signed 3-7-2025, from cag.gov.in, saved
+by the owner on 2-1-2027. THE AUDITOR'S TABLE of each State's limit for goods moving inside the State, and NOT the States' own notifications: it gives no exemption of a kind of goods or
+of a movement inside a city or district. It agrees with the six States whose own text was read.
+
+----------------------------------------------------------------------------------------------------
+
+Report No. 12 of 2025 (Performance Audit)
+
+                               Appendix-I
+                   Threshold limit for intra-State EWBs
+                         (Refer paragraph 1.1)
+
+Sl. No.            Name of the State                      Threshold Limit
+  1       Andhra Pradesh                                      ₹ 50,000
+  2       Andaman and Nicobar Islands                         ₹ 50,000
+  3       Arunachal Pradesh                                   ₹ 50,000
+  4       Assam                                               ₹ 50,000
+  5       Bihar                                              ₹ 1,00,000
+  6       Chhattisgarh                                        ₹ 50,000
+  7       Chandigarh                                          ₹ 50,000
+  8       Dadra Nagar Haveli                                  ₹ 50,000
+  9       Delhi                                              ₹ 1,00,000
+  10      Goa                                                 ₹ 50,000
+  11      Gujarat                                             ₹ 50,000
+  12      Haryana                                             ₹ 50,000
+  13      Himachal Pradesh                                    ₹ 50,000
+  14      Jammu & Kashmir                                     ₹ 50,000
+  15      Jharkhand                                          ₹ 1,00,000
+  16      Karnataka                                           ₹ 50,000
+  17      Kerala                                              ₹ 50,000
+  18      Ladakh                                              ₹ 50,000
+  19      Lakshadweep                                         ₹ 50,000
+  20      Madhya Pradesh                                     ₹ 1,00,000
+  21      Maharashtra                                        ₹ 1,00,000
+  22      Manipur                                             ₹ 50,000
+  23      Meghalaya                                           ₹ 50,000
+  24      Mizoram                                             ₹ 50,000
+  25      Nagaland                                            ₹ 50,000
+  26      Odisha                                              ₹ 50,000
+
+                                       59
+
+Report No. 12 of 2025 (Performance Audit)
+
+   Sl. No.           Name of the State                 Threshold Limit
+     27       Puducherry                                   ₹ 50,000
+     28       Punjab                                       ₹ 50,000
+     29       Rajasthan                             ₹ 1,00,000 / 2,00,000*
+     30       Sikkim                                       ₹ 50,000
+     31       Tamil Nadu                                   ₹ 50,000
+     32       Telangana                                    ₹ 50,000
+     33       Tripura                                      ₹ 50,000
+     34       Uttar Pradesh                                ₹ 50,000
+     35       Uttarakhand                                  ₹ 50,000
+     36       West Bengal                                  ₹ 50,000
+  * Upto 31 March 2022, the threshold limit for EWB in respect of intra-State
+  transactions was ₹ 1 lakh. With effect from 1 April 2022, the threshold limited
+  was increased to ₹ 2 lakh in respect of movement of goods commences and
+  terminates within the area of same city without crossing the city. In respect
+  of intra-State transactions, the threshold limit is ₹ 1 lakh.
+
+                                            60
