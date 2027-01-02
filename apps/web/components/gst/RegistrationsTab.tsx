@@ -453,7 +453,8 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
                   </td>
                   <td className="py-2 font-mono text-ps-label">{r.state_code}</td>
                   <td className="py-2">
-                    {pretty(r.registration_type)}
+                    {r.registration_type ? pretty(r.registration_type) : "Not recorded"}
+                    {r.not_recorded && <span className="block text-3xs text-state-attention max-w-xs mt-0.5">{r.not_recorded}</span>}
                     {/* A registration that files a DIFFERENT form says which
                         one — offering it a GSTR-3B screen offers a return it
                         must not file. */}
@@ -463,7 +464,7 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
                       </span>
                     )}
                   </td>
-                  <td className="py-2">{r.files_gstr1_and_3b ? pretty(r.filing_frequency) : "—"}</td>
+                  <td className="py-2">{!r.files_gstr1_and_3b ? "—" : r.filing_frequency ? pretty(r.filing_frequency) : "Not recorded"}</td>
                   <td className="py-2">
                     {r.effective_to
                       ? <span className="text-ps-label">

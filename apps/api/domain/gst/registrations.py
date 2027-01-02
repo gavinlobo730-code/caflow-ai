@@ -153,6 +153,10 @@ class Registration:
     #: What a s.51 deductor deducts from (POST-B-102, migration 1004): `gst_tds.EVERY_SUPPLY` or `METAL_SCRAP`, or None where nobody has said. A client whose MAIN registration is a
     #: deductor's is an office of the Government: a buyer of scrap is a registered person first (Notification 25/2024-Central Tax).
     deducts_on: Optional[str] = None
+    #: False where the record does not say (POST-A-998, migration 1023). The type is then worked as a regular registration's and the frequency as monthly, the
+    #: dates that come first, and `not_recorded` is the sentence every return built for it carries.
+    type_recorded: bool = True
+    frequency_recorded: bool = True
 
     @property
     def files_gstr1_and_3b(self) -> bool:
@@ -219,6 +223,18 @@ class Registration:
         return " · ".join(bits)
 
 
+def not_recorded(registration: Registration) -> Optional[str]:
+    """What the record of this registration does not say that its GSTR-1 and GSTR-3B turn on, or None (POST-A-998). A composition dealer files neither, and a
+    quarterly filer's covers three months, so a return worked while either is unsaid names it and is not one to file yet."""
+    if not registration.files_gstr1_and_3b or (registration.type_recorded and registration.frequency_recorded):
+        return None
+    missing = [words for said, words in ((registration.type_recorded, "what type of GST registration it is"),
+                                         (registration.frequency_recorded, "whether it files monthly or quarterly")) if not said]
+    worked_as = " ".join(filter(None, (None if registration.type_recorded else "for a regular registration", None if registration.frequency_recorded else "for one month")))
+    return (f"The record of {registration.gstin} does not say {' or '.join(missing)}. This is worked {worked_as}. Record it on the client's details "
+            "before this return is filed.")
+
+
 def number_problem(registration_type: Optional[str], gstin: Optional[str]) -> Optional[str]:
     """What is wrong with this number for a registration of this kind (POST-B-102): one to deduct or to collect tax at source is shaped differently from every other."""
     from domain.gst import gstin as rule
@@ -242,13 +258,15 @@ def primary_of(client: dict[str, Any]) -> Optional[Registration]:
     gstin = (client.get("gstin") or "").strip().upper()
     if not gstin:
         return None
+    kind = (client.get("gst_registration_type") or "").strip().lower()
+    often = (client.get("gst_filing_frequency") or "").strip().lower()
     return Registration(
         gstin=gstin,
         state_code=(client.get("state_code") or "").strip() or state_code_of(gstin),
-        registration_type=((client.get("gst_registration_type") or "").strip().lower()
-                           or REGULAR),
-        filing_frequency=((client.get("gst_filing_frequency") or "").strip().lower()
-                          or MONTHLY),
+        registration_type=kind or REGULAR,
+        filing_frequency=often or MONTHLY,
+        type_recorded=bool(kind),
+        frequency_recorded=bool(often),
         is_primary=True,
         trade_name=(client.get("legal_name") or client.get("client_name") or None),
         effective_from=(str(client.get("gst_registration_date"))
@@ -257,7 +275,7 @@ def primary_of(client: dict[str, Any]) -> Optional[Registration]:
         effective_to=(str(client.get("gst_registration_end_date"))
                       if client.get("gst_registration_end_date") else None),
         composition_category=(client.get("composition_category") or None),
-        deducts_on=gst_tds.EVERY_SUPPLY if (client.get("gst_registration_type") or "").strip().lower() == TDS_DEDUCTOR else None,
+        deducts_on=gst_tds.EVERY_SUPPLY if kind == TDS_DEDUCTOR else None,
     )
 
 
@@ -269,6 +287,8 @@ def registration_of(row: dict[str, Any]) -> Registration:
         state_code=(row.get("state_code") or "").strip() or state_code_of(gstin),
         registration_type=(row.get("registration_type") or REGULAR),
         filing_frequency=(row.get("filing_frequency") or MONTHLY),
+        type_recorded=bool(row.get("registration_type")),
+        frequency_recorded=bool(row.get("filing_frequency")),
         is_primary=False,
         id=row.get("id"),
         trade_name=row.get("trade_name"),

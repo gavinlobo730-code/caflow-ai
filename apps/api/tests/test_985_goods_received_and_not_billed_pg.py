@@ -75,8 +75,8 @@ def db(pg_template):
                 ('{LEDGER}', '{FIRM}', '{CLIENT}', '9851', 'Repairs', 'Expense'), ('{THEIR_LEDGER}', '{FIRM}', '{SECOND}', '9852', 'Repairs', 'Expense');
             INSERT INTO purchase_orders (id, firm_id, client_id, vendor_id, document_no, document_date, status) VALUES
                 ('{ORDER}', '{FIRM}', '{CLIENT}', '{VENDOR}', 'PO/1', '2026-03-01', 'approved'), ('{THEIR_ORDER}', '{FIRM}', '{SECOND}', '{THEIRS}', 'PO/1', '2026-03-01', 'approved');
-            INSERT INTO purchase_order_lines (id, firm_id, client_id, order_id, description, quantity, unit, rate_paise, gst_rate_percent) VALUES
-                ('{LINE}', '{FIRM}', '{CLIENT}', '{ORDER}', 'Steel rod', 20, 'KGS', 5000, 18), ('{THEIR_LINE}', '{FIRM}', '{SECOND}', '{THEIR_ORDER}', 'Steel rod', 20, 'KGS', 5000, 18);
+            INSERT INTO purchase_order_lines (id, firm_id, client_id, order_id, description, quantity, unit, rate_paise, gst_rate_percent, itc_eligible) VALUES
+                ('{LINE}', '{FIRM}', '{CLIENT}', '{ORDER}', 'Steel rod', 20, 'KGS', 5000, 18, true), ('{THEIR_LINE}', '{FIRM}', '{SECOND}', '{THEIR_ORDER}', 'Steel rod', 20, 'KGS', 5000, 18, true);
             INSERT INTO purchase_bills (id, firm_id, client_id, vendor_id, bill_no, bill_date, status) VALUES {bills};
         """)
         yield dsn

@@ -121,7 +121,7 @@ def _record_the_engagement(db: Any, firm_id: str, letter: dict, accepted: dict) 
         return False
     db.table("fee_engagements").insert({
         "firm_id": firm_id, "client_id": letter["client_id"], "service_type": _service_type(db, firm_id, letter), "fee_paise": int(letter.get("fee_amount_paise") or 0),
-        "billing_cycle": proposal_terms.BILLING_CYCLE.get(str(accepted.get("how_often") or ""), "Monthly"), "status": "Active",
+        "billing_cycle": proposal_terms.BILLING_CYCLE.get(str(accepted.get("how_often") or "")), "status": "Active",
         "start_date": str(letter.get("start_date") or "")[:10] or ist_today().isoformat(), "engagement_letter_id": letter["id"],
         "notes": f"From the signed engagement letter {letter.get('engagement_number') or ''}".strip()}).execute()
     return True

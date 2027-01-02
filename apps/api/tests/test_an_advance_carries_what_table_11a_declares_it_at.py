@@ -139,7 +139,7 @@ def db(monkeypatch):
 
 
 def _client(db, *, applicable):
-    db.seed("clients", {"id": CLIENT, "firm_id": FIRM, "gstin": GSTIN,
+    db.seed("clients", {"id": CLIENT, "firm_id": FIRM, "gstin": GSTIN, "gst_registration_type": "regular", "gst_filing_frequency": "monthly",
                         "state_code": "27", "financial_year_start": "2025-04-01",
                         "gst_advance_tax_applicable": applicable})
 

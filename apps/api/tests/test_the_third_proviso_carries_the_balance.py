@@ -84,7 +84,7 @@ def _db(*, assets, block_years, business=True):
     for i, (bought, used) in enumerate(assets):
         db.table("fixed_assets").insert({"asset_category": "Plant & Machinery",
             "id": f"A{i}", "firm_id": "F1", "client_id": "C1", "asset_code": f"M{i}", "asset_name": f"Machine {i}",
-            "purchase_cost_paise": 10 * L, "purchase_date": bought, "put_to_use_date": used, "it_block_key": "plant",
+            "purchase_cost_paise": 10 * L, "purchase_date": bought, "put_to_use_date": used, "it_block_key": "plant", "depreciation_method": "wdv",
             "additional_depreciation_eligible": True}).execute()
     return db
 
@@ -118,7 +118,7 @@ def test_last_years_balance_waits_where_something_was_sold_and_nobody_said_wheth
     db = _db(assets=[("2025-01-10", "2025-02-01")], block_years=["2024-25", "2025-26"])
     db.table("fixed_assets").insert({
         "asset_category": "Plant & Machinery", "id": "OLD", "firm_id": "F1", "client_id": "C1", "asset_code": "OLD", "asset_name": "Old machine",
-        "purchase_cost_paise": 1 * L, "purchase_date": "2020-05-01", "put_to_use_date": "2020-05-01", "it_block_key": "plant",
+        "purchase_cost_paise": 1 * L, "purchase_date": "2020-05-01", "put_to_use_date": "2020-05-01", "it_block_key": "plant", "depreciation_method": "wdv",
         "is_disposed": True, "disposal_date": "2024-09-01", "disposal_value_paise": 1 * L}).execute()
     db.table("income_tax_asset_blocks").update({"assets_remain": None}).eq("financial_year", "2024-25").execute()
     out = _assemble(db, "2025-26")
@@ -196,7 +196,7 @@ def _db_with_sale(*, sold_label_asset: bool, block_years):
     db = _db(assets=[("2025-01-10", "2025-02-01")], block_years=block_years)
     db.table("fixed_assets").insert({"asset_category": "Plant & Machinery",
         "id": "OLD", "firm_id": "F1", "client_id": "C1", "asset_code": "OLD", "asset_name": "Old machine",
-        "purchase_cost_paise": 5 * L, "purchase_date": "2019-04-01", "put_to_use_date": "2019-04-01", "it_block_key": "plant",
+        "purchase_cost_paise": 5 * L, "purchase_date": "2019-04-01", "put_to_use_date": "2019-04-01", "it_block_key": "plant", "depreciation_method": "wdv",
         "is_disposed": True, "disposal_date": "2024-11-01", "disposal_value_paise": 12 * L}).execute()
     if sold_label_asset:
         db.table("fixed_assets").update({"is_disposed": True, "disposal_date": "2025-03-15",

@@ -79,7 +79,9 @@ class CreateCompanyRequest(BaseModel):
     registered_address: Optional[str] = None
     authorized_capital_paise: int = Field(default=0, description="Integer paise only")
     paid_up_capital_paise: int = Field(default=0, description="Integer paise only")
-    company_type: Optional[str] = None  # PVT, PUB, OPC, LLP
+    #: PVT, PUB, OPC or LLP. Said and never filled in: an OPC's financial statements fall due on another day (Companies Act s.137(1), third proviso), and one
+    #: recorded with no type was stored as a private company (POST-A-998).
+    company_type: str = Field(min_length=1)
 
     @field_validator("incorporation_date")
     @classmethod
@@ -320,8 +322,7 @@ def create_company(
             "registered_office": body.registered_address,
             "authorized_capital_paise": body.authorized_capital_paise,
             "paid_up_capital_paise": body.paid_up_capital_paise,
-            "company_category": (_COMPANY_TYPE_MAP.get(body.company_type, body.company_type)
-                                  if body.company_type else "Private Limited"),
+            "company_category": _COMPANY_TYPE_MAP.get(body.company_type, body.company_type),
             "created_at": datetime.utcnow().isoformat(),
         }
 

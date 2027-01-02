@@ -29,7 +29,7 @@ _LINE = "description, quantity, rate_paise, gst_rate_bps, taxable_amount_paise, 
 ROWS = {
     "client_sales_invoice_lines": (f"sales_invoice_id, {_LINE[0]}", f"'{INVOICE}', {_LINE[1]}"),
     "purchase_bill_lines": (f"bill_id, {_LINE[0]}", f"'{BILL}', {_LINE[1]}"),
-    "recurring_invoice_template_lines": ("template_id, description, service_catalogue_id", f"'{RINV}', 'x', '{ITEM}'"),
+    "recurring_invoice_template_lines": ("template_id, description, service_catalogue_id, quantity, gst_rate_bps", f"'{RINV}', 'x', '{ITEM}', 1, 1800"),
     "recurring_purchase_bill_template_lines": ("template_id, description, service_catalogue_id", f"'{RBILL}', 'x', '{ITEM}'"),
     "purchase_bill_landed_costs": ("firm_id, client_id, bill_id, description, amount_paise", f"'{F}', '{C}', '{BILL}', 'Freight', 100"),
     "bank_transactions": ("statement_id, firm_id, client_id, transaction_date, description, debit_paise", f"'{STMT}', '{F}', '{C}', '2026-04-02', 'Rent', 100"),

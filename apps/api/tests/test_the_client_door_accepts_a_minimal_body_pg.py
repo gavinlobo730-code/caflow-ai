@@ -9,6 +9,9 @@ WHAT WAS WRONG
     stack; its first client fails. The web inserts clients over PostgREST and never meets this door, which is
     why nothing else noticed: only the API client and the seeder call it.
 
+    Since migration 1023 the registration type takes NULL, "not recorded" (POST-A-998), and has no default to answer for it. The advance-tax
+    switch is the column that is still NOT NULL, and the door still leaves it out where nobody stated it.
+
 WHAT THIS PROVES, AND HOW IT KEEPS FROM BEING VACUOUS
     It builds the row with the router's OWN `_new_client_row` (not a copy of what the router does) and inserts it
     the way PostgREST does: a column list of exactly the keys present, values from the JSON. An omitted key takes
@@ -90,22 +93,20 @@ def _minimal(**overrides) -> ClientCreate:
 
 def test_the_payload_the_door_used_to_send_is_refused_by_this_schema(dsn):
     """The premise. Without it the next test could pass against a schema that tolerated the null."""
-    # The advance-tax switch the form sends since POST-A-619 is left out here, as the door leaves it out when not stated:
-    # this premise is about the registration type, and Postgres names only the first NOT NULL column it trips on.
-    old = {**{k: v for k, v in _minimal().model_dump().items() if k != "gst_advance_tax_applicable"}, "firm_id": FIRM}
-    assert old["gst_registration_type"] is None
+    old = {**_minimal().model_dump(), "firm_id": FIRM}
+    assert old["gst_advance_tax_applicable"] is None
     r = _insert_like_postgrest(dsn, old)
     assert r.returncode != 0
-    assert "gst_registration_type" in r.stderr and "not-null" in r.stderr
+    assert "gst_advance_tax_applicable" in r.stderr and "not-null" in r.stderr
 
 
-def test_a_body_that_names_no_registration_type_inserts_and_takes_the_default(dsn):
+def test_a_body_that_names_no_registration_type_inserts_and_is_not_recorded(dsn):
     row = _new_client_row(_minimal(), FIRM)
-    assert "gst_registration_type" not in row
+    assert row.get("gst_registration_type") is None and "gst_advance_tax_applicable" not in row
     r = _insert_like_postgrest(dsn, row)
     assert r.returncode == 0, r.stderr
-    got = _psql(dsn, "SELECT gst_registration_type FROM clients WHERE client_name = 'Minimal Traders';", tuples=True)
-    assert got.stdout.strip() == "regular"
+    got = _psql(dsn, "SELECT coalesce(gst_registration_type, 'not recorded') FROM clients WHERE client_name = 'Minimal Traders';", tuples=True)
+    assert got.stdout.strip() == "not recorded"
 
 
 def test_a_registration_type_the_caller_states_is_kept(dsn):

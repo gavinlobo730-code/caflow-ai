@@ -43,10 +43,14 @@ interface MemoryTrigger {
 interface ClientProfile {
   id: string;
   client_id: string;
-  compliance_score: number;
-  avg_response_time_days?: number;
-  portal_engagement: number;
-  doc_upload_reliability: number;
+  client_name: string | null;
+  /** Null where nothing was there to measure, as the three beside it (POST-A-998). */
+  compliance_score: number | null;
+  avg_response_time_days?: number | null;
+  /** The share of this client's tasks that is finished, whatever the column is called. */
+  portal_engagement: number | null;
+  /** The share of this client's tasks that is not late. */
+  doc_upload_reliability: number | null;
   recurring_issues: Array<{ type: string; count: number }>;
   missed_deadline_count: number;
   // `cash_flow_risk_months` is deliberately absent. The column survives
@@ -247,6 +251,8 @@ function TriggersTab() {
 // cut short is the server's `has_more`, never a comparison of the row count to this number (POST-A-262).
 const PROFILES_FETCH_LIMIT = 100;
 
+const percentOrDash = (share: number | null) => (share === null ? "—" : `${share.toFixed(0)}%`);
+
 type ListWin = { hasMore: boolean; limit: number; maxLimit: number };
 
 function ProfilesTab() {
@@ -313,6 +319,7 @@ function ProfilesTab() {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {profiles.map((p) => {
         const scoreColor =
+          p.compliance_score === null ? "text-ps-hint" :
           p.compliance_score >= 80 ? "text-sev-ok" :
           p.compliance_score >= 60 ? "text-sev-medium" : "text-sev-critical";
         return (
@@ -322,7 +329,7 @@ function ProfilesTab() {
                 <User size={16} className="text-brand" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-ps-ink truncate">{p.client_id}</p>
+                <p className="text-sm font-semibold text-ps-ink truncate">{p.client_name ?? "Client"}</p>
                 <p className="text-2xs text-ps-hint">
                   Updated {formatDate(p.last_computed_at)}
                 </p>
@@ -332,18 +339,18 @@ function ProfilesTab() {
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-ps-bg rounded-lg p-3">
                 <p className="text-3xs font-semibold text-ps-hint uppercase tracking-wider">Compliance</p>
-                <p className={`text-xl font-bold mt-0.5 ${scoreColor}`}>{p.compliance_score.toFixed(0)}%</p>
+                <p className={`text-xl font-bold mt-0.5 ${scoreColor}`}>{percentOrDash(p.compliance_score)}</p>
               </div>
               <div className="bg-ps-bg rounded-lg p-3">
-                <p className="text-3xs font-semibold text-ps-hint uppercase tracking-wider">Engagement</p>
-                <p className="text-xl font-bold mt-0.5 text-brand">{p.portal_engagement.toFixed(0)}%</p>
+                <p className="text-3xs font-semibold text-ps-hint uppercase tracking-wider">Tasks finished</p>
+                <p className="text-xl font-bold mt-0.5 text-brand">{percentOrDash(p.portal_engagement)}</p>
               </div>
               <div className="bg-ps-bg rounded-lg p-3">
-                <p className="text-3xs font-semibold text-ps-hint uppercase tracking-wider">Doc Reliability</p>
-                <p className="text-xl font-bold mt-0.5 text-ps-body">{p.doc_upload_reliability.toFixed(0)}%</p>
+                <p className="text-3xs font-semibold text-ps-hint uppercase tracking-wider">Tasks not late</p>
+                <p className="text-xl font-bold mt-0.5 text-ps-body">{percentOrDash(p.doc_upload_reliability)}</p>
               </div>
               <div className="bg-ps-bg rounded-lg p-3">
-                <p className="text-3xs font-semibold text-ps-hint uppercase tracking-wider">Response (days)</p>
+                <p className="text-3xs font-semibold text-ps-hint uppercase tracking-wider">Days to finish a task</p>
                 <p className="text-xl font-bold mt-0.5 text-ps-body">
                   {p.avg_response_time_days != null ? p.avg_response_time_days.toFixed(1) : "—"}
                 </p>

@@ -1471,7 +1471,7 @@ export type CreateCompanyRequest = {
   registered_address?: string | null;
   authorized_capital_paise?: number;
   paid_up_capital_paise?: number;
-  company_type?: string | null;
+  company_type: string;
 };
 export type CreateDeductionRequest = {
   client_id: string;
@@ -6848,8 +6848,8 @@ export type SelfAssessmentChallanIn = {
   interest_paise?: number;
   fee_paise?: number;
   total_paise: number;
-  major_head?: string;
-  minor_head?: string;
+  major_head: string;
+  minor_head: string;
   bank_name?: string | null;
   notes?: string | null;
 };

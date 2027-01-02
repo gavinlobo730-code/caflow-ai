@@ -178,6 +178,7 @@ def row_for(*, kind: str, firm_id: str, client_id: str, party_id: str,
     else:
         row["notes"] = notes or None
         row["is_interstate"] = False
+        row["supply_type"], row["invoice_type"] = "taxable", "Regular"
     return row
 
 

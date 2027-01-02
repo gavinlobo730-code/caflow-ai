@@ -65,14 +65,14 @@ def test_validate_din_rejects_bad_format(din):
 
 def test_create_company_rejects_invalid_cin(client):
     resp = client.post("/api/mca-workspace/companies", json={
-        "client_id": _CLIENT_ID, "cin": "NOT-A-CIN", "company_name": "Bad Co",
+        "client_id": _CLIENT_ID, "cin": "NOT-A-CIN", "company_name": "Bad Co", "company_type": "PVT",
     }, headers=_HEADERS)
     assert resp.status_code == 422
 
 
 def test_create_company_accepts_valid_cin_and_normalizes_case(client):
     resp = client.post("/api/mca-workspace/companies", json={
-        "client_id": _CLIENT_ID, "cin": "u74999mh2020ptc123456", "company_name": "Good Co",
+        "client_id": _CLIENT_ID, "cin": "u74999mh2020ptc123456", "company_name": "Good Co", "company_type": "PVT",
     }, headers=_HEADERS)
     assert resp.status_code == 200
     assert resp.json()["data"]["cin"] == "U74999MH2020PTC123456"

@@ -34,11 +34,12 @@ import { EmptyState } from "@/components/ui/states";
 import { statusWords } from "@/lib/text/statusWords";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import { HowOftenCell } from "@/components/billing/HowOftenCell";
+import { recurringFees, type BillingCycle } from "@/lib/billing/recurringFees";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type ServiceType = "GST Filing" | "ITR Filing" | "Accounting" | "Payroll" | "MCA" | "Audit" | "Advisory";
-type BillingCycle = "Monthly" | "Quarterly" | "Annual";
 // The whole of migration 123's CHECK, not the four this screen used to know —
 // "Sent" and "Cancelled" rows exist and were typed as something they are not.
 type InvoiceStatus = FeeInvoiceStatus;
@@ -55,7 +56,8 @@ interface Engagement {
   client_id: string;
   service_type: ServiceType;
   fee_paise: number;
-  billing_cycle: BillingCycle;
+  /** Null where nobody recorded how often it is charged. */
+  billing_cycle: BillingCycle | null;
   start_date: string;
   status: FeeEngagementStatus;
   client_name?: string;
@@ -265,19 +267,13 @@ export default function BillingPage() {
   const _sentInvoices = _owedInvoices.filter(i => i.status !== "Overdue");
   const _draftInvoices = invoices.filter(i => i.status === "Draft");
   const _activeEngs = engagements.filter(e => e.status === "Active");
-  const _mPaise = _activeEngs.filter(e => e.billing_cycle === "Monthly").reduce((s, e) => s + e.fee_paise, 0);
-  const _qPaise = _activeEngs.filter(e => e.billing_cycle === "Quarterly").reduce((s, e) => s + e.fee_paise, 0);
-  const _aPaise = _activeEngs.filter(e => e.billing_cycle === "Annual").reduce((s, e) => s + e.fee_paise, 0);
+  const recurring = recurringFees(_activeEngs);
   const dash = {
     totalRevenuePaise: _paidInvoices.reduce((s, i) => s + i.total_paise, 0),
     outstandingPaise: _owedInvoices.reduce((s, i) => s + i.total_paise, 0),
     issuedPaise: _sentInvoices.reduce((s, i) => s + i.total_paise, 0),
     overduePaise: _overdueInvoices.reduce((s, i) => s + i.total_paise, 0),
     draftPaise: _draftInvoices.reduce((s, i) => s + i.total_paise, 0),
-    monthlyPaise: _mPaise,
-    quarterlyPaise: _qPaise,
-    annualPaise: _aPaise,
-    annualisedPaise: _mPaise * 12 + _qPaise * 4 + _aPaise,
     paidCount: _paidInvoices.length,
     owedCount: _owedInvoices.length,
     sentCount: _sentInvoices.length,
@@ -386,7 +382,7 @@ export default function BillingPage() {
             </div>
             <div className="bg-white border rounded-xl p-4">
               <p className="text-xs text-ps-label">ARR (Annualised)</p>
-              <p className="text-xl font-bold text-brand mt-1">{fmtPaise(dash.annualisedPaise)}</p>
+              <p className="text-xl font-bold text-brand mt-1">{fmtPaise(recurring.aYearPaise)}</p>
               <p className="text-2xs text-ps-hint mt-0.5">{dash.activeEngCount} active engagements</p>
             </div>
           </div>
@@ -412,21 +408,22 @@ export default function BillingPage() {
             <div className="bg-white border rounded-xl p-4 space-y-3">
               <p className="text-sm font-semibold text-ps-body">Recurring Revenue Breakdown</p>
               <div className="space-y-2">
-                {[
-                  { label: "Monthly", paise: dash.monthlyPaise, count: _activeEngs.filter(e => e.billing_cycle === "Monthly").length },
-                  { label: "Quarterly", paise: dash.quarterlyPaise, count: _activeEngs.filter(e => e.billing_cycle === "Quarterly").length },
-                  { label: "Annual", paise: dash.annualPaise, count: _activeEngs.filter(e => e.billing_cycle === "Annual").length },
-                ].map(row => (
-                  <div key={row.label} className="flex items-center gap-3">
-                    <span className="text-sm text-ps-body flex-1">{row.label}</span>
-                    <span className="text-xs text-ps-label">{row.count} clients</span>
+                {recurring.rows.map(row => (
+                  <div key={row.cycle} className="flex items-center gap-3">
+                    <span className="text-sm text-ps-body flex-1">{row.cycle}</span>
+                    <span className="text-xs text-ps-label">{row.count} engagement{row.count === 1 ? "" : "s"}</span>
                     <span className="text-sm font-semibold text-ps-ink">{fmtPaise(row.paise)}</span>
                   </div>
                 ))}
                 <div className="border-t pt-2 flex items-center gap-3">
                   <span className="text-sm font-semibold text-ps-body flex-1">ARR</span>
-                  <span className="text-sm font-bold text-brand">{fmtPaise(dash.annualisedPaise)}</span>
+                  <span className="text-sm font-bold text-brand">{fmtPaise(recurring.aYearPaise)}</span>
                 </div>
+                {recurring.notRecorded > 0 && (
+                  <p className="text-xs text-state-attention">
+                    {recurring.notRecorded} running engagement{recurring.notRecorded === 1 ? " does" : "s do"} not say how often the fee is charged, and {recurring.notRecorded === 1 ? "is" : "are"} not in these figures.
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -469,7 +466,7 @@ export default function BillingPage() {
                       <td className="px-4 py-3 text-ps-label">{e.service_type}</td>
                       <td className="px-4 py-3 text-ps-ink font-mono">{fmtPaise(e.fee_paise)}</td>
                       <td className="px-4 py-3 text-ps-label"><SignedLetterCell letter={e.letter} /></td>
-                      <td className="px-4 py-3 text-ps-label">{e.billing_cycle}</td>
+                      <td className="px-4 py-3 text-ps-label"><HowOftenCell engagementId={e.id} service={`${e.client_name ?? "this client"}, ${e.service_type}`} cycle={e.billing_cycle} onRecorded={() => void load()} /></td>
                       <td className="px-4 py-3 text-ps-label">{formatDate(e.start_date)}</td>
                       <td className="px-4 py-3">
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${ENGAGEMENT_STATUS_BADGE[e.status] ?? "bg-ps-muted text-ps-label"}`}>

@@ -150,11 +150,19 @@ def document_for(invoice: Mapping[str, Any], lines: Sequence[Mapping[str, Any]],
     return replace(kind, facts=kind.facts + said, not_held=kind.not_held + tuple(lacks)) if said or lacks else kind
 
 
+#: A composition dealer's paper is a bill of supply with its own words on it, and a regular person's is not; only one that bears no tax could be either.
+TYPE_NOT_RECORDED = ("What type of GST registration the supplier has — a person paying under section 10 issues a bill of supply that says so (CGST s.31(3)(c), "
+                     "Rules 5(1)(f) and 49). Record it on the client's details.")
+
+
 def _kind_for(invoice: Mapping[str, Any], lines: Sequence[Mapping[str, Any]], *, registration_type: Optional[str], supplier_registered: bool,
               buyer_registered: bool) -> SupplyDocument:
     if not supplier_registered:
         return UNREGISTERED
     tax = _tax(invoice)
+    if not registration_type and tax == 0 and _treatment(invoice) not in _WITH_PAYMENT | _WITHOUT_PAYMENT:
+        kind = BILL_OF_SUPPLY if is_exempt_supply(invoice) else TAX_INVOICE
+        return replace(kind, not_held=(*kind.not_held, TYPE_NOT_RECORDED))
     if registration_type == COMPOSITION and tax == 0:
         return replace(BILL_OF_SUPPLY, says=(COMPOSITION_WORDS,))
     if is_exempt_supply(invoice):

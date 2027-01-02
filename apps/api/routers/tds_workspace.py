@@ -1220,6 +1220,8 @@ def create_deduction(
             "financial_year": row["financial_year"],
             "challan_no": row["challan_no"],
             "notes": row["notes"],
+            # This door takes a resident section and nothing else (salary and section 195 are refused above), so its statement is the 26Q.
+            "return_type": "26Q",
         }).execute().data or []
         rec = ins[0] if ins else row
         log_event(firm_id, "tds_deduction", rec.get("id", ""), "create",

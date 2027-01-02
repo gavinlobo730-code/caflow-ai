@@ -86,8 +86,8 @@ def dsn(pg_template):
                                                                              ('{CLIENT_B}', '{FIRM}', 'B', 'Private Limited');
             INSERT INTO user_client_assignments (firm_id, user_id, client_id)
                  VALUES ('{FIRM}', '{EXEC_USER}', '{CLIENT_A}'), ('{FIRM}', '{EXEC_USER}', '{CLIENT_B}');
-            INSERT INTO {TABLE} (firm_id, client_id, financial_year) VALUES ('{FIRM}', '{CLIENT_A}', '2025-26'),
-                                                                            ('{FIRM}', '{CLIENT_B}', '2025-26');
+            INSERT INTO {TABLE} (firm_id, client_id, financial_year, regime) VALUES ('{FIRM}', '{CLIENT_A}', '2025-26', 'new'),
+                                                                            ('{FIRM}', '{CLIENT_B}', '2025-26', 'new');
         """)
         # Migration 806 took the signed-in role's privileges on this table (POST-A-605, the first lock); this module measures
         # the policies and triggers behind it (the second), so the privilege is given back in this throwaway database.
@@ -119,7 +119,7 @@ def test_a_read_only_member_reads_the_client_and_writes_nothing_in_it_but_writes
     # an update and a delete reach no row of B; an insert into B is refused outright
     assert _as(dsn, EXEC_AUTH, f"UPDATE {TABLE} SET ppf_paise = 1 WHERE client_id = '{CLIENT_B}' RETURNING id").stdout.strip() == ""
     assert _as(dsn, EXEC_AUTH, f"DELETE FROM {TABLE} WHERE client_id = '{CLIENT_B}' RETURNING id").stdout.strip() == ""
-    ins = _as(dsn, EXEC_AUTH, f"INSERT INTO {TABLE} (firm_id, client_id, financial_year) VALUES ('{FIRM}', '{CLIENT_B}', '2024-25')")
+    ins = _as(dsn, EXEC_AUTH, f"INSERT INTO {TABLE} (firm_id, client_id, financial_year, regime) VALUES ('{FIRM}', '{CLIENT_B}', '2024-25', 'new')")
     assert ins.returncode != 0 and "row-level security" in ins.stderr
     # moving a row of A into B is a write into B, and refused
     mv = _as(dsn, EXEC_AUTH, f"UPDATE {TABLE} SET client_id = '{CLIENT_B}' WHERE client_id = '{CLIENT_A}'")

@@ -851,6 +851,8 @@ def convert_lead(
             "client_id":    client_id,
             "service_type": service_type,
             "fee_paise":    fee_paise,
+            # A letter's fee carries no period (domain/practice/letter_fee.py), so how often it is charged is not recorded here (POST-A-998).
+            "billing_cycle": None,
             "status":       "Active",
             "start_date":   fe_start,
             "notes":        fe_notes,

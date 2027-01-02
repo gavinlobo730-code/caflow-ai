@@ -245,10 +245,11 @@ def test_a_header_with_no_owner_and_lines_that_are_not_an_array_are_refused(db):
     assert "the lines must be a JSON array" in _call(db, f"SELECT {CREATE.split('(')[0]}({_json(_header())}, {_json({'a': 1})});").stderr
 
 
-def test_a_line_that_does_not_name_a_column_takes_its_default(db):
-    """Each line is inserted with its own keys: one that omits the quantity takes the column's default of 1, not NULL."""
-    out = _answer(_create_call(db, _header(), [{"description": "a", "quantity": 2}, {"description": "b"}]))
-    assert _rows(db, f"SELECT description || '|' || quantity FROM delivery_challan_lines WHERE challan_id = '{out['id']}' ORDER BY description;") == ["a|2.000", "b|1.000"]
+def test_a_line_that_does_not_say_how_much_is_refused_and_nothing_is_left(db):
+    """One that left the quantity out was a challan for one of it, on the column's word (migration 1023, POST-A-998)."""
+    done = _create_call(db, _header(), [{"description": "a", "quantity": 2}, {"description": "b"}])
+    assert done.returncode != 0 and 'null value in column "quantity"' in done.stderr
+    assert _rows(db, "SELECT count(*) FROM delivery_challans WHERE document_no = 'DC/1';") == ["0"]
 
 
 def test_a_line_that_is_not_an_object_is_refused_and_nothing_is_left(db):

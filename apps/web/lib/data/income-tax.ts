@@ -875,8 +875,8 @@ export interface SelfAssessmentChallanInput {
   interest_paise: number;
   fee_paise: number;
   total_paise: number;
-  major_head?: string;
-  minor_head?: string;
+  major_head: string;
+  minor_head: string;
   bank_name?: string | null;
   notes?: string | null;
 }

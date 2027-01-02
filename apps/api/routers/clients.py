@@ -236,7 +236,7 @@ def get_client_workspace(client_id: str = Path(...), current_user: dict = Depend
 # NOT NULL DEFAULT: PostgREST inserts exactly the keys it is sent, so a JSON null
 # is written as NULL and the column's default never applies. The key is left
 # out instead, and the database says what the default is.
-_OMITTED_WHEN_NOT_STATED = ("gst_registration_type", "gst_advance_tax_applicable")
+_OMITTED_WHEN_NOT_STATED = ("gst_advance_tax_applicable",)
 
 # The fields an edit may empty (POST-A-619): sent as null or "", the stored value is taken away. Every other field
 # keeps its value when an edit sends nothing for it, because its column may not be empty.
@@ -248,8 +248,8 @@ _PRACTICE_IDENTITY = ("pan", "gstin", "state_code")
 def _gst_profile(row: dict) -> tuple[str, ...]:
     """What of the client's main GST registration decides which returns it owes: how often it files, what kind it is, and the days it began and ended.
     A frequency may be the enum member or a plain string: the member is a real `str`, so .strip().lower() gives "quarterly" for either, where str() of the
-    member would give "GSTFilingFrequency.QUARTERLY"."""
-    return ((row.get("gst_filing_frequency") or "monthly").strip().lower(), (row.get("gst_registration_type") or "regular").strip().lower(),
+    member would give "GSTFilingFrequency.QUARTERLY". One not recorded is its own answer: recording it changes what the calendar says of it."""
+    return ((row.get("gst_filing_frequency") or "").strip().lower(), (row.get("gst_registration_type") or "").strip().lower(),
             str(row.get("gst_registration_date") or "")[:10], str(row.get("gst_registration_end_date") or "")[:10])
 
 
@@ -270,14 +270,8 @@ def _refuse_a_number_of_another_kind(row: dict, sent: dict) -> None:
 def _new_client_row(body: ClientCreate, firm_id: str) -> dict:
     """The row POST /api/clients inserts.
 
-    ``gst_registration_type`` is None on a body that does not name one, and
-    migration 420 made the column ``NOT NULL DEFAULT 'regular'`` -- so sending
-    the null answered every create that did not state a registration type
-    with 400 "A required value was missing" (found by driving the demo
-    seeder, whose clients all omit it). The web inserts clients over
-    PostgREST and never meets this door; only the API client and the seeder
-    do. The class is "a model default of None over a NOT NULL DEFAULT column";
-    this door has the one such field.
+    A column that is NOT NULL with a default takes no null, so a body that says nothing of it leaves the key out. ``gst_registration_type`` was one of
+    them until migration 1023: a client nobody was asked about was stored as a regular one. It is written as said now, null included.
     """
     data = {**body.model_dump(), "firm_id": firm_id}
     for key in _OMITTED_WHEN_NOT_STATED:

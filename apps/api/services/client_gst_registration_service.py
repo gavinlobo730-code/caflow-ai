@@ -92,9 +92,11 @@ def listing(db, firm_id: str, client_id: str) -> list[dict]:
             "id": r.id,
             "gstin": r.gstin,
             "state_code": r.state_code,
-            "registration_type": r.registration_type,
+            # Null where the record does not say: the screen shows "Not recorded" and the sentence below it, never the word the work goes on with (POST-A-998).
+            "registration_type": r.registration_type if r.type_recorded else None,
             "composition_category": r.composition_category,
-            "filing_frequency": r.filing_frequency,
+            "filing_frequency": r.filing_frequency if r.frequency_recorded and r.files_gstr1_and_3b else None,
+            "not_recorded": reg.not_recorded(r),
             "is_primary": r.is_primary,
             "trade_name": r.trade_name,
             "effective_from": r.effective_from,
@@ -234,8 +236,8 @@ def create(db, firm_id: str, client_id: str, *, gstin: str,
         # here means the two can never be out of step by a path that forgot.
         "state_code": reg.state_code_of(value),
         "registration_type": registration_type,
-        # Left out where it was not a question: the column has no null yet, and no return of such a registration reads it.
-        **({"filing_frequency": filing_frequency} if filing_frequency else {}),
+        # Null where it was not a question (migration 1023): a registration that files neither GSTR-1 nor GSTR-3B has a period of its own.
+        "filing_frequency": filing_frequency,
         "trade_name": trade_name,
         "address_line1": address_line1,
         "address_line2": address_line2,

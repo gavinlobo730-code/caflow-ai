@@ -125,7 +125,7 @@ def test_upload_form26as_accepts_own_firm(enforced):
 def test_create_company_rejects_foreign_client(enforced):
     import routers.mca_workspace as m
     body = m.CreateCompanyRequest(client_id="C-OTHER", cin="U12345MH2020PTC123456",
-                                   company_name="Foo Pvt Ltd")
+                                   company_name="Foo Pvt Ltd", company_type="PVT")
     with pytest.raises(HTTPException) as ei:
         m.create_company(body, PARTNER_F1)
     assert ei.value.status_code == 404
@@ -134,7 +134,7 @@ def test_create_company_rejects_foreign_client(enforced):
 def test_create_company_accepts_own_firm(enforced):
     import routers.mca_workspace as m
     body = m.CreateCompanyRequest(client_id="C1", cin="U12345MH2020PTC123456",
-                                   company_name="Foo Pvt Ltd")
+                                   company_name="Foo Pvt Ltd", company_type="PVT")
     resp = m.create_company(body, PARTNER_F1)
     assert resp["success"] is True
     assert resp["data"]["client_id"] == "C1"

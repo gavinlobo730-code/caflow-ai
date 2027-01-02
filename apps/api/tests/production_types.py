@@ -88,10 +88,86 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
 #: Columns the snapshot says may not be empty and a later migration lets be, with no value of their own when none is sent. Removable the way the list above is.
 _MAY_BE_EMPTY_SINCE: dict[tuple[str, str], str] = {
     ("customers", "credit_days"): "migration 1022 (POST-A-998): no payment terms agreed is not thirty days",
+    ("clients", "gst_registration_type"): "migration 1023 (POST-A-998): a type nobody recorded is not a regular registration",
+    ("client_gst_registrations", "filing_frequency"): "migration 1023 (POST-A-998): a registration that files neither return has no frequency",
+    ("fee_engagements", "billing_cycle"): "migration 1023 (POST-A-998): a signed letter's fee carries no period",
+    **{("payroll_employees", column): "migration 1023 (POST-A-998): an employee nobody said it of"
+       for column in ("eps_eligible", "gratuity_act_covered", "person_with_disability")},
 }
 for (_table, _column), _why in _MAY_BE_EMPTY_SINCE.items():
     if _column in _SCHEMA.get(_table, {}):
         _SCHEMA[_table][_column] = {**_SCHEMA[_table][_column], "nullable": "YES", "default": None}
+
+
+#: Facts a column default used to fill in for a writer who said nothing, and no longer does (migration 1023, POST-A-998). Removable the way the lists above are.
+_NO_DEFAULT_SINCE_1023: dict[str, tuple[str, ...]] = {
+    "client_profiles": ("compliance_score", "portal_engagement", "doc_upload_reliability", "preferred_contact"),
+    "firm_profiles": ("portfolio_compliance_score", "billing_recovery_rate", "avg_revenue_per_client_paise", "portfolio_health_trend", "revenue_growth_trend", "team_utilisation_trend"),
+    "tax_audit_checklists": ("financial_year",),
+    "tax_planning_records": ("financial_year", "regime"),
+    "clients": ("payment_terms_days",),
+    "fixed_deposits": ("tds_applicable",),
+    "mca_companies": ("company_category",),
+    "mca_directors": ("designation",),
+    "dsc_records": ("dsc_type", "purpose"),
+    "self_assessment_challans": ("major_head", "minor_head"),
+    "party_refunds": ("payment_mode",),
+    "sales_quotation_lines": ("gst_rate_percent", "quantity"),
+    "sales_order_lines": ("gst_rate_percent", "quantity"),
+    "purchase_order_lines": ("gst_rate_percent", "quantity", "itc_eligible"),
+    "recurring_invoice_template_lines": ("gst_rate_bps", "quantity"),
+    "delivery_challan_lines": ("quantity",),
+    "goods_receipt_lines": ("quantity",),
+}
+for _table, _columns in _NO_DEFAULT_SINCE_1023.items():
+    for _column in _columns:
+        if _column in _SCHEMA.get(_table, {}):
+            _SCHEMA[_table][_column] = {**_SCHEMA[_table][_column], "default": None}
+
+#: Facts whose column keeps its default, because hundreds of the real-database tests' own statements lean on it, and that every writer in the API states all the same:
+#: the GST rate of a line, whether credit is allowed, how a receipt was paid. An insert that leaves one out is refused here in every test that writes, so a new writer
+#: cannot have the database answer for the CA (POST-A-998).
+STATED_BY_EVERY_WRITER: dict[str, tuple[str, ...]] = {
+    "attendance": ("days_present", "working_days"),
+    "payroll_slips": ("days_present", "working_days"),
+    "bank_accounts": ("account_type",),
+    "billing_schedules": ("gst_rate",),
+    "bonus_declarations": ("rate_bps",),
+    "client_gst_registrations": ("registration_type",),
+    "client_sales_invoice_lines": ("gst_rate_bps", "quantity"),
+    "credit_note_lines": ("gst_rate_bps", "quantity"),
+    "sales_debit_note_lines": ("gst_rate_bps", "quantity"),
+    "purchase_bill_lines": ("gst_rate_bps", "quantity", "itc_eligible"),
+    "debit_note_lines": ("itc_eligible",),
+    "purchase_credit_note_lines": ("itc_eligible",),
+    "recurring_purchase_bill_template_lines": ("gst_rate_bps", "quantity", "itc_eligible"),
+    "client_sales_invoices": ("invoice_type", "supply_type"),
+    "recurring_invoice_templates": ("invoice_type", "supply_type"),
+    "consolidation_members": ("country",),
+    "currencies": ("minor_unit",),
+    "entity_addresses": ("address_type", "country"),
+    "fee_receipts": ("payment_mode",),
+    "receipts": ("payment_mode",),
+    "purchase_payments": ("payment_mode",),
+    "firm_hsn_rate_history": ("supply_type",),
+    "firm_pt_slabs": ("basis",),
+    "fixed_assets": ("depreciation_method",),
+    "gstr2a_records": ("document_type", "section"),
+    "hsn_master": ("uqc",),
+    "onboarding_checklists": ("entity_type",),
+    "payroll_employees": ("pf_applicable", "esi_applicable", "basic_paise", "hra_percent", "da_percent"),
+    "payroll_it_declarations": ("regime",),
+    "payroll_pay_heads": ("taxable", "follows_attendance", "carries_forward"),
+    "payroll_settlement_components": ("kind", "tax_head"),
+    "salary_structures": ("basic_percent", "da_percent", "esi_applicable", "hra_percent", "lta_percent", "medical_paise", "pf_applicable", "special_percent"),
+    "service_catalogue": ("kind",),
+    "tax_audits": ("form_type",),
+    "tds_challans": ("minor_head",),
+    "tds_deductions": ("return_type",),
+    "itr_filings": ("return_type",),
+    "ais_records": ("transaction_type",),
+    "client_documents": ("doc_type",),
+}
 
 
 def known_table(table: str) -> bool:
@@ -227,6 +303,10 @@ def as_inserted(table: str, row: dict, *, sent: frozenset[str] = frozenset()) ->
     columns = _SCHEMA.get(table)
     if columns is None:
         return dict(row)
+    unsaid = [name for name in STATED_BY_EVERY_WRITER.get(table, ()) if name not in row and name not in sent]
+    if unsaid:
+        raise FactNotStated(f"an insert into {table} does not state {', '.join(unsaid)}: the database would answer with its own default, and nobody said it "
+                            "(tests/production_types.STATED_BY_EVERY_WRITER, POST-A-998)")
     now, out = datetime.now(timezone.utc), dict(row)
     for name in IDENTITY.get(table, ()):
         out.setdefault(name, next(_SEQUENCE))
@@ -241,6 +321,10 @@ def as_inserted(table: str, row: dict, *, sent: frozenset[str] = frozenset()) ->
 #: Columns the database numbers itself (`GENERATED ... AS IDENTITY`), which the snapshot shows as required and with no default.
 #: tests/test_the_test_double_answers_as_postgrest_does_pg.py holds this to the schema.
 IDENTITY: dict[str, tuple[str, ...]] = {"gstr2b_bulk_drop_files": ("seq",)}
+
+
+class FactNotStated(AssertionError):
+    """A writer left a fact about the client's affairs to the column's default."""
 
 
 class NotNullViolation(Exception):

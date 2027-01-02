@@ -45,7 +45,8 @@ def db(monkeypatch):
     wire_e2e(monkeypatch, d, [grs])
     monkeypatch.setenv("SUPABASE_URL", "test://db")
     d.seed("firms", {"id": FIRM, "name": "F", "locked_financial_years": []})
-    d.seed("clients", {"id": CLIENT, "firm_id": FIRM, "gstin": MAIN, "state_code": "27", "financial_year_start": "2025-04-01"})
+    d.seed("clients", {"id": CLIENT, "firm_id": FIRM, "gstin": MAIN, "state_code": "27", "financial_year_start": "2025-04-01",
+                       "gst_registration_type": "regular", "gst_filing_frequency": "monthly"})
     d.seed("client_gst_registrations", {"firm_id": FIRM, "client_id": CLIENT, "gstin": KA, "state_code": "29",
                                         "registration_type": "regular", "filing_frequency": "monthly", "deleted_at": None})
     d.seed("customers", {"id": "CUST", "firm_id": FIRM, "client_id": CLIENT, "name": "Acme", "gstin": "27BBBBB1111B1ZN",

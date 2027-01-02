@@ -50,7 +50,7 @@ CIN = "U74999MH2020PTC123456"
 
 
 def _company(**over):
-    return CreateCompanyRequest(**{"client_id": "C1", "cin": CIN, "company_name": "Acme Traders Pvt Ltd", **over})
+    return CreateCompanyRequest(**{"client_id": "C1", "cin": CIN, "company_name": "Acme Traders Pvt Ltd", "company_type": "PVT", **over})
 
 
 def _filing(**over):
@@ -197,7 +197,7 @@ def test_a_filing_without_a_usable_due_date_is_a_422_that_names_the_field(client
 
 
 def test_a_company_with_no_incorporation_date_is_created_with_no_date(client):
-    r = client.post("/api/mca-workspace/companies", json={"client_id": "C1", "cin": CIN, "company_name": "Acme Traders Pvt Ltd", "incorporation_date": ""})
+    r = client.post("/api/mca-workspace/companies", json={"client_id": "C1", "cin": CIN, "company_name": "Acme Traders Pvt Ltd", "company_type": "PVT", "incorporation_date": ""})
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["success"] is True, body
@@ -205,7 +205,7 @@ def test_a_company_with_no_incorporation_date_is_created_with_no_date(client):
 
 
 def test_a_company_incorporated_on_a_day_that_has_not_come_is_a_422_with_the_sentence(client):
-    r = client.post("/api/mca-workspace/companies", json={"client_id": "C1", "cin": CIN, "company_name": "Acme Traders Pvt Ltd", "incorporation_date": _tomorrow()})
+    r = client.post("/api/mca-workspace/companies", json={"client_id": "C1", "cin": CIN, "company_name": "Acme Traders Pvt Ltd", "company_type": "PVT", "incorporation_date": _tomorrow()})
     assert r.status_code == 422, r.text
     assert "incorporation_date cannot be in the future" in r.text
 
@@ -231,3 +231,10 @@ def test_the_tds_door_names_the_action_the_drive_expects_when_it_cannot_say_more
     """The drive's stub speaks `_could_not(…, "record the TDS challan")`'s sentence; the door must still ask for exactly that action."""
     from routers.tds_workspace import create_challan
     assert '_could_not(e, "record the TDS challan")' in inspect.getsource(create_challan)
+
+
+def test_a_company_whose_type_nobody_said_is_refused(client):
+    """It was stored as a private company. What an OPC's statements fall due on is another day (POST-A-998)."""
+    for said in ({}, {"company_type": ""}):
+        r = client.post("/api/mca-workspace/companies", json={"client_id": "C1", "cin": CIN, "company_name": "Acme Traders Pvt Ltd", **said})
+        assert r.status_code == 422 and "company_type" in r.text, r.text

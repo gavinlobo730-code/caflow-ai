@@ -211,7 +211,8 @@ def gst_rows(db, current_user: dict, form: str, period: str) -> tuple[list[dict]
             rows.append(_row(
                 client, key=f"{cid}:{r.gstin}", form=form, form_label=name, identifiers=[r.gstin], known_as=[r.trade_name], saved=kept, obligation=obligations.get((cid, kind)),
                 due_date=_gst_due(form, window, r), reference=(kept or {}).get("arn"), filed_on=_day_filed(kept, filed.get(cid, []), window, len(registrations) > 1),
-                figures=_gstr1_figures(kept) if form == GSTR1 else _gstr3b_figures(kept), notes=_said((kept or {}).get("validation_errors")), left_out=_left_out(form, kept),
+                figures=_gstr1_figures(kept) if form == GSTR1 else _gstr3b_figures(kept),
+                notes=[*filter(None, [reg.not_recorded(r)]), *_said((kept or {}).get("validation_errors"))], left_out=_left_out(form, kept),
                 prepares=True, approves=True,
                 gstin=r.gstin, period=window.key, period_label=window.label))
     beside = []

@@ -122,10 +122,10 @@ class MemoryRepository(BaseRepository):
             "firm_id": firm_id,
             "client_id": client_id,
             "profile_version": old_version + 1,
-            "preferred_contact": "email",
+            "preferred_contact": None,
             "missed_deadline_count": 0,
             "notice_count": 0,
-            "compliance_score": 75,
+            "compliance_score": None,
             "cash_flow_risk_months": [],
             "recurring_issues": [],
             "common_provisions": [],
@@ -152,7 +152,11 @@ class MemoryRepository(BaseRepository):
             .limit(limit)
             .execute()
         )
-        return result.data or []
+        rows = result.data or []
+        # By name: the screen printed the client's id.
+        named = (_get_db().table("clients").select("id, client_name").eq("firm_id", firm_id).in_("id", [r["client_id"] for r in rows]).execute().data or []) if rows else []
+        names = {c["id"]: c.get("client_name") for c in named}
+        return [{**r, "client_name": names.get(r["client_id"])} for r in rows]
 
     # ── Firm Profiles ─────────────────────────────────────────────────────────
 

@@ -77,8 +77,8 @@ def dsn(pg_template):
             INSERT INTO customers (id, firm_id, client_id, name) VALUES ('{CUSTOMER}', '{FIRM}', '{CLIENT}', 'Cust');
             INSERT INTO sales_orders (id, firm_id, client_id, customer_id, document_no, document_date, status) VALUES
                 ('{ORDER}', '{FIRM}', '{CLIENT}', '{CUSTOMER}', 'SO/1', '2026-04-01', 'confirmed');
-            INSERT INTO sales_order_lines (id, firm_id, client_id, order_id, description, quantity) VALUES
-                ('{LINE}', '{FIRM}', '{CLIENT}', '{ORDER}', 'Widget', 10);
+            INSERT INTO sales_order_lines (id, firm_id, client_id, order_id, description, quantity, gst_rate_percent) VALUES
+                ('{LINE}', '{FIRM}', '{CLIENT}', '{ORDER}', 'Widget', 10, 18);
         """)
         yield d
     finally:

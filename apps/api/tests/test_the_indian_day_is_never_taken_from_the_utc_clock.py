@@ -596,7 +596,7 @@ class _MemoryRepoDouble:
         self.triggers = []
 
     def get_current_profile(self, firm_id, client_id):
-        return None
+        return {"avg_response_time_days": 5}
 
     def get_recent_triggers(self, firm_id, client_id, trigger_type, days=7):
         return []

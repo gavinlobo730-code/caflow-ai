@@ -159,7 +159,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
   const [saForm, setSaForm] = useState({
     bsr_code: "", deposit_date: "", challan_serial_no: "", bank_name: "",
     tax_rs: "", surcharge_rs: "", cess_rs: "", interest_rs: "", fee_rs: "",
-    total_rs: "", major_head: "0021", minor_head: "300",
+    total_rs: "", major_head: "", minor_head: "",
   });
   // sweep-income-tax-hub-06: "Total paid" tracks Tax+Surcharge+Cess+Interest+
   // Fee until the CA types into it directly — otherwise a CA who fills in only
@@ -432,6 +432,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                  + "rupees, e.g. 50000 (commas only where an amount is usually grouped, as in 1,25,000).");
       return;
     }
+    if (!saForm.major_head || !saForm.minor_head) { setSaError("Choose the major head and the minor head printed on the challan."); return; }
     setSaBusy(true);
     try {
       await createSelfAssessmentChallan({
@@ -453,7 +454,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
       setSaForm({
         bsr_code: "", deposit_date: "", challan_serial_no: "", bank_name: "",
         tax_rs: "", surcharge_rs: "", cess_rs: "", interest_rs: "", fee_rs: "",
-        total_rs: "", major_head: "0021", minor_head: "300",
+        total_rs: "", major_head: "", minor_head: "",
       });
       setSaTotalEdited(false);
       await loadSelfAssessment();
@@ -959,6 +960,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
               <Select value={saForm.major_head}
                 onChange={e => setSaForm({ ...saForm, major_head: e.target.value })}
                 className="block mt-1 w-auto">
+                <option value="">Choose, as the challan prints it</option>
                 <option value="0021">0021 — other than companies</option>
                 <option value="0020">0020 — companies</option>
               </Select>
@@ -967,6 +969,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
               <Select value={saForm.minor_head}
                 onChange={e => setSaForm({ ...saForm, minor_head: e.target.value })}
                 className="block mt-1 w-auto">
+                <option value="">Choose, as the challan prints it</option>
                 <option value="300">300 — self-assessment tax</option>
                 <option value="100">100 — advance tax</option>
                 <option value="400">400 — tax on regular assessment</option>

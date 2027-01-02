@@ -15,6 +15,7 @@ import { fetchUpload, type UploadProgress } from "@/lib/api/uploadWithProgress";
 import { announceRequest } from "@/lib/api/writeSignal";
 import { exportQuery, type ExportFormat, type ExportParams, type ExportReport } from "@/lib/export/reportExport";
 import { recordsUrl, type RecordsOf } from "@/lib/einvoice/invoiceRecords";
+import type { BillingCycle } from "@/lib/billing/recurringFees";
 import { completionBody, movementBody, type EwayMovement } from "@/lib/einvoice/ewayMovement";
 import type { Answer, Body, Data } from "@/lib/api/contract";
 // What a refusal carries beside its sentence (POST-A-033), for a page with its own fetch; `errorMessage` below says the sentence.
@@ -4047,8 +4048,11 @@ export type ClientGstRegistration = {
   id: string | null;
   gstin: string;
   state_code: string;
-  registration_type: string;
-  filing_frequency: string;
+  /** Null where the client's record does not say; `not_recorded` is then the server's sentence (POST-A-998). */
+  registration_type: string | null;
+  /** Null where it is not recorded, and for a registration that files neither GSTR-1 nor GSTR-3B. */
+  filing_frequency: string | null;
+  not_recorded: string | null;
   is_primary: boolean;
   trade_name: string | null;
   effective_from: string | null;
@@ -6097,7 +6101,8 @@ export interface FeeEngagement {
   client_id: string;
   service_type: string;
   fee_paise: number;
-  billing_cycle: string;
+  /** Null where nobody recorded how often the fee is charged. */
+  billing_cycle: BillingCycle | null;
   start_date: string;
   end_date?: string | null;
   status: FeeEngagementStatus;
