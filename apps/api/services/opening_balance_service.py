@@ -56,11 +56,14 @@ import uuid
 import logging
 from typing import Optional
 
+from fastapi import HTTPException
+
 from services.phase2_journal_service import phase2_journal_service
 from services.period_validation_service import period_validation_service
 from core import db_provider
 from core.db_paging import fetch_all_in
-from core.ist_clock import ist_today
+from domain.accounting.opening_documents import TRIAL_BALANCE_SOURCE
+from domain.day_text import day_text
 from core.db_provider import privileged_for
 
 _logger = logging.getLogger("caflow.opening_balance")
@@ -112,34 +115,82 @@ def _fetch_masters(db, firm_id: str, client_id: str):
     return customers, vendors, banks
 
 
-def _default_opening_date(db, firm_id: str, client_id: str, customers: list[dict],
-                          vendors: list[dict], banks: list[dict]) -> str:
+#: The day a balance was owed on decides which year's books it opens and where every ageing starts, so nobody's day is filled in (POST-A-998). It was 1 April of the
+#: year the request happened to arrive in.
+OPENING_DAY_NEEDED = "Say what date this opening balance is as at. It is posted on that date, and this client has no opening date in the books yet."
+
+
+def standing_opening_day(db, firm_id: str, client_id: str) -> Optional[str]:
+    """The day this client's books already open on: the posted opening balances', or an imported trial balance's. None where neither stands."""
+    return existing_opening_date(db, firm_id, client_id) or existing_opening_date(db, firm_id, client_id, source=TRIAL_BALANCE_SOURCE)
+
+
+def opening_day_problem(amount_paise: Optional[int], stated: Optional[str], *, standing: Optional[str], known: Optional[str]) -> Optional[str]:
+    """Why a party's opening balance cannot be kept as it was said, or None. `standing` is the day the books already open on, `known` that day or another
+    record's own where nothing is posted yet. One set of books opens on one day, so a date beside it is said and not quietly replaced."""
+    if not amount_paise:
+        return None
+    if stated and standing and stated != standing:
+        return (f"This client's books already open on {day_text(standing)}, and every opening balance stands on that day. Enter what was owed on that day, "
+                "and leave the date blank or make it the same.")
+    return None if stated or known else OPENING_DAY_NEEDED
+
+
+def refuse_an_undated_opening(db, firm_id: str, client_id: str, amount_paise: Optional[int], stated: Optional[str]) -> None:
+    """Ask for the day before the party is written: a 422 in `opening_day_problem`'s words."""
+    if not amount_paise:
+        return
+    standing = standing_opening_day(db, firm_id, client_id)
+    problem = opening_day_problem(amount_paise, stated, standing=standing, known=standing or _earliest_on_a_record(*_fetch_masters(db, firm_id, client_id)))
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+
+
+def ask_the_day_of_a_changed_opening(db, firm_id: str, sent: dict, stored: dict) -> None:
+    """The same question on an edit, asked only where what the edit sends changes the balance or the day."""
+    merged = {**stored, **sent}
+    if any(merged.get(k) != stored.get(k) for k in ("opening_balance_paise", "opening_balance_date")):
+        refuse_an_undated_opening(db, firm_id, str(stored["client_id"]), merged.get("opening_balance_paise"), merged.get("opening_balance_date"))
+
+
+def with_an_opening_day(db, firm_id: str, rows: list[tuple[int, dict]], errors: list[dict]) -> list[tuple[int, dict]]:
+    """The rows of a file whose opening balance has a day; each other one joins `errors` in words. One read for each client, and a day one row gives is the
+    day of the rows that give none."""
+    kept = []
+    days: dict[str, tuple[Optional[str], Optional[str]]] = {}
+    for client_id in {str(r["client_id"]) for _, r in rows if r.get("opening_balance_paise")}:
+        days[client_id] = (standing_opening_day(db, firm_id, client_id), _earliest_on_a_record(
+            *_fetch_masters(db, firm_id, client_id), [r for _, r in rows if str(r["client_id"]) == client_id and r.get("opening_balance_paise")]))
+    for i, row in rows:
+        standing, known = days.get(str(row["client_id"]), (None, None))
+        stated = row.get("opening_balance_date")
+        problem = opening_day_problem(row.get("opening_balance_paise"), stated, standing=standing, known=standing or known)
+        if row.get("opening_balance_paise") and not problem and stated and known and not standing and stated != known:
+            problem = f"Every opening balance of one client stands on one day, and another one is as at {day_text(known)}. Give what was owed on that day."
+        if problem:
+            errors.append({"index": i, "name": row.get("name"), "error": problem})
+        else:
+            kept.append((i, row))
+    return kept
+
+
+def _earliest_on_a_record(*masters: list[dict]) -> Optional[str]:
+    dates = [str(r["opening_balance_date"]) for rows in masters for r in rows if r.get("opening_balance_date")]
+    return min(dates, default=None)
+
+
+def _opening_date(db, firm_id: str, client_id: str, customers: list[dict],
+                  vendors: list[dict], banks: list[dict]) -> Optional[str]:
     """Opening-balance date, in order of authority:
 
-      1. the date the posted opening family already uses — one book, one opening
-         date, and a later delta must not open a second one;
-      2. the earliest master opening_balance_date;
-      3. April 1 of the current FY.
+      1. the date the books already open on (`standing_opening_day`) — one book,
+         one opening date, and a later delta must not open a second one;
+      2. the earliest master opening_balance_date.
 
-    (1) is ahead of (2) deliberately. Where they disagree the family is already
+    None where there is neither: the caller asks for the day. (1) is ahead of (2) deliberately. Where they disagree the family is already
     posted and immutable, so matching it is the only way the opening position
     stays on a single date. A financial-year start on the client's own row used to be asked between the two; nothing in the product ever wrote it (POST-A-023)."""
-    existing = None
-    try:
-        existing = existing_opening_date(db, firm_id, client_id)
-    except Exception as e:  # noqa: BLE001
-        _logger.warning("opening_balance: existing-family date lookup failed: %s", e)
-    if existing:
-        return existing
-    dates = [r.get("opening_balance_date") for r in (customers + vendors + banks)
-             if r.get("opening_balance_date")]
-    if dates:
-        return str(min(dates))
-    # The Indian day, not the UTC one: at 01:40 IST on 1 April the UTC clock still reads March, and the opening
-    # entry would be dated into the financial year that has just closed (POST-A-048's sweep).
-    today = ist_today()
-    fy_start = today.year if today.month >= 4 else today.year - 1
-    return f"{fy_start}-04-01"
+    return standing_opening_day(db, firm_id, client_id) or _earliest_on_a_record(customers, vendors, banks)
 
 
 AR, AP, BANK = "ar", "ap", "bank"
@@ -335,16 +386,19 @@ def post_opening_balances(
 
     db = _db()
     customers, vendors, banks = _fetch_masters(db, firm_id, client_id)
-    date = opening_date or _default_opening_date(db, firm_id, client_id, customers, vendors, banks)
+    date = opening_date or _opening_date(db, firm_id, client_id, customers, vendors, banks)
 
     # FY-lock: refuse to (re)write opening balances into a locked year. Validate
     # BEFORE any mutation. (No prior journal is ever deleted, so a block is safe.)
-    period_validation_service.validate_posting_date(firm_id, date)
+    if date:
+        period_validation_service.validate_posting_date(firm_id, date)
 
     lines, figures = _plan_opening(db, firm_id, client_id, customers, vendors, banks, scope=scope)
     if not lines:
         return {"posted": False, "reason": "opening balances already reconciled",
                 "opening_date": date, "scope": sorted(scope) if scope else None, **figures}
+    if not date:
+        raise HTTPException(status_code=422, detail=OPENING_DAY_NEEDED)
 
     reference = f"{OPENING_REFERENCE}-{uuid.uuid4().hex[:8].upper()}"
     # The journal says which leg moved and why. A posted entry cannot be amended

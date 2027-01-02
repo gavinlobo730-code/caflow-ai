@@ -105,13 +105,9 @@ def _assert_service_scope(current_user: dict, service_id: str) -> Optional[str]:
     return client_id
 
 
-def _default_opening_balance_date() -> str:
-    """1 April of the CURRENT (IST) financial year, which is the "as of" date opening_balance_service.py falls back to for customers', vendors' and bank accounts' opening balances, rather than
-    silently dating an opening stock balance to whenever it happened to be typed in. See migration 196 / services/inventory_service.py. Uses ist_today(), not a bare UTC now(): the FY the CA is
-    actually in can already have rolled over IST-side while the server's UTC day hasn't."""
-    today = ist_today()
-    fy_start_year = today.year if today.month >= 4 else today.year - 1
-    return f"{fy_start_year}-04-01"
+#: The day opening stock was on hand decides which statement it is in and what every later issue costs, so nobody's day is filled in (POST-A-998). It was
+#: struck at 1 April of the year the request happened to arrive in.
+OPENING_DATE_NEEDED = "Say what date this opening stock was on hand. Its value is posted on that date."
 
 
 def _opening_stock_answer(db, firm_id: str, payloads: list, *, edited: bool = False) -> dict:
@@ -213,8 +209,8 @@ def _has_seedable_opening_balance(qty, cost) -> bool:
 def _resolve_opening_balance_date(
     firm_id: str, client_id: str, requested: Optional[str], *, locked_fy_cache: Optional[dict] = None,
 ) -> tuple[Optional[str], Optional[str]]:
-    """Resolve the date an opening-stock movement is struck at: the CA's
-    explicit choice if given and well-formed, else _default_opening_balance_date's. `locked_fy_cache`, when passed, memoizes the
+    """Resolve the date an opening-stock movement is struck at: the one the CA
+    gave, which is asked for where there is none. `locked_fy_cache`, when passed, memoizes the
     locked-FY check per financial year across a whole bulk request (see
     period_validation_service.validate_posting_date_cached) — pass None for
     normal single-row behavior.
@@ -225,14 +221,13 @@ def _resolve_opening_balance_date(
     decides what an unresolvable date means for the rest of the request
     (create_service/update_service fail the whole write; bulk_create_services
     fails only that row). Never raises."""
-    if requested:
-        try:
-            datetime.strptime(requested, "%Y-%m-%d")
-        except ValueError:
-            return None, f"Invalid opening balance date '{requested}' — expected YYYY-MM-DD."
-        date = requested
-    else:
-        date = _default_opening_balance_date()
+    if not requested:
+        return None, OPENING_DATE_NEEDED
+    try:
+        datetime.strptime(requested, "%Y-%m-%d")
+    except ValueError:
+        return None, f"Invalid opening balance date '{requested}' — expected YYYY-MM-DD."
+    date = requested
     try:
         period_validation_service.validate_posting_date_cached(firm_id, date, locked_fy_cache)
     except HTTPException as e:
@@ -387,8 +382,8 @@ def create_service(
         income_ledger.assert_usable(db, firm_id or "", client_id, payload.get("income_account_id"))
 
         # Resolve the opening-balance "as of" date BEFORE insert, so it's
-        # persisted with the row — the CA's explicit choice, else the
-        # client's FY start (never "today"/created_at; see migration 196).
+        # persisted with the row — the CA's own, asked for where it is not
+        # given (never "today"/created_at; see migration 196).
         # Unlike a downstream/best-effort posting concern, an unresolvable
         # date (malformed, or landing in a locked FY) fails the whole create
         # instead of silently dropping the opening balance while reporting
@@ -774,18 +769,18 @@ def update_service(
         seedable = owned_row.get("kind") == "good" and _has_seedable_opening_balance(effective_qty, effective_cost)
 
         resolved_opening_date = None
-        if owned_row.get("kind") == "good" and touches_opening_balance:
+        if seedable and touches_opening_balance:
             # Same "as of" resolution as create_service. Fails the whole
             # PATCH (rather than nulling out a previously-valid
             # opening_balance_date) when the date can't be resolved.
             resolved_opening_date, date_error = _resolve_opening_balance_date(
-                firm_id, owned_row["client_id"], patch.get("opening_balance_date"),
+                firm_id, owned_row["client_id"], patch.get("opening_balance_date") or owned_row.get("opening_balance_date"),
             )
             if date_error:
                 raise HTTPException(status_code=422, detail=date_error)
             patch["opening_balance_date"] = resolved_opening_date
         elif "opening_balance_date" in patch:
-            # Meaningless for a service — never persist a stray, unvalidated date.
+            # Meaningless for a service, and for goods with no opening stock — never persist a stray, unvalidated date.
             del patch["opening_balance_date"]
 
         resp = (db.table("service_catalogue").update(patch)

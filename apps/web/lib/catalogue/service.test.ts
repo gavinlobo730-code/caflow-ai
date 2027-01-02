@@ -83,12 +83,20 @@ test("validateServiceForm: name required, non-negative prices, gst range", () =>
 });
 
 test("validateServiceForm: opening qty/cost only checked for goods, non-negative", () => {
-  assert.equal(validateServiceForm(form({ kind: "good", openingQty: "10", openingCost: "500" })).ok, true);
+  assert.equal(validateServiceForm(form({ kind: "good", openingQty: "10", openingCost: "500", openingBalanceDate: "2026-04-01" })).ok, true);
   assert.equal(validateServiceForm(form({ kind: "good", openingQty: "-1" })).errors.openingQty !== undefined, true);
   assert.equal(validateServiceForm(form({ kind: "good", openingCost: "-1" })).errors.openingCost !== undefined, true);
   assert.equal(validateServiceForm(form({ kind: "good" })).ok, true); // both optional
   // A service can never have an invalid opening qty/cost — the fields are ignored for it.
   assert.equal(validateServiceForm(form({ kind: "service", openingQty: "-1" })).ok, true);
+});
+
+test("validateServiceForm: opening stock with a value is asked what day it was on hand, and nothing fills it in (POST-A-998)", () => {
+  const said = (over: Partial<Parameters<typeof form>[0]>) => validateServiceForm(form({ kind: "good", ...over })).errors.openingBalanceDate;
+  assert.match(said({ openingQty: "10", openingCost: "500" }) ?? "", /what date this stock was on hand/);
+  assert.match(said({ openingQty: "10", openingCost: "0" }) ?? "", /what date/, "stock that cost nothing is still on hand from a day");
+  for (const nothingToPost of [{}, { openingQty: "10" }, { openingCost: "500" }, { openingQty: "0", openingCost: "500" }]) assert.equal(said(nothingToPost), undefined);
+  assert.equal(validateServiceForm(form({ kind: "service", openingQty: "10", openingCost: "500" })).errors.openingBalanceDate, undefined);
 });
 
 test("serviceFormToPayload maps rupees → integer paise, blanks → undefined, carries client_id + kind", () => {

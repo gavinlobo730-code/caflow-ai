@@ -34,8 +34,8 @@ export default function TrialBalanceImport({ clientId: selectedClientId }: { cli
   // A trial balance belongs to ONE client — it becomes that client's opening
   // journal, and it is the client whose Opening Balances are open.
   const [openingDate, setOpeningDate] = useState("");
-  // A blank opening date defaults to the client's financial-year start, so text that is not a date would post the whole opening journal at a
-  // date nobody chose; it is refused in the date's own sentence before anything is posted (frontend_ux-19). The box is on the page at every step.
+  // The server asks for a blank day, unless a trial balance already brought in gives it (POST-A-998). Text that is not a date is refused in the
+  // date's own sentence before anything is posted (frontend_ux-19). The box is on the page at every step.
   const dates = useDateProblems();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [rawRows, setRawRows] = useState<string[][]>([]);
@@ -172,15 +172,15 @@ export default function TrialBalanceImport({ clientId: selectedClientId }: { cli
         <Card className="mb-6">
           <CardContent className="pt-5 pb-5 flex flex-wrap items-end gap-4">
             <div className="min-w-[180px]">
-              <label htmlFor="tb-opening-date" className="block text-xs font-medium text-ps-label mb-1">Opening date</label>
+              <label htmlFor="tb-opening-date" className="block text-xs font-medium text-ps-label mb-1">Trial balance as at</label>
               <DateInput
                 id="tb-opening-date"
                 value={openingDate}
                 onChange={setOpeningDate}
-                onStateChange={dates.watch("opening", "Opening date")}
+                onStateChange={dates.watch("opening", "Trial balance as at")}
               />
               <p className="text-2xs text-ps-hint mt-1">
-                Defaults to the client&apos;s financial-year start (1 April).
+                The date printed on it. Leave it blank only to correct a trial balance already imported here.
               </p>
             </div>
           </CardContent>

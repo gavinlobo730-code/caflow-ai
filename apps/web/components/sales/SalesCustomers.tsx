@@ -95,7 +95,7 @@ export default function Customers({
           supabase
             .from("customers")
             .select(
-              "id, name, gstin, state_code, pan, tan, email, phone, city, state, opening_balance_paise, credit_days, is_active"
+              "id, name, gstin, state_code, pan, tan, email, phone, city, state, opening_balance_paise, opening_balance_date, credit_days, credit_limit_paise, is_active"
             )
             .eq("client_id", clientId)
             .order("name")

@@ -25,6 +25,7 @@ THE OTHER HALF
     reactivate it later by editing it" was not something the app could keep.
 """
 import pytest
+from fastapi import HTTPException
 
 import routers.banking as banking
 import routers.customers as cust
@@ -76,7 +77,7 @@ def test_adding_a_bank_account_leaves_stale_payables_alone(monkeypatch):
     a bank account must not be what corrects it."""
     db = _setup(monkeypatch)
     ven.create_vendor(VendorIn(client_id=CLIENT, name="Supplier",
-                               opening_balance_paise=4_054_000), CALLER)
+                               opening_balance_paise=4_054_000, opening_balance_date="2026-04-01"), CALLER)
     ap = coa_id(db, FIRM, "ap")
     assert account_balance(db, ap) == -4_054_000          # credit balance, a payable
 
@@ -121,7 +122,7 @@ def test_a_customer_save_leaves_the_bank_leg_alone(monkeypatch):
         row["opening_balance_paise"] = 0            # drift the bank leg
 
     cust.create_customer(CustomerIn(client_id=CLIENT, name="Buyer",
-                                    opening_balance_paise=700_000), CALLER)
+                                    opening_balance_paise=700_000, opening_balance_date="2026-04-01"), CALLER)
     assert account_balance(db, coa_id(db, FIRM, "ar")) == 700_000
     assert account_balance(db, ledger) == 50_000, (
         "a customer save reconciled the bank leg")
@@ -131,7 +132,7 @@ def test_the_opening_balances_screen_still_reconciles_everything(monkeypatch):
     """Unscoped is unchanged — the screen whose job this IS still fixes all of it."""
     db = _setup(monkeypatch)
     ven.create_vendor(VendorIn(client_id=CLIENT, name="Supplier",
-                               opening_balance_paise=4_054_000), CALLER)
+                               opening_balance_paise=4_054_000, opening_balance_date="2026-04-01"), CALLER)
     for row in db.rows("vendors"):
         row["opening_balance_paise"] = 0
 
@@ -146,23 +147,21 @@ def test_the_opening_balances_screen_still_reconciles_everything(monkeypatch):
 # One book, one opening date
 # ══════════════════════════════════════════════════════════════════════════════
 
-def test_the_opening_date_follows_the_family_not_the_form(monkeypatch):
-    """The books open on 2026-04-01. A bank account whose form said 2025-04-01
-    must not open a second opening date in a prior financial year."""
+def test_a_bank_account_struck_on_another_day_than_the_books_is_refused(monkeypatch):
+    """The books open on 2026-04-01. A bank account whose form said 2025-04-01 was posted on 2026-04-01 without a word, with the figure of the
+    other day; it is said now (POST-A-998), and no second opening date is ever opened."""
     db = _setup(monkeypatch)
     ven.create_vendor(VendorIn(client_id=CLIENT, name="Supplier",
                                opening_balance_paise=100_000,
                                opening_balance_date="2026-04-01"), CALLER)
-    first = [e for e in db.rows("journal_entries")
-             if e.get("source_type") == obs.OPENING_SOURCE]
-    assert first and str(first[0]["entry_date"])[:10] == "2026-04-01"
+    ledgers = len(db.rows("chart_of_accounts"))
 
-    _add_bank(db, opening=50_000, date="2025-04-01")
-    dates = {str(e["entry_date"])[:10] for e in db.rows("journal_entries")
-             if e.get("source_type") == obs.OPENING_SOURCE}
-    assert dates == {"2026-04-01"}, (
-        f"the opening family is spread across {sorted(dates)} — every opening entry "
-        f"for a client belongs on one date")
+    with pytest.raises(HTTPException) as refused:
+        _add_bank(db, opening=50_000, date="2025-04-01")
+
+    assert refused.value.status_code == 422 and "already open on 01 Apr 2026" in refused.value.detail
+    assert db.rows("bank_accounts") == [] and len(db.rows("chart_of_accounts")) == ledgers, "no ledger is made for an account that was not saved"
+    assert {str(e["entry_date"])[:10] for e in db.rows("journal_entries") if e.get("source_type") == obs.OPENING_SOURCE} == {"2026-04-01"}
 
 
 # ══════════════════════════════════════════════════════════════════════════════

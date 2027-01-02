@@ -533,10 +533,13 @@ def test_a_master_clears_a_soft_particular_or_an_unstated_answer_and_never_an_id
     for model, _ in MASTER_MODELS:
         # `bank_name` is the bank ACCOUNT's own name on BankAccountUpdateIn (a NOT NULL column); on an employee it is a free-text note of where the
         # salary is banked, nullable and read by nothing statutory, so it is clearable there.
-        forbidden = (always - {"bank_name"} if model is EmployeeUpdateIn else always) | MASTER_IDENTIFIERS[model]
+        # A party's opening balance with no day of its own stands on the day the client's books open on, and is refused where there is none
+        # (POST-A-998); a bank account's own day is what its register starts from, so it stays.
+        excused = {EmployeeUpdateIn: {"bank_name"}, CustomerUpdateIn: {"opening_balance_date"}, VendorUpdateIn: {"opening_balance_date"}}.get(model, set())
+        forbidden = (always - excused) | MASTER_IDENTIFIERS[model]
         names = clearable_fields(model())
         assert names, f"{model.__name__} names nothing it may clear"
         assert not (names & forbidden), f"{model.__name__}.CLEARABLE names {sorted(names & forbidden)}"
         figures = {n for n in names if n.endswith(("_paise", "_bps", "_days"))}
         assert figures <= MASTER_FIGURES_WHOSE_NULL_IS_AN_ANSWER, f"{model.__name__}.CLEARABLE names a figure whose NULL is not an answer: {sorted(figures - MASTER_FIGURES_WHOSE_NULL_IS_AN_ANSWER)}"
-        assert not any(n.endswith(("_date", "_on", "_at")) for n in names - MASTER_DAYS_WHOSE_NULL_IS_AN_ANSWER), f"{model.__name__}.CLEARABLE names a date: {sorted(names)}"
+        assert not any(n.endswith(("_date", "_on", "_at")) for n in names - MASTER_DAYS_WHOSE_NULL_IS_AN_ANSWER - excused), f"{model.__name__}.CLEARABLE names a date: {sorted(names)}"

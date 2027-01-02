@@ -12,6 +12,7 @@
  */
 
 import { datesToSend } from "../purchases/lateBill.ts";
+import { OPENING_DAY_HINT } from "../accounting/openingDay.ts";
 import { paiseFromRupeeInput, bpsFromPercentInput, parseQuantity } from "../money/rupeeInput.ts";
 import { gstRateCellProblem } from "./gstRate.ts";
 // Relative, not "@/…": the node test runner resolves no tsconfig paths and
@@ -89,8 +90,12 @@ export interface BuiltCustomer {
   city?: string;
   state?: string;
   opening_balance_paise: number;
+  opening_balance_date?: string;
   credit_days?: number;
 }
+
+/** Asked by the server of a row that carries an opening balance, where nothing in this client's books gives the day (POST-A-998). */
+const OPENING_DAY_COLUMN: ImportColumn = { key: "opening_date", label: "Opening Balance As At", required: false, hint: `YYYY-MM-DD. ${OPENING_DAY_HINT}` };
 
 export const CUSTOMER_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "name", label: "Name", required: true, hint: "Customer / party name" },
@@ -102,6 +107,7 @@ export const CUSTOMER_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "city", label: "City", required: false, hint: "City (optional)" },
   { key: "state", label: "State", required: false, hint: "State name (optional)" },
   { key: "opening_balance", label: "Opening Balance (₹)", required: false, hint: "Opening receivable in rupees, e.g. 0" },
+  OPENING_DAY_COLUMN,
   { key: "credit_days", label: "Credit Days", required: false, hint: "Blank where no payment terms are agreed: the invoices then have no due date" },
 ];
 
@@ -139,6 +145,8 @@ export function buildCustomers(rows: Record<string, string>[], clientId: string)
     if (openingBalanceRaw && !Number.isFinite(openingBalancePaise)) {
       errors.push(`Row ${rowNo}: opening_balance must be a valid number`); return;
     }
+    const openingDay = str(r.opening_date);
+    if (openingDay && !DATE_RE.test(openingDay)) { errors.push(`Row ${rowNo}: opening_date must be YYYY-MM-DD`); return; }
 
     seen.add(name.toLowerCase());
     records.push({
@@ -152,6 +160,7 @@ export function buildCustomers(rows: Record<string, string>[], clientId: string)
       city: str(r.city) || undefined,
       state: str(r.state) || undefined,
       opening_balance_paise: openingBalancePaise,
+      opening_balance_date: openingDay || undefined,
       credit_days: creditDays,
     });
   });
@@ -186,6 +195,7 @@ export interface BuiltVendor {
   residential_status?: "resident" | "non_resident";
   tds_rate_bps: number;
   opening_balance_paise: number;
+  opening_balance_date?: string;
 }
 
 export const VENDOR_IMPORT_COLUMNS: ImportColumn[] = [
@@ -198,6 +208,7 @@ export const VENDOR_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "tds_section", label: "TDS Section", required: false, hint: "e.g. 194C, 194J(B), 194I(A) (if TDS applicable)" },
   { key: "residential_status", label: "Resident for Income Tax", required: false, hint: "yes / no (needed if TDS applicable)" },
   { key: "opening_balance", label: "Opening Balance (₹)", required: false, hint: "Opening payable in rupees, e.g. 0" },
+  OPENING_DAY_COLUMN,
 ];
 
 export function buildVendors(rows: Record<string, string>[], clientId: string): { records: BuiltVendor[]; errors: string[] } {
@@ -250,6 +261,8 @@ export function buildVendors(rows: Record<string, string>[], clientId: string): 
     if (openingBalanceRaw && !Number.isFinite(openingBalancePaise)) {
       errors.push(`Row ${rowNo}: opening_balance must be a valid number`); return;
     }
+    const openingDay = str(r.opening_date);
+    if (openingDay && !DATE_RE.test(openingDay)) { errors.push(`Row ${rowNo}: opening_date must be YYYY-MM-DD`); return; }
 
     seen.add(name.toLowerCase());
     records.push({
@@ -274,6 +287,7 @@ export function buildVendors(rows: Record<string, string>[], clientId: string): 
       // s.194C COMPANY rate applied to individual contractors.
       tds_rate_bps: 0,
       opening_balance_paise: openingBalancePaise,
+      opening_balance_date: openingDay || undefined,
     });
   });
 

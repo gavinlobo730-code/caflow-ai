@@ -1,18 +1,13 @@
 """
 Explicit "opening balance as of" date — the fix for opening stock being
 silently dated to whenever the CSV import happened to run (created_at/
-"today") instead of a deliberately chosen date, matching QuickBooks Online /
-Zoho Books convention and the platform's own opening_balance_service.py
-pattern for AR/AP/bank opening balances. See routers/service_catalogue.py's
-_default_opening_balance_date / _resolve_opening_balance_date.
+"today"), and then to 1 April of whatever year it was, instead of a day somebody chose. See routers/service_catalogue.py's
+_resolve_opening_balance_date.
 """
-from datetime import date
-
 from fastapi import HTTPException
 
 import routers.service_catalogue as sc
 from routers.service_catalogue import (
-    _default_opening_balance_date,
     _has_seedable_opening_balance,
     _resolve_opening_balance_date,
 )
@@ -20,18 +15,6 @@ from tests.e2e_harness import FakeDB
 
 FIRM = "firm-obd-1"
 CLIENT = "client-obd-1"
-
-
-# ── _default_opening_balance_date ──────────────────────────────────────────
-
-def test_the_default_is_1_april_of_the_indian_day_and_not_the_utc_one(monkeypatch):
-    """A confirmed IST-boundary bug: the default must use core.ist_clock's
-    single source of truth for "today", not a bare datetime.now(utc) — else
-    it silently disagrees with the CA's actual calendar day for the ~5.5
-    hours/day IST has already crossed into a new day but UTC hasn't."""
-    for today, start in ((date(2026, 3, 15), "2025-04-01"), (date(2026, 4, 1), "2026-04-01"), (date(2026, 1, 1), "2025-04-01")):
-        monkeypatch.setattr(sc, "ist_today", lambda today=today: today)
-        assert _default_opening_balance_date() == start
 
 
 # ── _has_seedable_opening_balance ───────────────────────────────────────────
@@ -57,10 +40,9 @@ def test_resolve_uses_explicit_date_when_given(monkeypatch):
     assert err is None
 
 
-def test_resolve_falls_back_to_1_april_when_not_given(monkeypatch):
-    monkeypatch.setattr(sc, "ist_today", lambda: date(2025, 12, 31))
-    monkeypatch.setattr(sc.period_validation_service, "validate_posting_date", lambda *a, **k: None)
-    assert _resolve_opening_balance_date(FIRM, CLIENT, None) == ("2025-04-01", None)
+def test_a_day_nobody_gave_is_asked_for_and_never_filled_in():
+    assert _resolve_opening_balance_date(FIRM, CLIENT, None) == (None, sc.OPENING_DATE_NEEDED)
+    assert _resolve_opening_balance_date(FIRM, CLIENT, "") == (None, sc.OPENING_DATE_NEEDED)
 
 
 def test_resolve_rejects_malformed_date_without_ever_calling_locked_fy_check(monkeypatch):
@@ -118,7 +100,7 @@ def test_resolve_reuses_locked_fy_cache_across_calls(monkeypatch):
     assert len(calls) == 1  # both dates fall in FY 2025-26 — checked once
 
 
-# ── seed_opening_balances_batch: explicit-date-vs-legacy-fallback contract ──
+# ── seed_opening_balances_batch: no day, no movement ──
 
 def test_batch_row_with_explicit_none_date_skips_seeding_not_falls_back():
     from services.inventory_service import seed_opening_balances_batch

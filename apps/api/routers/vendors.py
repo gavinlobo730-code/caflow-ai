@@ -22,6 +22,7 @@ from core.db_provider import privileged_for
 from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs, refuse_after_rollback, unexpected_failure
 from core.permissions import can_user, rbac
 from services import party_dependencies, party_erasure
+from services.opening_balance_service import ask_the_day_of_a_changed_opening, refuse_an_undated_opening, with_an_opening_day
 from services.audit_service import log_event
 from services.timeline_service import timeline_service
 from core.ist_clock import ist_fy_label
@@ -265,6 +266,7 @@ def create_vendor(
         # PUR-32. A name is not an identifier, so this REPORTS and the vendor
         # is created exactly as asked — see domain/party_duplicates.
         resemblances = possible_duplicates(payload.get("name"), active_vendors)
+        refuse_an_undated_opening(db, firm_id, client_id, payload.get("opening_balance_paise"), payload.get("opening_balance_date"))
 
         resp = db.table("vendors").insert(payload).execute()
         if not resp.data:
@@ -523,7 +525,7 @@ def create_vendors_bulk(
                 continue
             accepted_in_batch.setdefault(cid, []).append(payload)
             deduped_items.append((idx, payload))
-        valid_items = deduped_items
+        valid_items = with_an_opening_day(db, firm_id, deduped_items, errors)
 
         if not valid_items:
             return api_response(True, {"created": created, "duplicates": duplicates, "errors": errors})
@@ -753,6 +755,7 @@ def update_vendor(
         from core.supabase_client import get_supabase
         db = get_supabase()
         firm_id = current_user.get("firm_id")
+        ask_the_day_of_a_changed_opening(db, firm_id, data, prior)
 
         # Tenant isolation (OOS-5): scope the write by firm_id. Under service-role
         # (RLS bypassed) an unscoped by-id update could mutate another firm's row.

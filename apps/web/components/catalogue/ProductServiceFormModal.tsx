@@ -68,8 +68,7 @@ export function ProductServiceFormModal({
   );
   const [attempted, setAttempted] = useState(false);
   const rated = useMemo(() => ({ hsn_sac: form.hsn_sac, gst_rate: form.gstRate }), [form.hsn_sac, form.gstRate]);
-  // A blank opening date defaults to the client's financial-year start, so text that is not a date would have dated the opening stock to a
-  // day nobody chose: it is refused in the date's own sentence (frontend_ux-19).
+  // Text that is not a date is refused in the date's own sentence, and a blank one beside an opening value is asked for (POST-A-998).
   const dates = useDateProblems();
   const [saving, setSaving] = useState(false);
   // Shown INSIDE the modal, next to Create/Save — a save failure must never be
@@ -290,10 +289,10 @@ export function ProductServiceFormModal({
           </Field>
         )}
         {form.kind === "good" && !stockAlreadyStarted && (form.openingQty || form.openingCost) && (
-          <Field label="Opening balance as of (optional)">
+          <Field label="Opening balance as of" error={attempted ? v.errors.openingBalanceDate : undefined}>
             <DateInput aria-label="Opening balance as of" value={form.openingBalanceDate} onChange={(v) => set("openingBalanceDate", v)} onStateChange={dates.watch("opening", "Opening balance as of")} className="py-1.5" />
             <span className="block text-2xs text-ps-hint mt-1">
-              The date this stock is on hand as of — not when you&apos;re entering it. Defaults to your client&apos;s financial-year start if left blank.
+              The date this stock is on hand as of — not when you&apos;re entering it.
             </span>
           </Field>
         )}

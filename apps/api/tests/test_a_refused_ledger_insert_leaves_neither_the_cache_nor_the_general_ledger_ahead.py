@@ -194,7 +194,7 @@ def _batch_rows(db, client_id, n=2):
     for _ in range(n):
         item = _item(db, client_id=client_id)
         rows.append({"id": item, "client_id": client_id, "kind": "good", "opening_qty_units": "10",
-                     "opening_cost_paise": 100_00, "created_at": "2026-04-01T00:00:00Z"})
+                     "opening_cost_paise": 100_00, "opening_balance_date": "2026-04-01"})
     return rows
 
 

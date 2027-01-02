@@ -406,7 +406,8 @@ const DRIVEN: Record<string, string[]> = {
   "components/year-end/GratuityProvision.tsx": ["#gratuity-valued-on"],
   "components/llp/PartnerDialog.tsx": ["#llp-partner-appointed", "#llp-partner-ceased", "#llp-partner-changed"],
   "components/llp/Form11Panel.tsx": ["[Compounding ${i + 1}, date]"],
-  "components/purchases/PurchaseVendors.tsx": ["#no-pe-on", "#pan-inoperative-from", "#gst-registration-ended-on"],
+  "components/purchases/PurchaseVendors.tsx": ["#no-pe-on", "#pan-inoperative-from", "#gst-registration-ended-on", "#vendor-opening-date"],
+  "components/customers/CustomerFormModal.tsx": ["#customer-opening-date"],
   "components/purchases/RcmDocumentPanel.tsx": ["#rcm-document-date"],
   // The twelfth slice (5-11-2026): the filing prompts that record a return as filed and lock its period, the loan-claim date and a year-end adjustment.
   "app/gst/gstr1/page.tsx": ["#gstr1-filed-date"],

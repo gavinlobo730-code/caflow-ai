@@ -17,6 +17,7 @@ from core.authz import assert_client_access, can_access_client, row_refusals
 from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs, refuse_after_rollback, unexpected_failure
 from core.permissions import rbac
 from services import party_dependencies, party_erasure
+from services.opening_balance_service import ask_the_day_of_a_changed_opening, with_an_opening_day
 from services.audit_service import log_event
 from services.timeline_service import timeline_service
 from core.ist_clock import ist_fy_label
@@ -311,7 +312,7 @@ def bulk_create_customers(
             accepted_in_batch.setdefault(cid, []).append(payload)
             to_insert.append((idx, payload))
 
-        if not to_insert:
+        if not (to_insert := with_an_opening_day(db, firm_id, to_insert, errors)):
             return api_response(True, {"created": created, "duplicates": duplicates, "errors": errors})
 
         # ── Step 4: ONE batch insert for every new row. ─────────────────────────
@@ -472,6 +473,7 @@ def update_customer(
         from core.supabase_client import get_supabase
         db = get_supabase()
         firm_id = current_user.get("firm_id")
+        ask_the_day_of_a_changed_opening(db, firm_id, data, prior)
 
         # Tenant isolation (OOS-5): scope the write by firm_id. Under service-role
         # (RLS bypassed) an unscoped by-id update could mutate another firm's row.

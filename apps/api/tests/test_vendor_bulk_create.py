@@ -193,7 +193,7 @@ def test_opening_balance_on_bulk_created_vendor_triggers_gl_post(monkeypatch):
     db = _setup(monkeypatch)
     batch = [
         dict(client_id="CLI", name="No Balance Co"),
-        dict(client_id="CLI", name="Supplier Co", opening_balance_paise=200_000),
+        dict(client_id="CLI", name="Supplier Co", opening_balance_paise=200_000, opening_balance_date="2025-04-01"),
     ]
     res = _bulk(batch)
     assert res["success"] is True

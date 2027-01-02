@@ -491,7 +491,7 @@ def test_the_batch_opening_seed_reads_the_client_ONCE_per_client():
              "stock_qty_units": "0", "avg_cost_paise": 0})
         rows.append({"id": iid, "client_id": CLIENT, "kind": "good",
                      "opening_qty_units": "2", "opening_cost_paise": 200_00,
-                     "created_at": "2026-04-01T00:00:00Z"})
+                     "opening_balance_date": "2026-04-01"})
     inventory_service.seed_opening_balances_batch(
         db, firm_id=FIRM, created_by=None, rows=rows)
     assert reads["n"] == 1, (

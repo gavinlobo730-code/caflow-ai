@@ -12,7 +12,6 @@ Trial Balance / Balance Sheet reconcile with customer & vendor balances. Verifie
   * a bank account's mapped CoA account is used when set
   * nothing is posted when there are no opening balances
 """
-from datetime import date
 
 from services import opening_balance_service as obs
 from tests.e2e_harness import (
@@ -35,17 +34,16 @@ def _setup(monkeypatch):
 
 def _cust(db, paise):
     db.seed("customers", {"firm_id": FIRM, "client_id": "CLI", "is_active": True,
-                          "opening_balance_paise": paise})
+                          "opening_balance_paise": paise, "opening_balance_date": "2025-04-01"})
 
 
 def _vendor(db, paise):
     db.seed("vendors", {"firm_id": FIRM, "client_id": "CLI", "is_active": True,
-                        "opening_balance_paise": paise})
+                        "opening_balance_paise": paise, "opening_balance_date": "2025-04-01"})
 
 
 def test_posts_balanced_opening_journal(monkeypatch):
     db = _setup(monkeypatch)
-    monkeypatch.setattr(obs, "ist_today", lambda: date(2025, 12, 31))
     _cust(db, 500_000)
     _cust(db, 300_000)
     _vendor(db, 200_000)
@@ -54,7 +52,7 @@ def test_posts_balanced_opening_journal(monkeypatch):
     assert res["posted"] is True
     assert res["ar_paise"] == 800_000
     assert res["ap_paise"] == 200_000
-    assert res["opening_date"] == "2025-04-01"          # no master carries a date, so 1 April of the current year
+    assert res["opening_date"] == "2025-04-01"          # the day the records give
 
     # Trial balance must be balanced (double-entry intact).
     tb = trial_balance(db, FIRM, "CLI")
@@ -82,7 +80,7 @@ def test_idempotent_repost_does_not_duplicate(monkeypatch):
 def test_repost_reflects_changed_opening_balance(monkeypatch):
     db = _setup(monkeypatch)
     db.seed("customers", {"id": "C1", "firm_id": FIRM, "client_id": "CLI",
-                          "is_active": True, "opening_balance_paise": 500_000})
+                          "is_active": True, "opening_balance_paise": 500_000, "opening_balance_date": "2025-04-01"})
     obs.post_opening_balances(FIRM, "CLI")
     first = [e for e in db.rows("journal_entries") if e.get("source_type") == obs.OPENING_SOURCE]
     first_id = first[0]["id"]
@@ -115,7 +113,7 @@ def test_regeneration_never_deletes_a_posted_entry(monkeypatch):
     # forbids). Deleting is proven absent by counting entries only grows.
     db = _setup(monkeypatch)
     db.seed("customers", {"id": "C1", "firm_id": FIRM, "client_id": "CLI",
-                          "is_active": True, "opening_balance_paise": 500_000})
+                          "is_active": True, "opening_balance_paise": 500_000, "opening_balance_date": "2025-04-01"})
     obs.post_opening_balances(FIRM, "CLI")
     for c in db.rows("customers"):
         if c["id"] == "C1":
@@ -136,7 +134,7 @@ def test_regeneration_never_deletes_a_posted_entry(monkeypatch):
 def test_zeroing_openings_nets_to_zero_append_only(monkeypatch):
     db = _setup(monkeypatch)
     db.seed("customers", {"id": "C1", "firm_id": FIRM, "client_id": "CLI",
-                          "is_active": True, "opening_balance_paise": 500_000})
+                          "is_active": True, "opening_balance_paise": 500_000, "opening_balance_date": "2025-04-01"})
     obs.post_opening_balances(FIRM, "CLI")
     # Opening balance cleared to zero — a delta offsets it; nothing is deleted.
     for c in db.rows("customers"):
@@ -154,7 +152,7 @@ def test_bank_opening_uses_mapped_coa_account(monkeypatch):
     bank_coa = db.seed("chart_of_accounts", {"firm_id": FIRM, "client_id": "CLI",
                                              "account_name": "HDFC Current A/c", "is_active": True})
     db.seed("bank_accounts", {"firm_id": FIRM, "client_id": "CLI", "is_active": True,
-                              "opening_balance_paise": 1_000_000, "coa_account_id": bank_coa["id"]})
+                              "opening_balance_paise": 1_000_000, "opening_balance_date": "2025-04-01", "coa_account_id": bank_coa["id"]})
 
     res = obs.post_opening_balances(FIRM, "CLI")
     assert res["posted"] is True and res["bank_paise"] == 1_000_000
@@ -215,9 +213,9 @@ def test_deactivating_customer_does_not_erase_opening_balance(monkeypatch):
     # Receivables, contradicting "deactivation keeps history intact."
     db = _setup(monkeypatch)
     db.seed("customers", {"id": "C1", "firm_id": FIRM, "client_id": "CLI",
-                          "is_active": True, "opening_balance_paise": 500_000})
+                          "is_active": True, "opening_balance_paise": 500_000, "opening_balance_date": "2025-04-01"})
     db.seed("customers", {"id": "C2", "firm_id": FIRM, "client_id": "CLI",
-                          "is_active": True, "opening_balance_paise": 100_000})
+                          "is_active": True, "opening_balance_paise": 100_000, "opening_balance_date": "2025-04-01"})
     obs.post_opening_balances(FIRM, "CLI")
     assert account_balance(db, coa_id(db, FIRM, "ar")) == 600_000
 
@@ -243,7 +241,7 @@ def test_deactivating_customer_does_not_erase_opening_balance(monkeypatch):
 def test_status_flags_changed_openings_after_posting(monkeypatch):
     db = _setup(monkeypatch)
     db.seed("customers", {"id": "C1", "firm_id": FIRM, "client_id": "CLI",
-                          "is_active": True, "opening_balance_paise": 500_000})
+                          "is_active": True, "opening_balance_paise": 500_000, "opening_balance_date": "2025-04-01"})
     obs.post_opening_balances(FIRM, "CLI")
     assert obs.opening_balance_status(FIRM, "CLI")["needs_posting"] is False
     # CA raises the opening balance — GL is now stale until re-posted.

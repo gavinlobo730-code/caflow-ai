@@ -375,9 +375,9 @@ class CustomerUpdateIn(BaseModel):
     # migration 414) and not a figure, and the PAN and the TAN, which no return reads off a customer (the TAN steers only the 26AS deductor
     # match and the PAN prints on the invoice and matches a related party), so a wrong one recorded on a customer who has none can be taken
     # away. Read through `models.clearable.patch_dict`. NOT the GSTIN or the state code: every GST return not yet filed reads those live for the
-    # documents already issued to the customer, so they are corrected and not removed (`CUSTOMER_IDENTIFIERS`); and NOT the credit days, whose
-    # column is NOT NULL with a default of 30.
-    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"email", "phone", "address", "city", "state", "pincode", "credit_limit_paise", "credit_days", "pan", "tan"})
+    # documents already issued to the customer, so they are corrected and not removed (`CUSTOMER_IDENTIFIERS`).
+    # The opening balance's day taken away says "the day this client's books open on"; a balance with no day at all is refused (POST-A-998).
+    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"email", "phone", "address", "city", "state", "pincode", "credit_limit_paise", "credit_days", "opening_balance_date", "pan", "tan"})
     name: Optional[str] = None
     gstin: Optional[str] = None
     pan: Optional[str] = None
@@ -670,11 +670,11 @@ class VendorUpdateIn(BaseModel):
     # registration status, the nature of income and the payee class, each a recorded third state; the s.194A limit class and what a s.194J(b)
     # supplier is paid for, POST-B-133). Read through `models.clearable.patch_dict`.
     # The two "since when" days, the PAN's and the registration's: NULL is "it is not so", which is what taking one back says (POST-B-109; an unticked "PAN found
-    # inoperative" was sent as null, dropped here and answered "saved", and the tax went on being deducted as for no PAN).
+    # inoperative" was sent as null, dropped here and answered "saved", and the tax went on being deducted as for no PAN). The opening balance's day: see CustomerUpdateIn.
     # NOT the GSTIN, the PAN, the state code or the foreign tax number (`PARTY_IDENTIFIERS`), and NOT the no-PE declaration's date and reference,
     # which are evidence (POST-A-388, and the evidence texts are still POST-A-399's).
     CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({
-        "email", "phone", "address", "city", "state", "pincode", "credit_limit_paise", "credit_days", "treaty_rate_bps",
+        "email", "phone", "address", "city", "state", "pincode", "credit_limit_paise", "credit_days", "opening_balance_date", "treaty_rate_bps",
         "treaty_rate_condition", "country_of_residence", "residential_status", "gst_registration_status", "gst_registration_ended_on", "pan_inoperative_from", "section_195_nature_of_income", "non_resident_payee_class",
         "interest_threshold_class", "tds_payment_kind",
     })

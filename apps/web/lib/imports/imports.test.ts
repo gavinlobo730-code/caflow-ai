@@ -57,6 +57,18 @@ test("customers: a GSTIN whose check digit is wrong is refused", () => {
   assert.match(bad.errors.join(" "), /check digit does not match/);
 });
 
+test("a customer's and a supplier's opening balance carry the day the file gives, and a day that cannot be read is said (POST-A-998)", () => {
+  for (const build of [buildCustomers, buildVendors]) {
+    const { records, errors } = build([
+      row({ name: "Dated", opening_balance: "1500", opening_date: "2026-07-01" }),
+      row({ name: "Undated", opening_balance: "1500" }),
+      row({ name: "Unreadable", opening_balance: "1500", opening_date: "1/7/26" }),
+    ], "c1");
+    assert.deepEqual(records.map((r) => r.opening_balance_date), ["2026-07-01", undefined], "the server asks for the one nobody gave");
+    assert.deepEqual(errors, ["Row 3: opening_date must be YYYY-MM-DD"]);
+  }
+});
+
 test("customers: blank/absent opening_balance maps to 0, never NaN", () => {
   // toPaise("") is NaN, and JSON.stringify(NaN) becomes `null` on the wire —
   // the backend's opening_balance_paise: int = 0 (non-Optional) rejects a

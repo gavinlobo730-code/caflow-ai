@@ -600,7 +600,7 @@ class TrialBalanceRowIn(BaseModel):
 class TrialBalanceImportIn(BaseModel):
     client_id: str
     rows: list[TrialBalanceRowIn]
-    opening_date: OptionalIsoDate = None   # defaults to the client's FY start
+    opening_date: OptionalIsoDate = None   # asked for, but for a correction of a trial balance already brought in
     preview: bool = False                # validate only; post nothing
 
 

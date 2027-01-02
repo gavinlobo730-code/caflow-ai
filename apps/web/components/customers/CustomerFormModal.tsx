@@ -22,7 +22,10 @@ import { editedChoice, editedText, removedIdentifierProblem } from "@/lib/forms/
 import { Loader2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Callout } from "@/components/ui/callout";
+import { DateInput } from "@/components/ui/date-input";
 import { Input, Select } from "@/components/ui/field";
+import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { OPENING_DAY_HINT } from "@/lib/accounting/openingDay";
 import { StateLookup } from "@/components/lookups/StateLookup";
 import {
   apiCall, getAuthToken, type Customer,
@@ -98,6 +101,8 @@ export function CustomerFormModal({
   const [openingBalance, setOpeningBalance] = useState(
     existing ? (existing.opening_balance_paise / 100).toFixed(2) : "",
   );
+  const [openingDate, setOpeningDate] = useState(existing?.opening_balance_date ?? "");
+  const dates = useDateProblems();
   const [creditDays, setCreditDays] = useState(existing?.credit_days == null ? "" : String(existing.credit_days));
   // SALES-25 (b). BLANK means no recorded limit, and "0" is a real limit
   // meaning cash only — so the empty string is carried as `null` and never
@@ -170,6 +175,8 @@ export function CustomerFormModal({
       if (removed) { fail(removed); return; }
     }
 
+    if (dates.first) { dates.refuseWith(setLocalError); return; }
+
     setSaving(true); setLocalError(null);
     try {
       // Integer paise, through the exact parser. Math.round(parseFloat(x) * 100)
@@ -219,6 +226,7 @@ export function CustomerFormModal({
             city: editedText(city, existing.city),
             state: editedText(state, existing.state),
             opening_balance_paise: openingBalancePaise,
+            opening_balance_date: editedChoice(openingDate || null, existing.opening_balance_date),
             credit_days: editedChoice(creditDaysTyped, existing.credit_days),
             credit_limit_paise: editedChoice(creditLimitPaise, existing.credit_limit_paise),
             is_active: true,
@@ -235,6 +243,7 @@ export function CustomerFormModal({
             city: city.trim() || undefined,
             state: state.trim() || undefined,
             opening_balance_paise: openingBalancePaise,
+            opening_balance_date: openingDate || null,
             credit_days: creditDaysTyped,
             credit_limit_paise: creditLimitPaise,
           } satisfies Body<"POST /api/customers/">, token, { timeoutMs: HELD_DIALOG_MS });
@@ -375,6 +384,12 @@ export function CustomerFormModal({
           <label className="block text-xs font-medium text-ps-label mb-1">Opening Balance (₹)</label>
           <Input aria-label="Opening Balance (₹)" type="number" min="0" step="0.01" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)}
             placeholder="0.00" size="sm" className="text-right font-mono" />
+        </div>
+        <div>
+          <label htmlFor="customer-opening-date" className="block text-xs font-medium text-ps-label mb-1">Opening balance as at</label>
+          <DateInput id="customer-opening-date" value={openingDate} onChange={setOpeningDate}
+            onStateChange={dates.watch("opening", "Opening balance as at")} size="sm" />
+          <p className="mt-1 text-3xs text-ps-hint">{OPENING_DAY_HINT}</p>
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Payment Terms</label>

@@ -6,8 +6,8 @@ Master records carry onboarding opening balances that must appear in the general
 
 Integer paise on the master tables (the single source of truth for opening positions):
 - `customers.opening_balance_paise` (+ `opening_balance_date`)
-- `vendors.opening_balance_paise`
-- `bank_accounts.opening_balance_paise` (+ optional `coa_account_id` mapping)
+- `vendors.opening_balance_paise` (+ `opening_balance_date`)
+- `bank_accounts.opening_balance_paise` (+ `opening_balance_date`, and optional `coa_account_id` mapping)
 
 ## The opening family
 
@@ -21,7 +21,7 @@ Cr/Dr Opening Balance Equity = balancing contra
 ```
 
 - The **Opening Balance Equity** control account (code `3004`) is seeded firm-wide (migration `135`, `coa_seed_service`).
-- Entries are dated at the client's `financial_year_start` and post through the single kernel (`_create_journal`, `is_posted=True`, `source_type="Opening"`, unique `reference_no = OPENING-BALANCE-<hex>`). No GST (book figures, not supplies).
+- Entries are dated on the day the client's books already open on (the posted opening family's, or an imported trial balance's), else the earliest `opening_balance_date` on a master; where there is neither the save is refused and asks for the day, and a day that differs from the one the books open on is refused in words (2-1-2027, POST-A-998). They post through the single kernel (`_create_journal`, `is_posted=True`, `source_type="Opening"`, unique `reference_no = OPENING-BALANCE-<hex>`). No GST (book figures, not supplies).
 - `source_type="Opening"` distinguishes the auto-maintained family from a user's *manual* journal that happens to use entry_type "Opening" (`source_type="manual"`), which this service never touches.
 
 ## Append-only regeneration (delta model)

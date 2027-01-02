@@ -75,6 +75,8 @@ export interface Customer {
   city: string | null;
   state: string | null;
   opening_balance_paise: number;
+  /** The day the opening balance is as at. Blank where the client's other opening balances give it. */
+  opening_balance_date?: string | null;
   credit_days: number;
   /** SALES-25 (b), migration 414. The most this customer may owe at once.
    *  `null` means nobody recorded one and nothing is assessed; ZERO is a real

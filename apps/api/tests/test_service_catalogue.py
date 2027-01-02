@@ -323,7 +323,7 @@ def test_purchase_price_negative_rejected(client):
 def test_opening_qty_and_cost_are_optional_and_stored(client):
     _seed_hsn("2202", hsn_type="goods")
     r = _create(client, name="Bottled Water", kind="good", hsn_sac="2202",
-                opening_qty_units=100, opening_cost_paise=5000)
+                opening_qty_units=100, opening_cost_paise=5000, opening_balance_date="2026-04-01")
     data = r.json()["data"]
     assert data["opening_qty_units"] == 100
     assert data["opening_cost_paise"] == 5000

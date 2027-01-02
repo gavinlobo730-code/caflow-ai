@@ -52,7 +52,7 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all_in, fetch_all_ordered
 from core.db_provider import privileged_for
-from core.ist_clock import ist_today, ist_date_of
+from core.ist_clock import ist_today
 from core.observability import capture_posting_failure
 from domain.accounting import centre_legs
 from domain.accounting import journal_source as JS
@@ -709,7 +709,6 @@ def seed_opening_balances_batch(
     from pure Python math, so the ordering can just be flipped)."""
     ledger_rows: list[dict] = []
     cache_rows: list[dict] = []
-    fallback_date = ist_today().isoformat()
     totals_by_client: dict = {}
     # `policies` is the caller's — `bulk_create_services` resolves it out of
     # the SAME `clients` read that gives it the default opening-balance date,
@@ -729,21 +728,13 @@ def seed_opening_balances_batch(
         qty = Decimal(str(opening_qty))
         if qty <= 0:
             continue
-        # opening_balance_date, when the key is present at all, is the
-        # caller's RESOLVED "as of" date (see routers/service_catalogue.py's
-        # _resolve_opening_balance_date) — an explicit None/blank there means
-        # the resolved date fell in a locked financial year, so this row's
-        # seeding is skipped rather than silently falling back to today.
-        # Callers that never resolved a date at all (the key is absent) keep
-        # the old created_at/today fallback for backward compatibility.
-        if "opening_balance_date" in row:
-            movement_date = row.get("opening_balance_date")
-            if not movement_date:
-                continue
-        else:
-            # The Indian day of the row's stored stamp, not its first ten characters (the UTC day).
-            stamped = ist_date_of(row.get("created_at"))
-            movement_date = stamped.isoformat() if stamped else fallback_date
+        # The caller's RESOLVED "as of" date (see routers/service_catalogue.py's
+        # _resolve_opening_balance_date). None means there is no day to post it
+        # on, so this row's seeding is skipped: it used to fall back to the day
+        # the row was created, or today, where the key was absent (POST-A-998).
+        movement_date = row.get("opening_balance_date")
+        if not movement_date:
+            continue
         calc = _compute_stock_in(Decimal("0"), 0, qty, int(opening_cost_paise))
         client_id = row["client_id"]
         if client_id not in policies:
