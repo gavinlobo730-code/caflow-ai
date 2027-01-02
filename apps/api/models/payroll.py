@@ -891,8 +891,8 @@ class PTRegistrationIn(BaseModel):
     ptec_number: Optional[str] = None
     note: Optional[str] = None
     #: How often the employer files its return in this state, and the year that was read for (migration 907). Both, or both null to
-    #: clear: Maharashtra's rule 11(3) turns on the year before, so an answer belongs to one year and is asked again.
-    return_frequency: Optional[Literal["monthly", "annual"]] = None
+    #: clear: Maharashtra's rule 11(3) turns on the year before and Gujarat's on the number of staff, so an answer belongs to one year and is asked again.
+    return_frequency: Optional[Literal["monthly", "quarterly", "annual"]] = None
     return_frequency_fy: OptionalFYLabel = None
 
     @model_validator(mode="after")

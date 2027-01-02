@@ -44,7 +44,7 @@ def _emp(**kw):
 def test_every_state_and_union_territory_is_offered_once():
     assert len(ws.STATES) == 36 and len(set(ws.STATES.values())) == 36
     assert set(lwf.LEVYING_STATES) <= set(ws.STATES)
-    assert not (set(pt.UNREAD_STATES) & (set(pt.LEVYING_STATES) | set(pt.NON_LEVYING_STATES) | set(pt.ENDED_STATES)))
+    assert not (set(pt.UNSETTLED_STATES) & (set(pt.LEVYING_STATES) | set(pt.NON_LEVYING_STATES) | set(pt.ENDED_STATES)))
 
 
 @pytest.mark.parametrize("written, code", [
@@ -71,9 +71,9 @@ def test_the_form_says_what_is_worked_out_and_what_is_not():
     assert "For women: nil up to Rs 25,000" in form["MH"]["professional_tax"]["note"]
     assert "nil up to Rs 2,25,000" in form["MP"]["professional_tax"]["note"] and "by the year's salary" in form["JH"]["professional_tax"]["note"].lower()
     assert form["TN"]["professional_tax"]["status"] == "by_town"
-    for code in ("GJ", "KL", "GA", "DN"):
+    for code in ("BR", "PY", "GA", "DN"):
         assert form[code]["professional_tax"]["status"] == "not_built" and "Nothing is deducted" in form[code]["professional_tax"]["note"]
-    assert "We have not read whether Goa charges one" in form["GA"]["professional_tax"]["note"]
+    assert "tells a municipal council to" in form["GA"]["professional_tax"]["note"] and "Rs 1,000 where the income is above Rs 3,00,000" in form["BR"]["professional_tax"]["note"]
     assert form["DL"]["labour_welfare_fund"]["status"] == "not_built", "Delhi charges no professional tax on the list and has a fund"
 
 
@@ -87,7 +87,7 @@ def test_a_list_nobody_checked_never_reads_as_a_finding():
     for code, s in _form().items():
         for levy in (s["professional_tax"], s["labour_welfare_fund"]):
             if levy["status"] == "none":
-                assert "We have not read an official text" in levy["note"] or code in pt.ENDED_STATES, (code, levy)
+                assert "We have not read an official text" in levy["note"] or code in pt.ENDED_STATES or pt.WHY_NONE[code] in levy["note"], (code, levy)
 
 
 def test_the_reasons_a_person_is_left_out_of_the_fund_are_the_acts_own():
@@ -103,9 +103,9 @@ def _slabs(state):
 def test_the_route_reads_what_the_firm_recorded(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [pt_schedule])
-    assert {s["code"]: s["professional_tax"]["status"] for s in pt_schedule.work_states(current_user=USER)}["GJ"] == "not_built"
-    db.seed("firm_pt_slabs", _slabs("GJ"))
-    assert {s["code"]: s["professional_tax"]["status"] for s in pt_schedule.work_states(current_user=USER)}["GJ"] == "recorded"
+    assert {s["code"]: s["professional_tax"]["status"] for s in pt_schedule.work_states(current_user=USER)}["BR"] == "not_built"
+    db.seed("firm_pt_slabs", _slabs("BR"))
+    assert {s["code"]: s["professional_tax"]["status"] for s in pt_schedule.work_states(current_user=USER)}["BR"] == "recorded"
 
 
 # ── the tax follows from the State ──────────────────────────────────────────
@@ -157,8 +157,8 @@ def test_somebody_with_no_state_is_named_once_for_the_run():
     assert ws.gaps([_emp(pt_state=None)]) == [], "ticked with no State has a sentence of its own"
 
 
-@pytest.mark.parametrize("state, words", [("GJ", "is listed here as levying"), ("GA", "Whether Goa charges professional tax has not been read"),
-                                         ("DN", "has not been read")])
+@pytest.mark.parametrize("state, words", [("BR", "its amounts are not worked out here"), ("GA", "Whether Goa collects professional tax is not settled"),
+                                         ("DN", "fixed by a notification that was not found")])
 def test_a_state_that_is_not_built_is_a_gap_on_the_run(state, words):
     assert any(words in g and "NOTHING has been deducted" in g for g in slip_gaps._statutory_gaps(_emp(pt_state=state)))
 
@@ -185,7 +185,7 @@ def test_the_list_of_missing_details_asks_for_it_and_knows_what_the_firm_recorde
     def kinds(emp, **kw):
         return {g["kind"] for g in exceptions.for_employee({"pan": "ABCPE1234F", "bank_account_no": "1", "bank_ifsc": "HDFC0001234", **emp}, **kw)}
     assert kinds(_emp(pt_state=None, pt_applicable=False)) == {"work_state"}
-    assert kinds(_emp()) == {"pt_state"} and kinds(_emp(), pt_covered=frozenset({"GJ"})) == set()
+    assert kinds(_emp(pt_state="BR")) == {"pt_state"} and kinds(_emp(pt_state="BR"), pt_covered=frozenset({"BR"})) == set() == kinds(_emp())
     assert {"work_state", "pt_state"} <= set(exceptions.KINDS)
 
 
@@ -195,9 +195,9 @@ def test_the_list_is_given_the_states_the_firm_recorded(monkeypatch):
     monkeypatch.setattr(client_payroll.personal_data_access, "record_for_clients", lambda *a, **k: None)
     db.seed("clients", {"id": CLIENT, "firm_id": FIRM, "client_name": "Demo"})
     db.seed("client_payroll_settings", {"client_id": CLIENT, "firm_id": FIRM, "payroll_enabled": True})
-    db.seed("payroll_employees", _emp(pan="ABCPE1234F", bank_account_no="1", bank_ifsc="HDFC0001234"))
+    db.seed("payroll_employees", _emp(pan="ABCPE1234F", bank_account_no="1", bank_ifsc="HDFC0001234", pt_state="BR"))
     assert [x["kind"] for x in client_payroll.payroll_employee_exceptions(financial_year="2026-27", current_user=USER)["exceptions"]] == ["pt_state"]
-    db.seed("firm_pt_slabs", _slabs("GJ"))
+    db.seed("firm_pt_slabs", _slabs("BR"))
     assert client_payroll.payroll_employee_exceptions(financial_year="2026-27", current_user=USER)["exceptions"] == []
 
 

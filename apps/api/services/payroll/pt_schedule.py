@@ -9,6 +9,8 @@ from core.ist_clock import ist_today
 from domain.payroll import age as age_domain
 from domain.payroll import firm_rates
 from domain.payroll import greater_chennai
+from domain.payroll import half_yearly_professional_tax as half_pt
+from domain.payroll import salary_for_professional_tax as counted
 from domain.payroll import yearly_professional_tax as yearly_pt
 from domain.payroll import professional_tax as pt_domain
 from domain.payroll import work_state
@@ -117,33 +119,62 @@ class _YearlyPt:
     facts: yearly_pt.YearFacts
     before: yearly_pt.PaidSoFar
     months_left: int
+    #: What the State's Act leaves out of this month's one-time pay.
+    once_left_out_paise: int = 0
 
 
-def _yearly_pt_of(emp: dict, *, before: Optional[yearly_pt.PaidSoFar], salary_of_the_year_paise: int, months_left: int, bonus_paise: int, fy: Optional[str],
+def _yearly_pt_of(emp: dict, *, before: Optional[yearly_pt.PaidSoFar], salary_of_the_year_paise: int, months_left: int, pay: dict, fy: Optional[str],
                   taxable: Callable[[], tuple[int, int]]) -> Optional[_YearlyPt]:
-    """None for an employee whose State does not charge by the year. `salary_of_the_year_paise` is section 192's estimate, from which the bonus paid and being
-    paid is left out here; `taxable` is asked for Punjab alone, which goes by the year's taxable income."""
+    """None for an employee whose State does not charge by the year. `salary_of_the_year_paise` is section 192's estimate, from which what the State's Act does
+    not count is left out here, of the months paid, of this one (`pay`, its parts by a payslip's own column names) and of the months to come; `taxable` is asked
+    for Punjab alone, which goes by the year's taxable income."""
     if not emp.get("pt_applicable") or greater_chennai.is_inside(emp) or not yearly_pt.is_yearly(emp.get("pt_state")):
         return None
     before = before or yearly_pt.PaidSoFar()
     schedule = yearly_pt.schedule_on(emp.get("pt_state"), None)
     income, free = taxable() if schedule is not None and schedule.by == yearly_pt.BY_TAXABLE_INCOME else (None, None)
+    once = counted.one_time_paise(emp.get("pt_state"), pay.get("one_time_lines"))
     return _YearlyPt(yearly_pt.YearFacts(
-        salary_paise=max(0, salary_of_the_year_paise - before.not_salary_paise - bonus_paise), taxable_income_paise=income, not_chargeable_paise=free,
-        senior=age_domain.senior_status(emp.get("date_of_birth"), fy)[0]), before, months_left)
+        salary_paise=max(0, salary_of_the_year_paise - before.not_salary_paise - once - counted.regular_paise(emp.get("pt_state"), pay) * months_left),
+        taxable_income_paise=income, not_chargeable_paise=free, senior=age_domain.senior_status(emp.get("date_of_birth"), fy)[0]), before, months_left, once)
+
+
+@dataclass(frozen=True)
+class _HalfYearlyPt:
+    """What decides a professional tax charged by the half-year (`domain/payroll/half_yearly_professional_tax`), for one employee in the month being paid."""
+    joined: Optional[date]
+    this_month_paise: int
+    each_month_paise: int
+    before: half_pt.ThisHalf
+    paid_this_year_paise: int
+
+
+def _half_yearly_pt_of(emp: dict, *, before: Optional[yearly_pt.PaidSoFar], pay: dict, recurring_paise: int, gross_paise: int) -> Optional[_HalfYearlyPt]:
+    """None for an employee whose State does not charge by the half-year."""
+    state = emp.get("pt_state")
+    if not emp.get("pt_applicable") or not half_pt.is_half_yearly(state):
+        return None
+    left_out = counted.regular_paise(state, pay)
+    return _HalfYearlyPt(half_pt.joined_on(emp), max(0, gross_paise - left_out - counted.one_time_paise(state, pay.get("one_time_lines"))), max(0, recurring_paise - left_out),
+                         before.half if before is not None else half_pt.ThisHalf(), before.paid_paise if before is not None else 0)
 
 
 def _pt_of_the_month(emp: dict, gross_paise: int, *, month: Optional[int], firm_slabs: Optional[list[dict]], on: Optional[date],
-                     chennai: Optional["greater_chennai.Position"], bonus_paise: int = 0, by_the_year: Optional[_YearlyPt] = None) -> int:
+                     chennai: Optional["greater_chennai.Position"], bonus_paise: int = 0, by_the_year: Optional[_YearlyPt] = None,
+                     by_the_half: Optional[_HalfYearlyPt] = None) -> int:
     """One employee's professional tax for the month: Greater Chennai's half-yearly tax for somebody who works inside its limits, a State's that charges by the
-    year (`by_the_year`), else the state's own table (`_compute_pt`). Nil for an employee it does not apply to."""
+    year (`by_the_year`) or by the half-year (`by_the_half`), else the state's own table (`_compute_pt`). Nil for an employee it does not apply to."""
     if not emp.get("pt_applicable"):
         return 0
     if greater_chennai.is_inside(emp):
         return chennai.deducted_in(on, gross_paise) if chennai is not None and on is not None else 0
     if by_the_year is not None:
         return 0 if on is None else yearly_pt.deducted_in(
-            emp["pt_state"], on=on, month_salary_paise=gross_paise - bonus_paise, facts=by_the_year.facts, before=by_the_year.before)
+            emp["pt_state"], on=on, month_salary_paise=gross_paise - by_the_year.once_left_out_paise, facts=by_the_year.facts, before=by_the_year.before)
+    if by_the_half is not None:
+        return 0 if on is None else half_pt.deducted_in(
+            emp["pt_state"], on=on, joined=by_the_half.joined, this_month_paise=by_the_half.this_month_paise, each_month_paise=by_the_half.each_month_paise,
+            before=by_the_half.before)
     if str(emp.get("pt_state") or "").strip().upper() in pt_domain.BONUS_IS_NOT_SALARY:
         gross_paise -= bonus_paise
     return _compute_pt(gross_paise, emp.get("pt_state"), month=month, gender=emp.get("gender"), firm_slabs=firm_slabs, on=on)
@@ -151,9 +182,9 @@ def _pt_of_the_month(emp: dict, gross_paise: int, *, month: Optional[int], firm_
 
 def _pt_of_the_year(emp: dict, monthly_gross_paise: int, run_month_gross_paise: int, *, month: Optional[int], firm_slabs: Optional[list[dict]],
                     on: Optional[date], chennai: Optional["greater_chennai.Position"], months_employed: int, bonus_paise: int = 0,
-                    this_month_paise: int = 0, by_the_year: Optional[_YearlyPt] = None) -> int:
+                    this_month_paise: int = 0, by_the_year: Optional[_YearlyPt] = None, by_the_half: Optional[_HalfYearlyPt] = None) -> int:
     """The year's professional tax on this employer's pay, for the section 16(iii) deduction (`_annual_pt_paise`; Greater Chennai's two halves; what a State
-    that charges by the year has taken, takes this month and has still to take)."""
+    that charges by the year or the half-year has taken, takes this month and has still to take)."""
     if not emp.get("pt_applicable"):
         return 0
     if greater_chennai.is_inside(emp):
@@ -162,6 +193,9 @@ def _pt_of_the_year(emp: dict, monthly_gross_paise: int, run_month_gross_paise: 
         return 0 if on is None else yearly_pt.of_the_year(
             emp["pt_state"], on=on, this_month_paise=this_month_paise, month_salary_paise=monthly_gross_paise, facts=by_the_year.facts, before=by_the_year.before,
             months_left=by_the_year.months_left)
+    if by_the_half is not None:
+        return 0 if on is None else by_the_half.paid_this_year_paise + this_month_paise + half_pt.still_to_take(
+            emp["pt_state"], on=on, joined=by_the_half.joined, each_month_paise=by_the_half.each_month_paise)
     if str(emp.get("pt_state") or "").strip().upper() in pt_domain.BONUS_IS_NOT_SALARY:
         run_month_gross_paise -= bonus_paise
     return _annual_pt_paise(
@@ -179,23 +213,23 @@ def _states_pt_is_deducted_in(emps: list[dict], covered: set[str]) -> set[str]:
 
 def _built_in_pt_gaps(slips: list[dict], emps: dict[str, dict], on: date) -> list[str]:
     """What the run cannot establish about professional tax in a state whose rates are built in: once for each state, that this month is
-    before the rates held or was worked from an old copy of them; and for each West Bengal employee, that the perquisites on their slip
-    could move them up a band (section 2(j) of its 1979 Act)."""
+    before the rates held or was worked from an old copy of them; and for each employee, that the perquisites on their slip could move them
+    up a band, where the State counts them, or that the State's own print of their band cannot be meant."""
     taxed = [(s, e, (e.get("pt_state") or "").strip().upper()) for s in slips
              if (e := emps.get(str(s.get("employee_id")))) and e.get("pt_applicable")]
     gaps = [note for state in sorted({st for _, _, st in taxed} & _PT_MODELLED_STATES) if (note := pt_domain.held_rates_gap(state, on))]
     for slip, emp, state in taxed:
-        note = "" if state != "WB" else pt_domain.west_bengal_perquisite_gap(
-            cash_paise=int(slip.get("gross_paise") or 0), on=on,
-            perquisites_of_the_year_paise=int(slip.get("perquisites_in_tds_estimate_paise") or 0))
-        if note:
-            gaps.append(f"{emp.get('name') or emp.get('id') or 'employee'}: {note}")
+        cash = int(slip.get("gross_paise") or 0)
+        for note in (pt_domain.perquisite_gap(state, cash_paise=cash, on=on, perquisites_of_the_year_paise=int(slip.get("perquisites_in_tds_estimate_paise") or 0)),
+                     pt_domain.misprinted_band_gap(state, cash, on) if cash > 0 else ""):
+            if note:
+                gaps.append(f"{emp.get('name') or emp.get('id') or 'employee'}: {note}")
     return gaps
 
 
 # ── The firm's own reading of the state PT slabs ─────────────────────────────
-# Migration 327. domain/payroll/professional_tax.py models four of the
-# twenty-two states that levy PT and reports the rest as gaps. That refusal is
+# Migration 327. domain/payroll/professional_tax.py works out the states whose
+# own text was read (MODELLED_STATES) and reports the rest as gaps. That refusal is
 # right (a nil nobody can see is the fault; who is liable for it is each state's
 # own Act, not read here) and it is also not a product: the only remedy on offer was
 # that somebody edits Python.

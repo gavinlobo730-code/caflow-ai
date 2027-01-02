@@ -786,14 +786,21 @@ def _names_of_states(codes: list[str]) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
+_HOW_OFTEN_WORD = {ce.PT_MONTHLY: "monthly", ce.PT_QUARTERLY: "quarterly", ce.PT_YEARLY: "yearly"}
+
+
+def _either(state: str) -> str:
+    return " or ".join(_HOW_OFTEN_WORD[k] for k in ce.PT_HOW_OFTEN[state])
+
+
 def _professional_tax_obligations(financial_year: str, states: Optional[list[PtState]]) -> tuple[list[dict], list[str]]:
     """(the dated obligations, the sentences for what has no date). Built-in dates only, for the states whose text has been read
     (`compliance_engine.professional_tax_dates`); every other state is NAMED, because a calendar with no professional tax row
     cannot be told apart from a client that owes none."""
     if states is None:
         return [], [PT_NOT_READ]
-    from domain.payroll.professional_tax import UNREAD_STATES, levying_states
-    charging = {**levying_states(date(fy_end_year(financial_year) - 1, 4, 1)), **UNREAD_STATES}
+    from domain.payroll.professional_tax import UNSETTLED_STATES, levying_states
+    charging = {**levying_states(date(fy_end_year(financial_year) - 1, 4, 1)), **UNSETTLED_STATES}
     specs: list[dict] = []
     gaps: list[str] = []
     unread: list[str] = []
@@ -802,7 +809,9 @@ def _professional_tax_obligations(financial_year: str, states: Optional[list[PtS
             specs += [_spec(ce.GREATER_CHENNAI_PT_TYPE, "Payroll", f"Professional tax Greater Chennai, {d['label']}", d["period_start"], d["period_end"],
                             d["due_date"]) for d in ce.greater_chennai_pt_dates(fy_end_year(financial_year))]
         if st.state not in ce.PT_DATED_STATES:
-            if st.state in charging and not st.all_in_chennai:
+            if st.state in ce.PT_NOTES:
+                gaps.append(ce.PT_NOTES[st.state])      # its text was read, and gives no one day of the month
+            elif st.state in charging and not st.all_in_chennai:
                 unread.append(st.state)
             continue
         name = ce.PT_DATED_STATES[st.state]
@@ -811,11 +820,11 @@ def _professional_tax_obligations(financial_year: str, states: Optional[list[PtS
             told = (f" What is recorded is for FY {st.how_often_fy}, and it is asked again each year."
                     if st.how_often and st.how_often_fy else "")
             gaps.append(f"No {name} professional tax date was added for FY {financial_year}: say under Payroll, Setup, whether "
-                        f"this client files there monthly or yearly.{told}")
+                        f"this client files there {_either(st.state)}.{told}")
             continue
         for d in ce.professional_tax_dates(st.state, fy_end_year(financial_year), how_often):
             start, end = d["period_start"], d["period_end"]
-            when = {ce.PT_MONTHLY: f"{month_name[start.month]} {start.year}", ce.PT_QUARTERLY: f"{month_name[start.month]} to {month_name[end.month]} {end.year}",
+            when = {ce.PT_HALF_YEARLY: f"{month_name[start.month]} {start.year} to {month_name[end.month]} {end.year}", ce.PT_MONTHLY: f"{month_name[start.month]} {start.year}", ce.PT_QUARTERLY: f"{month_name[start.month]} to {month_name[end.month]} {end.year}",
                     ce.PT_YEARLY: f"FY {financial_year}"}[d["kind"]]
             specs.append(_spec(PT_OBLIGATION_TYPES[(st.state, d["kind"])], "Payroll",
                                f"Professional tax {name}, {d['label']} {when}", start, end, d["due_date"]))
@@ -830,24 +839,25 @@ def _professional_tax_obligations(financial_year: str, states: Optional[list[PtS
 
 
 def _stale_professional_tax_rows(specs: list[dict], existing: list[dict]) -> tuple[list[dict], list[str]]:
-    """Maharashtra's rows of the OTHER kind of filer, for the same year, once the CA has said which kind this client is: (those not
+    """A state's rows of the OTHER kind of filer, for the same year, once the CA has said which kind this client is there: (those not
     started, to take off; a sentence for each that has work on it and stays). Only a year whose answer is recorded gets here, because a
-    year with none generates no Maharashtra spec at all, so an answer for a later year never touches an earlier one's rows."""
-    pair = {PT_OBLIGATION_TYPES[("MH", k)] for k in (ce.PT_MONTHLY, ce.PT_YEARLY)}
-    mine = [s for s in specs if s["obligation_type"] in pair]
-    if not mine:
-        return [], []
-    other = pair - {s["obligation_type"] for s in mine}
-    first, last = min(s["period_start"] for s in mine), max(s["period_end"] for s in mine)
+    year with none generates no spec at all, so an answer for a later year never touches an earlier one's rows."""
     drop, stay = [], []
-    for r in existing:
-        if r.get("obligation_type") not in other or not first <= str(r.get("period_start") or "")[:10] <= last:
+    for state, kinds in ce.PT_HOW_OFTEN.items():
+        pair = {PT_OBLIGATION_TYPES[(state, k)] for k in kinds}
+        mine = [s for s in specs if s["obligation_type"] in pair]
+        if not mine:
             continue
-        if (r.get("status") or "Not Started") == "Not Started":
-            drop.append(r)
-        else:
-            stay.append(f"{r.get('period_label')} is {r.get('status')} and was left on the calendar when the Maharashtra professional tax "
-                        "filing changed between monthly and yearly. Check whether it is still owed.")
+        other = pair - {s["obligation_type"] for s in mine}
+        first, last = min(s["period_start"] for s in mine), max(s["period_end"] for s in mine)
+        for r in existing:
+            if r.get("obligation_type") not in other or not first <= str(r.get("period_start") or "")[:10] <= last:
+                continue
+            if (r.get("status") or "Not Started") == "Not Started":
+                drop.append(r)
+            else:
+                stay.append(f"{r.get('period_label')} is {r.get('status')} and was left on the calendar when the {ce.PT_DATED_STATES[state]} professional tax "
+                            f"filing changed between {' and '.join(_HOW_OFTEN_WORD[k] for k in kinds)}. Check whether it is still owed.")
     return drop, stay
 
 

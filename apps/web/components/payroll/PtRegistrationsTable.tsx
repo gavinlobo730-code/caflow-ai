@@ -10,8 +10,9 @@ export type PTRegistration = {
   state: string; ptrc_number?: string | null; ptec_number?: string | null;
   return_frequency?: string | null; return_frequency_fy?: string | null;
 };
-/** How often an employer files, where a state's due dates turn on it. The states, the year, the choices and the rule are the server's. */
-export type PTFilingFrequency = { states: string[]; financial_year: string; choices: { value: string; label: string }[]; note: string };
+type PTHowOften = { state: string; choices: { value: string; label: string }[]; note: string };
+/** How often an employer files, where a state's due dates turn on it. The states, the year, each state's choices and its rule are the server's. */
+export type PTFilingFrequency = { financial_year: string; asks: PTHowOften[] };
 
 /**
  * A client's professional tax registrations, and for a state whose due dates turn on it, how often the client files there this year
@@ -24,8 +25,8 @@ export function PtRegistrationsTable({ clientId, rows, filing, busy, onRemove, o
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  const asked = arrayOrEmpty<string>(filing?.states);
-  const choices = arrayOrEmpty<PTFilingFrequency["choices"][number]>(filing?.choices);
+  const asks = arrayOrEmpty<PTHowOften>(filing?.asks);
+  const asked = (state: string) => asks.find(a => a.state === state);
   const year = filing?.financial_year ?? "";
 
   /** "Not said" clears both halves: an answer belongs to the year it was given for. */
@@ -63,13 +64,13 @@ export function PtRegistrationsTable({ clientId, rows, filing, busy, onRemove, o
               <td className="text-ps-body">{r.ptec_number || <span className="text-ps-hint">—</span>}</td>
               {filing && (
                 <td className="text-ps-body">
-                  {asked.includes(r.state) ? (
+                  {asked(r.state) ? (
                     <Select aria-label={`How often this client files professional tax in ${r.state} for FY ${year}`}
                       value={r.return_frequency_fy === year ? r.return_frequency ?? "" : ""} disabled={busy || saving}
                       onChange={e => save(r.state, e.target.value)}
                       size="sm" className="pl-2 py-1 w-auto">
                       <option value="">Not said</option>
-                      {choices.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                      {arrayOrEmpty<PTHowOften["choices"][number]>(asked(r.state)?.choices).map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                     </Select>
                   ) : <span className="text-ps-hint">—</span>}
                 </td>
@@ -82,7 +83,7 @@ export function PtRegistrationsTable({ clientId, rows, filing, busy, onRemove, o
           ))}
         </tbody>
       </table></div>
-      {filing && rows.some(r => asked.includes(r.state)) && <p className="text-2xs text-ps-label">{filing.note}</p>}
+      {asks.filter(a => rows.some(r => r.state === a.state)).map(a => <p key={a.state} className="text-2xs text-ps-label">{a.note}</p>)}
       {error && <p role="alert" className="text-2xs text-state-problem">{error}</p>}
       {said && <p role="status" className="text-2xs text-ps-body">{said}</p>}
     </>

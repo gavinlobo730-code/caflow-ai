@@ -170,7 +170,7 @@ def _so_far(db, month="2026-06"):
 
 def test_only_this_years_released_payslips_before_the_month_count():
     held = _so_far(_db(months=("2026-03", "2026-04", "2026-05", "2026-06")))["E1"]
-    assert held == yearly.PaidSoFar(months=2, paid_paise=250_00, not_salary_paise=2_000_00)
+    assert (held.months, held.paid_paise, held.not_salary_paise) == (2, 250_00, 2_000_00)
     assert _so_far(_db(status="draft"))["E1"] == yearly.PaidSoFar()
 
 
@@ -192,7 +192,7 @@ def test_a_year_that_cannot_be_read_is_said_and_the_month_is_still_taken(monkeyp
     assert seen == ["yearly_professional_tax.so_far"] and held["E1"].unread
     facts = yearly.YearFacts(salary_paise=3_60_000_00)
     assert yearly.deducted_in("MP", on=date(2027, 3, 31), month_salary_paise=30_000_00, facts=facts, before=held["E1"]) == 174_00
-    [said] = svc.gaps(held, [_emp()], [{"employee_id": "E1", "gross_paise": 30_000_00, "pt_paise": 174_00}], FY)
+    [said] = svc.gaps(held, [_emp()], [{"employee_id": "E1", "gross_paise": 30_000_00, "pt_paise": 174_00}], FY, "2027-03")
     assert said.startswith("Asha: Madhya Pradesh") and "could not be read" in said
 
 
@@ -231,7 +231,7 @@ def test_the_dates_are_the_texts_own():
     rules = _text("punjab-state-development-tax-rules-2018.txt")
     assert "shall furnish annual return in Form PSDT-6 for the financial year on or before the thirtieth day of April" in rules
     assert ce.professional_tax_dates("PB", 2027)[0]["due_date"] == date(2027, 4, 30) and len(ce.professional_tax_dates("PB", 2027)) == 1
-    assert ce.professional_tax_dates("AP", 2027) == [] and ce.professional_tax_dates("TG", 2027) == [], "their dates are in Rules that are not held"
+    assert ce.professional_tax_dates("AP", 2027) == [], "its dates are in Rules that are not held"
 
 
 def test_the_calendar_says_the_dates_it_does_not_have():

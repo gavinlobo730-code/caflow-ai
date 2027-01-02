@@ -54,7 +54,7 @@ from datetime import date
 from typing import Mapping, Optional, Sequence
 
 from domain.compliance_engine import (
-    ESI_MONTH_NOTE, esi_deposit_statute, esi_under_2026_regulations, PT_NOTES, PT_QUARTERLY, PT_STATES_ASKING_HOW_OFTEN, PT_YEARLY, professional_tax_year_end,
+    ESI_MONTH_NOTE, esi_deposit_statute, esi_under_2026_regulations, PT_HALF_YEARLY, PT_HOW_OFTEN, PT_NOTES, PT_QUARTERLY, PT_STATES_ASKING_HOW_OFTEN, PT_YEARLY, professional_tax_year_end,
 )
 from domain.compliance import dates_in_force
 from domain.money_sentence import rupee_whole_text
@@ -63,7 +63,7 @@ from domain.payroll import greater_chennai as chennai
 from domain.payroll import lwf
 from domain.payroll import pf_wage_election as pf_election
 from domain.payroll import voluntary_pf
-from domain.payroll.professional_tax import LEVYING_STATES, state_name
+from domain.payroll.professional_tax import LEVYING_STATES, PAID_TO_THE_COUNCIL, state_name
 from domain.payroll.statutory import admin_charge_caveat
 
 EPF = "epf"
@@ -580,11 +580,12 @@ def _professional_tax_due(code: str, wage_month: str, registration: dict) -> tup
         how_often = registration.get("return_frequency") if registration.get("return_frequency_fy") == fy else None
         if how_often is None:
             return None, (f"No due date is shown: say under Payroll → Setup whether this client files professional tax in "
-                          f"{LEVYING_STATES[code]} monthly or yearly for FY {fy}. The date turns on it."), None
+                          f"{LEVYING_STATES[code]} {' or '.join({PT_YEARLY: 'yearly'}.get(k, k) for k in PT_HOW_OFTEN[code])} for FY {fy}. The date turns on it."), None
     row = dates_in_force.professional_tax_for_month(code, year, month, how_often)
     if row is None:
         return None, PT_NOTES.get(code, _PT_NO_DATE), None
-    note = {PT_YEARLY: "Paid with the yearly return, which covers the twelve months from March to February.",
+    note = {PT_HALF_YEARLY: "The half-year's tax, paid to the council where the person works before the end of the month it is taken in.",
+            PT_YEARLY: "Paid with the yearly return, which covers the twelve months from March to February.",
             PT_QUARTERLY: "Taken by the month and paid for the quarter: this month's deduction goes with the quarter's other months by this day.",
             }.get(row["kind"], "The day the State's own rules give for this month's deduction.")
     return row["due_date"].isoformat(), note, row["statute"]
@@ -695,16 +696,16 @@ def professional_tax_obligations(
             scheme=PROFESSIONAL_TAX,
             key=f"{PROFESSIONAL_TAX}:{state}",
             title=f"Professional tax — {name}",
-            authority=f"{name} commercial tax department",
-            portal=PORTALS[PROFESSIONAL_TAX][0],
-            portal_host=PORTALS[PROFESSIONAL_TAX][1],
+            authority=PAID_TO_THE_COUNCIL.get(code) or f"{name} commercial tax department",
+            portal="the council, as its own notice says" if code in PAID_TO_THE_COUNCIL else PORTALS[PROFESSIONAL_TAX][0],
+            portal_host="" if code in PAID_TO_THE_COUNCIL else PORTALS[PROFESSIONAL_TAX][1],
             wage_month=wage_month,
             period_label=month_label(wage_month),
             state=state,
             due_date=due_date,
             due_note=due_note,
             statute=rule or f"the {name} professional tax Act",
-            identity=[IdentityField(
+            identity=[] if code in PAID_TO_THE_COUNCIL else [IdentityField(
                 "PTRC number", number,
                 "the Registration Certificate — the employer's authority to "
                 "deduct from employees and deposit. Not the PTEC, which is the "
@@ -723,7 +724,7 @@ def professional_tax_obligations(
                     "This product does not produce a professional-tax challan or "
                     "return for any state yet. The figure above is computed from "
                     "the payslips and is what you enter on the state's portal.")),
-            blocking=[] if number else [
+            blocking=[] if number or code in PAID_TO_THE_COUNCIL else [
                 f"No PTRC is recorded for {name}. The employer cannot "
                 f"deposit what it has deducted without one — record it under "
                 f"Payroll → Setup."],

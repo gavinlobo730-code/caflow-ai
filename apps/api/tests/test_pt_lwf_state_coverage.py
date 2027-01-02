@@ -41,19 +41,19 @@ def test_a_modelled_state_is_not_a_gap(code):
     assert not pt.classify_state(code).is_gap
 
 
-@pytest.mark.parametrize("code", ["DL", "HR", "UP", "RJ", "CH"])
+@pytest.mark.parametrize("code", sorted(pt.NON_LEVYING_STATES))
 def test_a_state_that_does_not_levy_pt_is_a_correct_zero(code):
     r = pt.classify_state(code)
     assert not r.is_gap and r.amount_paise == 0
-    assert "does not levy" in r.note
+    assert r.note.startswith("Nothing read charges professional tax in") and pt.WHY_NONE[code] in r.note
 
 
-@pytest.mark.parametrize("code", ["GJ", "AS", "KL", "MZ"])
+@pytest.mark.parametrize("code", ["BR", "ML", "PY", "SK"])
 def test_a_levying_state_we_do_not_model_is_a_gap(code):
     """The bug. These states levy PT; nothing was deducted; that must be said."""
     r = pt.classify_state(code)
     assert r.is_gap
-    assert "is listed here as levying professional tax" in r.note
+    assert "charges professional tax and its amounts are not worked out here" in r.note and pt.WHAT_IS_HELD[code] in r.note
     assert "NOTHING has been deducted" in r.note
     assert "not a finding that nothing is due" in r.note, "the note should say the zero is a gap, not an answer"
 
@@ -95,7 +95,7 @@ def test_karnataka_still_computes():
 def test_an_unmodelled_state_still_returns_zero_rupees():
     """The number is unchanged — the fix is that the zero is now REPORTED, not
     that it silently became something else."""
-    assert _compute_pt(30_000_00, "GJ") == 0
+    assert _compute_pt(30_000_00, "BR") == 0
 
 
 # ── LWF ──────────────────────────────────────────────────────────────────────
@@ -118,8 +118,8 @@ def test_a_state_without_an_lwf_act_is_not_a_gap():
 
 # ── what the run reports ─────────────────────────────────────────────────────
 
-def test_a_gujarat_employee_produces_both_gaps():
-    gaps = _statutory_gaps({"name": "Asha", "pt_applicable": True, "pt_state": "GJ"})
+def test_a_tamil_nadu_employee_produces_both_gaps():
+    gaps = _statutory_gaps({"name": "Asha", "pt_applicable": True, "pt_state": "TN"})
     assert len(gaps) == 2
     assert any("professional tax" in g for g in gaps)
     assert any("Labour Welfare Fund" in g for g in gaps)
@@ -134,5 +134,5 @@ def test_a_karnataka_employee_has_no_gap_of_their_own():
 def test_no_pt_gap_is_raised_when_pt_is_not_applicable():
     """Somebody outside PT altogether should not be told their state's slabs are
     missing."""
-    gaps = _statutory_gaps({"name": "Sam", "pt_applicable": False, "pt_state": "GJ"})
+    gaps = _statutory_gaps({"name": "Sam", "pt_applicable": False, "pt_state": "TN"})
     assert not any("professional tax" in g for g in gaps)

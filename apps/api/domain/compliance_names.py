@@ -53,6 +53,11 @@ OBLIGATION_NAMES: dict[str, str] = {
     "PT_MP_RETURN": "Professional tax return, Madhya Pradesh",
     "PT_PB_RETURN": "Professional tax return, Punjab",
     "PT_TR_DEPOSIT": "Professional tax, Tripura",
+    "PT_AS_DEPOSIT": "Professional tax, Assam",
+    "PT_GJ_DEPOSIT": "Professional tax, Gujarat",
+    "PT_GJ_QUARTERLY_DEPOSIT": "Professional tax, Gujarat (quarterly)",
+    "PT_KL_DEPOSIT": "Professional tax, Kerala (half-yearly)",
+    "PT_TG_DEPOSIT": "Professional tax, Telangana",
     "LWF_MH_DEPOSIT": "Labour Welfare Fund, Maharashtra",
     "LWF_KA_DEPOSIT": "Labour Welfare Fund, Karnataka",
     # A State whose amounts the firm recorded itself (POST-B-159).

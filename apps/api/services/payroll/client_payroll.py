@@ -339,15 +339,15 @@ def get_statutory_identity(*, client_id: str, current_user: dict):
 
 
 def _pt_filing_frequency() -> dict:
-    """What the Setup screen asks about a registration whose due dates turn on how often the employer files: the states that ask it,
-    the year asked about, the choices, and the rule in words. Served, so the screen holds no copy of the rule."""
+    """What the Setup screen asks about a registration whose due dates turn on how often the employer files: the year asked about and, for each
+    state that asks it, the choices and the rule in words. Served, so the screen holds no copy of the rule."""
+    label = {ce.PT_MONTHLY: "Monthly", ce.PT_QUARTERLY: "Quarterly", ce.PT_YEARLY: "Yearly"}
     return {
         "states": sorted(ce.PT_STATES_ASKING_HOW_OFTEN),
         "financial_year": ist_fy_label(),
-        "choices": [{"value": ce.PT_MONTHLY, "label": "Monthly"}, {"value": ce.PT_YEARLY, "label": "Yearly"}],
-        "note": ("In Maharashtra an employer files monthly where its professional tax of the year before was Rs 1,00,000 or more, or where "
-                 "it was registered during this year, and yearly where it was less (rule 11(3) and rule 11A). The department shows it on "
-                 "the registration's own profile. It is asked again each year, and the due dates on the compliance calendar follow it."),
+        "asks": [{"state": state, "choices": [{"value": k, "label": label[k]} for k in kinds],
+                  "note": f"{ce.PT_HOW_OFTEN_RULE[state]} It is asked again each year, and the due dates on the compliance calendar follow it."}
+                 for state, kinds in sorted(ce.PT_HOW_OFTEN.items())],
     }
 
 
@@ -441,9 +441,8 @@ def put_pt_registration(*, body: PTRegistrationIn, current_user: dict):
     if "note" in sent:
         update["note"] = (sent["note"] or "").strip() or None
     if "return_frequency" in sent:
-        if body.return_frequency and body.state not in ce.PT_STATES_ASKING_HOW_OFTEN:
-            raise HTTPException(status_code=422, detail="How often an employer files is asked for Maharashtra only: no other state's "
-                                                        "due dates held here turn on it.")
+        if body.return_frequency and body.return_frequency not in ce.PT_HOW_OFTEN.get(body.state, ()):
+            raise HTTPException(status_code=422, detail=_how_often_is_not_asked(body.state))
         update["return_frequency"] = body.return_frequency
         update["return_frequency_fy"] = body.return_frequency_fy
     if not update:
@@ -462,6 +461,15 @@ def put_pt_registration(*, body: PTRegistrationIn, current_user: dict):
                     **update},
                    on_conflict="firm_id,client_id,state").execute().data or [{}])[0]
     return {**row, "calendar": _pt_dates_after(current_user, body)}
+
+
+def _how_often_is_not_asked(state: str) -> str:
+    asks = sorted(ce.PT_HOW_OFTEN)
+    if state not in asks:
+        names = " and ".join(ce.PT_DATED_STATES[s] for s in asks)
+        return f"How often an employer files is asked for {names} only: no other state's due dates held here turn on it."
+    return (f"In {ce.PT_DATED_STATES[state]} an employer files "
+            f"{' or '.join({ce.PT_MONTHLY: 'monthly', ce.PT_QUARTERLY: 'quarterly', ce.PT_YEARLY: 'yearly'}[k] for k in ce.PT_HOW_OFTEN[state])}.")
 
 
 def _pt_dates_after(current_user: dict, body: PTRegistrationIn) -> Optional[str]:

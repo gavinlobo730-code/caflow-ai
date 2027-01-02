@@ -48,6 +48,7 @@ from datetime import date
 
 from domain.day_text import day_text
 from domain.payroll import greater_chennai
+from domain.payroll import half_yearly_professional_tax as half_yearly
 from domain.payroll import yearly_professional_tax as yearly
 
 # ── Who levies it ────────────────────────────────────────────────────────────
@@ -67,14 +68,60 @@ LEVYING_STATES: dict[str, str] = {
 
 NON_LEVYING_STATES: dict[str, str] = {
     "DL": "Delhi", "HR": "Haryana", "UP": "Uttar Pradesh",
-    "UK": "Uttarakhand", "RJ": "Rajasthan", "HP": "Himachal Pradesh",
-    "JK": "Jammu & Kashmir", "LA": "Ladakh", "CH": "Chandigarh",
-    "AN": "Andaman & Nicobar Islands", "LD": "Lakshadweep",
+    "UK": "Uttarakhand", "HP": "Himachal Pradesh",
+    "LA": "Ladakh", "AN": "Andaman & Nicobar Islands", "LD": "Lakshadweep",
     "AR": "Arunachal Pradesh",
 }
 
-#: On neither list, because nothing was read either way (POST-A-996): a run there says so and never that none is charged.
-UNREAD_STATES: dict[str, str] = {"DN": "Dadra & Nagar Haveli and Daman & Diu", "GA": "Goa"}
+#: What was read behind each name above on 01-01-2027 (POST-A-1005). None of it says that no council there charges one: each list of a State's Acts was read
+#: whole on India Code, and the local Acts say a council MAY. The rest is in docs/compliance/states-professional-tax.md.
+WHY_NONE: dict[str, str] = {
+    "DL": "no Act of Delhi charges it. Its municipal corporation and the New Delhi council may, and no resolution doing so was found",
+    "HR": "no Act of Haryana charges it. A municipal council may, with the Government's approval, and none doing so was found",
+    "UP": "the State repealed its Act for income after 31 March 1971 (U.P. Act 36 of 1970). A municipality may charge one, and none doing so was found",
+    "UK": "no Act of Uttarakhand charges it. A municipality or a gram panchayat may, and none doing so was found",
+    "HP": "the State repealed its Act of 2005 from 1 November 2005 (Act 1 of 2006). A gram panchayat may charge one, and none doing so was found",
+    "LA": "the Jammu and Kashmir Act was repealed for Ladakh on 23 October 2020 (S.O. 3775(E))",
+    "AN": "no Act or Regulation charges it for the islands. A panchayat may, under rules that were not found",
+    "LD": "no Act or Regulation charges it for the islands. The District Panchayat may, under rules that were not found",
+    "AR": "no Act of Arunachal Pradesh charges it. A municipal corporation may, and none doing so was found",
+}
+
+#: An Act that charges it, or a council told to, was read, and whether it is collected and at what rate was not (POST-A-996, POST-A-1005). Three of the five
+#: stood on the list above, which rested on no text. A run there says what was read and never that none is charged.
+UNSETTLED_STATES: dict[str, str] = {
+    "CH": "Chandigarh", "DN": "Dadra & Nagar Haveli and Daman & Diu", "GA": "Goa", "JK": "Jammu & Kashmir", "RJ": "Rajasthan",
+}
+WHAT_IS_UNSETTLED: dict[str, str] = {
+    "CH": ("The Punjab Professions, Trades, Callings and Employments Taxation Act, 1956 still charges it in Chandigarh, at no more than Rs 250 a year. It has "
+           "only the Government and local authorities deduct it from pay, and whether it is collected from anybody else was not found"),
+    "DN": ("The territory has an Act of its own from 21 April 2022 that has the employer deduct it. Its rates are fixed by a notification that was not found: the "
+           "Act's own limits are nil below Rs 10,000 a month, Rs 50 below Rs 20,000, Rs 100 below Rs 40,000, Rs 150 below Rs 50,000 and Rs 200 from there"),
+    "GA": ("No Act of Goa charges it, and the Goa Municipalities Act, 1968 (section 101) tells a municipal council to. No council's rates were found"),
+    "JK": ("The Professions, Trades, Callings and Employment Tax Act, 2005 charges an employee Rs 250 a year where the year's income is above Rs 1,00,000, and has "
+           "the employer deduct it. A list of the territory's own is reported to say that it does not apply, and that list could not be opened"),
+    "RJ": ("The Act of 2000 is still listed and sets no rate: it leaves the rates to a notification. The notification of 14 January 2004 that is reported to have "
+           "ended the tax could not be opened"),
+}
+
+#: A State that charges it and whose amounts are not worked out here: what its text says and what is missing, so a person can finish it in Settings.
+WHAT_IS_HELD: dict[str, str] = {
+    "BR": ("The Act of 2011 charges by the year: Rs 1,000 where the income is above Rs 3,00,000, Rs 2,000 above Rs 5,00,000 and Rs 2,500 above Rs 10,00,000. Which "
+           "month it is taken from is in Rules that were not found"),
+    "ML": ("The Schedule of rates was taken out of the Act on 27 September 2022, and the notification that carries the rates since then was not found"),
+    "PY": ("Each council fixes its own. The Government's order of 4 July 2017 gives, for a half-year's income: nil up to Rs 99,999, Rs 250 up to Rs 2,00,000, Rs 500 "
+           "up to Rs 3,00,000, Rs 750 up to Rs 4,00,000, Rs 1,000 up to Rs 5,00,000 and Rs 1,250 above. Ask the council whether it charges these"),
+    "SK": ("The Act of 2006 as it was passed gives Rs 125 a month for pay of Rs 20,001 to Rs 30,000, Rs 150 to Rs 40,000 and Rs 200 above, and nil up to Rs 20,000. The "
+           "day it began, and whether it has changed since, were not found"),
+}
+
+#: Who the State's own text leaves out. Nobody is left out by the run, because nothing recorded here says who they are: the form says it beside the tick.
+WHO_IS_LEFT_OUT: dict[str, str] = {
+    "AS": "a member of the armed forces, and a person over 60 whose gross income is up to Rs 5 lakh in the year (notification of 2006)",
+    "GJ": "a person over 65, and one with a disability of 40% or more certified by a civil surgeon (Surat Municipal Corporation's answers)",
+    "KL": "a person over 65, one with a permanent disability, and the parent or guardian of one (the State Audit Department's list)",
+    "MZ": "anybody in the Lai, Mara and Chakma Autonomous District Council areas, where the Act does not run (section 1(2))",
+}
 
 
 @dataclass(frozen=True)
@@ -105,7 +152,13 @@ def ended(state: str | None, on: date | None = None) -> PTEnded | None:
 def state_name(code: str) -> str:
     """The state's name in a sentence, whether or not it still charges the tax."""
     end = ENDED_STATES.get(code)
-    return LEVYING_STATES.get(code) or (end.name if end else NON_LEVYING_STATES.get(code) or UNREAD_STATES.get(code, code))
+    return LEVYING_STATES.get(code) or (end.name if end else NON_LEVYING_STATES.get(code) or UNSETTLED_STATES.get(code, code))
+
+
+#: The States where it is the COUNCIL's tax and its Act gives an employer no certificate: the Secretary enters the office in a register of their own (section
+#: 205E(3) of the Kerala Panchayat Raj Act, 1994, and the same words in the Kerala Municipality Act, 1994). A missing PTRC is no gap there, and the money goes to
+#: the council.
+PAID_TO_THE_COUNCIL: dict[str, str] = {"KL": "The municipality or grama panchayat where the office is"}
 
 
 def levying_states(on: date | None = None) -> dict[str, str]:
@@ -136,6 +189,8 @@ class PTBand:
     tax_paise: int
     #: Where February's instalment differs, so that twelve of them make the year's figure.
     february_paise: int | None = None
+    #: The State's own print gives a figure that cannot be meant. Nothing is taken in this band and the run says which figure it is.
+    misprinted_as: str = ""
 
 
 @dataclass(frozen=True)
@@ -189,13 +244,35 @@ BUILT_IN_SCHEDULES: dict[str, tuple[PTSchedule, ...]] = {
     # Tripura: Notification F.II-1(7)-TAX/99(P-I) of 25-07-2018, serial 1, from its publication that day, on "monthly gross income". The corrigendum of
     # 30-10-2018 begins the second row at Rs 7,501, so Rs 7,500 is nil.
     "TR": (PTSchedule(date(2018, 7, 25), (PTBand(7_500_00, 0), PTBand(15_000_00, 150_00), PTBand(None, 208_00)), text="tripura-pt-rates-2018-07-25.txt"),),
+    # Gujarat: the Surat Municipal Corporation, which collects it there for the State, answers that pay above Rs 12,000 a month bears Rs 200 and that the State's
+    # notification of 01-04-2022 took pay up to Rs 12,000 to nil (questions 13 to 15). The notification itself is not held.
+    "GJ": (PTSchedule(date(2022, 4, 1), (PTBand(12_000_00, 0), PTBand(None, 200_00)), text="gujarat-surat-municipal-corporation-faq-2027-01-02.txt"),),
+    # Assam: entry 1, "monthly salaries or wages", in the department's list from 15-10-2014 and as the Gazette of 02-04-2025 replaced it on its publication. "Less
+    # than Rs. 25,000" ends one paisa below.
+    "AS": (
+        PTSchedule(date(2014, 10, 15), (PTBand(10_000_00, 0), PTBand(15_000_00 - 1, 150_00), PTBand(25_000_00 - 1, 180_00), PTBand(None, 208_00)),
+                   text="assam-pt-schedule-2014-10-15.txt"),
+        PTSchedule(date(2025, 4, 2), (PTBand(15_000_00, 0), PTBand(25_000_00 - 1, 180_00), PTBand(None, 208_00)), text="assam-gazette-139-2025-04-02.txt"),
+    ),
+    # Mizoram: the notification of 11-07-2024, by "total gross monthly income". It names two years that do not agree ("the assessment year 2023-2024 with
+    # reference to the total gross income during the return period of 2024-2025"), so it is used from the first April after both.
+    "MZ": (PTSchedule(date(2025, 4, 1), (PTBand(5_000_00, 0), PTBand(8_000_00, 75_00), PTBand(10_000_00, 120_00), PTBand(12_000_00, 150_00), PTBand(15_000_00, 180_00),
+                                         PTBand(20_000_00, 195_00), PTBand(None, 208_00)), text="mizoram-pt-schedule-2024-07-11.txt"),),
+    # Nagaland: the Schedule of the Fourth Amendment Act, 2012, published on 09-01-2013 with no day of its own; the Fifth Amendment Act, 2021 was read and leaves
+    # entry 1 as it is. The band from Rs 9,000 to below Rs 12,000 is printed "1870 per mensem", which is more than four times the year's limit.
+    "NL": (PTSchedule(date(2013, 4, 1), (PTBand(4_000_00 - 1, 0), PTBand(5_000_00 - 1, 35_00), PTBand(7_000_00 - 1, 75_00), PTBand(9_000_00 - 1, 110_00),
+                                         PTBand(12_000_00 - 1, 0, misprinted_as="Rs 1,870 a month"), PTBand(None, 208_00)),
+                      text="nagaland-pt-fourth-amendment-act-2012.txt"),),
 }
 
-#: The states a run works out by itself. Three of them charge by the year and are in `yearly_professional_tax`.
-MODELLED_STATES = frozenset(BUILT_IN_SCHEDULES) | frozenset(yearly.YEAR_SCHEDULES)
+#: The states a run works out by itself. Four of them charge by the year and are in `yearly_professional_tax`, and Kerala by the half-year.
+MODELLED_STATES = frozenset(BUILT_IN_SCHEDULES) | frozenset(yearly.YEAR_SCHEDULES) | frozenset(half_yearly.HALF_SCHEDULES)
 #: The states whose Act leaves bonus out of the salary a month is read against ("does not include bonus in any form and on any account or gratuity", section
-#: 2(m) of the 1987 Act in both). Karnataka's counts it (section 2(j)), West Bengal's says nothing of it, and Maharashtra's definition is not held.
-BONUS_IS_NOT_SALARY = frozenset({"AP", "TG"})
+#: 2(m) of the 1987 Act in both; "Any type of bonus and gratuity not to be included in it", Surat's answer 14). Karnataka's counts it (section 2(j)), West
+#: Bengal's and Nagaland's say nothing of it, Mizoram's table goes by "income derived from all sources", and Maharashtra's and Assam's definitions are not held.
+BONUS_IS_NOT_SALARY = frozenset({"AP", "TG", "GJ"})
+#: The states whose text counts perquisites in the salary a month is read against, each in words of its own after section 17 of the Income-tax Act.
+PERQUISITES_COUNT = frozenset({"AP", "GJ", "NL", "TG", "WB"})
 
 #: How a payroll record may say that an employee is a woman. Any other value, and none, is the general band: an exemption nobody has
 #: substantiated is not granted, because it would under-withhold.
@@ -213,6 +290,22 @@ def _schedule_on(state: str, on: date | None) -> PTSchedule | None:
     return next((s for s in reversed(held) if on is None or s.since <= on), None)
 
 
+def _band_of(schedule: PTSchedule, salary_paise: int, gender: str | None) -> PTBand:
+    woman = (gender or "").strip().lower() in _FEMALE_TOKENS
+    bands = schedule.women if woman and schedule.women is not None else schedule.bands
+    return next(b for b in bands if b.up_to_paise is None or salary_paise <= b.up_to_paise)
+
+
+def misprinted_band_gap(state: str, salary_paise: int, on: date) -> str:
+    """The sentence for somebody in a band the State itself printed wrongly, or ""."""
+    schedule = _schedule_on(state, on)
+    band = _band_of(schedule, salary_paise, None) if schedule is not None else None
+    if band is None or not band.misprinted_as:
+        return ""
+    return (f"{LEVYING_STATES[state]}'s own Schedule prints {band.misprinted_as} for this pay, which is more than the tax may be in a whole year, so NOTHING has been "
+            f"deducted. Ask the State's tax department what the figure is.")
+
+
 def monthly_tax(state: str, salary_paise: int, *, month: int | None = None, on: date | None = None, gender: str | None = None) -> int:
     """One month's professional tax in a state whose rates are built in: `on` is the wage month's last day, `month` its number (1-12).
 
@@ -220,9 +313,7 @@ def monthly_tax(state: str, salary_paise: int, *, month: int | None = None, on: 
     schedule = _schedule_on(state, on)
     if schedule is None:
         return 0
-    woman = (gender or "").strip().lower() in _FEMALE_TOKENS
-    bands = schedule.women if woman and schedule.women is not None else schedule.bands
-    band = next(b for b in bands if b.up_to_paise is None or salary_paise <= b.up_to_paise)
+    band = _band_of(schedule, salary_paise, gender)
     february = (month if month is not None else (on.month if on is not None else None)) == 2
     return band.february_paise if february and band.february_paise is not None else band.tax_paise
 
@@ -233,7 +324,7 @@ def held_rates_gap(state: str, on: date) -> str:
     A month before the first rates held is not computed. West Bengal's rates before 01-10-2026 are held only in a copy the Department
     published, whose last change is of August 2016, so nothing held here shows that no notification moved them in the ten years after."""
     name = LEVYING_STATES[state]
-    held = BUILT_IN_SCHEDULES.get(state) or yearly.YEAR_SCHEDULES[state]
+    held = BUILT_IN_SCHEDULES.get(state) or yearly.YEAR_SCHEDULES.get(state) or half_yearly.HALF_SCHEDULES[state]
     if held[0].since > on:
         return (f"{name} professional tax for a month before {day_text(held[0].since)} is not built in, so "
                 f"NOTHING has been deducted for its employees.")
@@ -244,18 +335,18 @@ def held_rates_gap(state: str, on: date) -> str:
             f"changed them before {day_text(WB_SCHEDULE_OF_2026_FROM)}, when the present rates began.")
 
 
-def west_bengal_perquisite_gap(*, cash_paise: int, perquisites_of_the_year_paise: int, on: date) -> str:
+def perquisite_gap(state: str, *, cash_paise: int, perquisites_of_the_year_paise: int, on: date) -> str:
     """The sentence for an employee whose recorded perquisites could move them up a band, or "".
 
-    Section 2(j): "salary" or "wage" "includes perquisites, and profits in lieu of salary, as defined in section 17 of the Income-tax
-    Act". A perquisite is recorded here as a YEAR's value and the band is read on a MONTH's salary, so which month it belongs to is not
-    known: the tax is read against the cash pay, and the run says so. Silent where the answer cannot change, that is where even the
+    West Bengal's section 2(j): "salary" or "wage" "includes perquisites, and profits in lieu of salary, as defined in section 17 of the Income-tax
+    Act"; the others of `PERQUISITES_COUNT` say the same. A perquisite is recorded here as a YEAR's value and the band is read on a MONTH's salary, so which
+    month it belongs to is not known: the tax is read against the cash pay, and the run says so. Silent where the answer cannot change, that is where even the
     whole year's perquisites in this one month would leave the same tax."""
-    if perquisites_of_the_year_paise <= 0:
+    if state not in PERQUISITES_COUNT or perquisites_of_the_year_paise <= 0:
         return ""
-    if monthly_tax("WB", cash_paise + perquisites_of_the_year_paise, on=on) == monthly_tax("WB", cash_paise, on=on):
+    if monthly_tax(state, cash_paise + perquisites_of_the_year_paise, on=on) == monthly_tax(state, cash_paise, on=on):
         return ""
-    return ("West Bengal counts perquisites in the salary its professional tax is read against, and this month's tax was read against the "
+    return (f"{LEVYING_STATES[state]} counts perquisites in the salary its professional tax is read against, and this month's tax was read against the "
             "cash pay alone, because the perquisites on record are a year's value and not a month's. Check whether the pay with them "
             "falls in a higher band.")
 
@@ -336,23 +427,21 @@ def classify_state(state: str | None, on: date | None = None) -> PTResult:
 
     if code in NON_LEVYING_STATES:
         return PTResult(0, modelled=True,
-                        note=f"{NON_LEVYING_STATES[code]} does not levy professional tax.")
+                        note=f"Nothing read charges professional tax in {NON_LEVYING_STATES[code]}: {WHY_NONE[code]}.")
 
     if code in MODELLED_STATES:
         return PTResult(0, modelled=True, note="")
 
     if code in LEVYING_STATES:
         return PTResult(0, modelled=False, note=(
-            f"{LEVYING_STATES[code]} is listed here as levying professional tax and "
-            f"its slabs are not built in, so NOTHING has been deducted. That is a gap "
-            f"in this run, not a finding that nothing is due. Check the state's "
-            f"current notification and record its slabs in Settings, under Tax and "
-            f"statutory values."))
+            f"{LEVYING_STATES[code]} charges professional tax and its amounts are not worked out here, so NOTHING has been deducted. That is a gap "
+            f"in this run, not a finding that nothing is due. {WHAT_IS_HELD[code] + '. ' if code in WHAT_IS_HELD else ''}Check the State's "
+            f"current notification and record its slabs in Settings, under Tax and statutory values."))
 
-    if code in UNREAD_STATES:
+    if code in UNSETTLED_STATES:
         return PTResult(0, modelled=False, note=(
-            f"Whether {UNREAD_STATES[code]} charges professional tax has not been read here, so NOTHING has been deducted and nothing says that "
-            f"nothing is due. Ask there, and if it is charged record its slabs in Settings, under Tax and statutory values."))
+            f"Whether {UNSETTLED_STATES[code]} collects professional tax is not settled, so NOTHING has been deducted and nothing says that nothing is due. "
+            f"{WHAT_IS_UNSETTLED[code]}. Ask there, and if it is charged record its slabs in Settings, under Tax and statutory values."))
 
     return PTResult(0, modelled=False, note=(
         f"State code {code!r} is not recognised, so it cannot be told apart from a "

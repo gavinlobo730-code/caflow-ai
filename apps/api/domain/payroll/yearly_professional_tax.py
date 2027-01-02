@@ -1,6 +1,6 @@
-"""Professional tax that is charged by the YEAR and taken a month at a time: Jharkhand, Madhya Pradesh and Punjab (POST-A-935).
+"""Professional tax that is charged by the YEAR and taken a month at a time: Jharkhand, Madhya Pradesh and Punjab (POST-A-935), and Manipur (POST-A-1005).
 
-Every other State built in here reads one month's pay against a table (`professional_tax.BUILT_IN_SCHEDULES`). These three do not, and reading a month's pay
+Every other State built in here but Kerala reads one month's pay against a table (`professional_tax.BUILT_IN_SCHEDULES`). These four do not, and reading a month's pay
 against them would be wrong in any month that is not a twelfth of the year. Each rule below is read off the State's own text, stored under
 docs/compliance/sources/state-professional-tax/ (read 27-12-2026 and again 31-12-2026):
 
@@ -13,6 +13,11 @@ docs/compliance/sources/state-professional-tax/ (read 27-12-2026 and again 31-12
   Punjab          Schedule of the State Development Tax Act, 2018: Rs 200 a month from a person assessable under Salaries, and section 4: only from one "whose
                   taxable income for the same financial year, before allowing deduction on account of tax levied under this Act, exceeds the maximum amount
                   which is not chargeable to Income Tax by the amount of tax payable by him under this Act for that year"; senior citizens are exempted.
+  Manipur         Schedule of the 1981 Act as the Ninth Amendment Act, 2020 (Manipur Act 7 of 2020) put it, serial 1: by the "total gross annual income", up to Rs
+                  1,00,000 nil, to 2,00,000 Rs 1,800, above that Rs 2,500. Section 11(1): payable in advance within the year the pay is earned, and "in case of a
+                  salaried employee, the tax shall be deducted or paid in equal monthly instalments". A twelfth of Rs 2,500 is not a whole rupee, so eleven months
+                  take Rs 208 and March the Rs 212 that is left. The Act leaves its first day to a notification that was not found; the Assembly's own list of Acts
+                  gives 5 March 2020, so the first April after it is used.
 
 THE YEAR'S SALARY IS AN ESTIMATE UNTIL THE YEAR ENDS, and it is the one section 192 already makes: what has been paid, and this month's pay for the months
 still to come. When a raise or a month without pay moves somebody to another band, the months already taken were taken at the old one. The month's own amount
@@ -20,13 +25,16 @@ stays what the State prints, and the difference is put right in March, over the 
 hold a government servant's pay back at the end of the year until the year's tax has been taken. Nothing is ever given back through a payslip. Somebody who
 leaves before March has paid the amount printed for each month worked, which is Madhya Pradesh's Explanation: the liability "shall be proportionately reduced".
 
-BONUS AND GRATUITY ARE NOT SALARY in any of the three (section 2(p), section 2(h) and section 2(m)), and perquisites are.
+WHAT IS NOT SALARY is in each Act and is held once, in `salary_for_professional_tax`: bonus and gratuity in the first three (section 2(p), section 2(h) and section
+2(m)), and in Manipur overtime and the allowances for house rent, travel and medical care. Perquisites count in all four.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional
+
+from domain.payroll.half_yearly_professional_tax import ThisHalf
 
 #: What the year's figure is measured against.
 BY_SALARY, BY_TAXABLE_INCOME = "salary", "taxable_income"
@@ -53,6 +61,8 @@ class YearSchedule:
     by: str = BY_SALARY
     #: A month's pay up to which nothing is charged for that month.
     nil_month_paise: int = 0
+    #: What a State that leaves more than bonus and gratuity out of the salary leaves out, in the words of the form.
+    without: str = ""
 
 
 NIL = YearBand(None, 0, 0)
@@ -65,6 +75,8 @@ YEAR_SCHEDULES: dict[str, tuple[YearSchedule, ...]] = {
                         text="jharkhand-pt-act-2011-gazette.txt", nil_month_paise=15_000_00),),
     "MP": (YearSchedule(date(2018, 4, 1), (YearBand(2_25_000_00, 0, 0), YearBand(3_00_000_00, 1_500_00, 125_00), YearBand(4_00_000_00, 2_000_00, 166_00),
                                            YearBand(None, 2_500_00, 208_00)), text="madhya-pradesh-pt-amendment-act-20-of-2018-schedule.txt"),),
+    "MN": (YearSchedule(date(2020, 4, 1), (YearBand(1_00_000_00, 0, 0), YearBand(2_00_000_00, 1_800_00, 150_00), YearBand(None, 2_500_00, 208_00)),
+                        text="manipur-pt-ninth-amendment-act-2020.txt", without="without overtime and the allowances for house rent, travel and medical care"),),
     "PB": (YearSchedule(date(2018, 5, 1), (YearBand(None, 2_400_00, 200_00),), text="punjab-state-development-tax-act-2018.txt", by=BY_TAXABLE_INCOME),),
 }
 
@@ -75,15 +87,17 @@ class PaidSoFar:
     #: The months whose pay the State charges, and what was taken from them.
     months: int = 0
     paid_paise: int = 0
-    #: Bonus and gratuity in the pay already given this year, which the three Acts leave out of salary.
+    #: What the State's Act leaves out of the pay already given this year (`salary_for_professional_tax`).
     not_salary_paise: int = 0
     unread: bool = False
+    #: The part of it inside the half-year being paid, for the State that charges by the half-year.
+    half: ThisHalf = ThisHalf()
 
 
 @dataclass(frozen=True)
 class YearFacts:
     """What decides one employee's year, as it is estimated in the month being paid."""
-    #: The year's salary as the State's Act means it: no bonus and no gratuity, perquisites in.
+    #: The year's salary as the State's Act means it, perquisites in.
     salary_paise: int
     #: Punjab's: the year's taxable income before this tax is deducted, and the income on which no income tax is charged, both under the regime the employer
     #: deducts under. None where the State does not ask.

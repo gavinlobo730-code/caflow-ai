@@ -765,15 +765,45 @@ def payroll_deposit_due_dates(period_year: int, period_month: int) -> list[dict]
 #                every month "within the prescribed time" and the Rules read
 #                prescribe no day, so the month has no date (`PT_NOTES`).
 #
+# Read 1 and 2 January 2027 (POST-A-1005):
+#   Assam        Rule 12 of the 1947 Rules, as substituted from 30-09-1992: a monthly
+#                return "on or before the last day of every month" for the month
+#                immediately before, and the tax is paid before it is furnished.
+#   Telangana    The Commercial Taxes Department's own help page: the return and the
+#                tax "on or before 10th day of month succeeding the month for which
+#                the return to be filed". The Rules of 1987 print no day.
+#   Gujarat      The Surat Municipal Corporation's answer 20: an employer with 20
+#                staff pays "after completing the month within 15 days", and one with
+#                fewer "after completing three month within 15 day", with Form 5.
+#   Kerala       Kerala Panchayat Raj Act, 1994 (section 205F(2)) and the same words in the
+#                Kerala Municipality Act, 1994 (its stored copy has lost that section's
+#                number): the half-year's tax "Before the end of
+#                August and February every year". It is taken in those two months.
+#   Manipur and Mizoram   "within thirty days of such deduction" (section 19(3) of the
+#                1981 Act; section 18(3) of the 1995 Act): thirty days from the day the
+#                pay was given, which is not one day of the month (`PT_NOTES`).
+#   Nagaland     Section 8 of its Act leaves the day to Rules that were not found
+#                (`PT_NOTES`).
+#
 # A state is added here when its own text has been read, and never before.
 #: The words `client_pt_registrations.return_frequency` stores (migration 907).
 PT_MONTHLY, PT_YEARLY = "monthly", "annual"
 #: The quarter's tax (Jharkhand) and the quarter's return (Madhya Pradesh).
 PT_QUARTERLY = "quarterly"
-PT_DATED_STATES: dict[str, str] = {"JH": "Jharkhand", "KA": "Karnataka", "MH": "Maharashtra", "MP": "Madhya Pradesh", "PB": "Punjab", "TR": "Tripura",
-                                   "WB": "West Bengal"}
-#: The states where how often an employer files decides the dates, and is a fact about the client that somebody records.
-PT_STATES_ASKING_HOW_OFTEN: frozenset[str] = frozenset({"MH"})
+#: Kerala's, whose tax is for a half-year.
+PT_HALF_YEARLY = "half_yearly"
+PT_DATED_STATES: dict[str, str] = {"AS": "Assam", "GJ": "Gujarat", "JH": "Jharkhand", "KA": "Karnataka", "KL": "Kerala", "MH": "Maharashtra", "MP": "Madhya Pradesh",
+                                   "PB": "Punjab", "TG": "Telangana", "TR": "Tripura", "WB": "West Bengal"}
+#: The states where how often an employer files decides the dates, and is a fact about the client that somebody records: the two answers each takes, and the
+#: rule in the words of the screen that asks. `client_pt_registrations.return_frequency` holds the answer (migrations 907 and 1025).
+PT_HOW_OFTEN: dict[str, tuple[str, str]] = {"GJ": (PT_MONTHLY, PT_QUARTERLY), "MH": (PT_MONTHLY, PT_YEARLY)}
+PT_HOW_OFTEN_RULE: dict[str, str] = {
+    "GJ": ("In Gujarat an employer with 20 or more staff pays by the 15th of the next month, and one with fewer by the 15th after every three months (Surat Municipal "
+           "Corporation, answer 20)."),
+    "MH": ("In Maharashtra an employer files monthly where its professional tax of the year before was Rs 1,00,000 or more, or where it was registered during this "
+           "year, and yearly where it was less (rule 11(3) and rule 11A). The department shows it on the registration's own profile."),
+}
+PT_STATES_ASKING_HOW_OFTEN: frozenset[str] = frozenset(PT_HOW_OFTEN)
 #: The obligation each professional tax date is recorded under. The state is in the key, because one client can owe two states for the
 #: same month and the calendar keys a row on (type, period start); and Maharashtra's two kinds of filer are two keys, because a change
 #: from one to the other is what `_stale_professional_tax_rows` has to see. A test holds these to `PT_DATED_STATES`.
@@ -783,6 +813,8 @@ PT_OBLIGATION_TYPES: dict[tuple[str, str], str] = {
     ("WB", PT_MONTHLY): "PT_WB_DEPOSIT", ("WB", PT_YEARLY): "PT_WB_RETURN",
     ("TR", PT_MONTHLY): "PT_TR_DEPOSIT", ("PB", PT_YEARLY): "PT_PB_RETURN",
     ("MP", PT_MONTHLY): "PT_MP_DEPOSIT", ("MP", PT_QUARTERLY): "PT_MP_RETURN", ("JH", PT_QUARTERLY): "PT_JH_DEPOSIT",
+    ("GJ", PT_MONTHLY): "PT_GJ_DEPOSIT", ("GJ", PT_QUARTERLY): "PT_GJ_QUARTERLY_DEPOSIT", ("AS", PT_MONTHLY): "PT_AS_DEPOSIT", ("TG", PT_MONTHLY): "PT_TG_DEPOSIT",
+    ("KL", PT_HALF_YEARLY): "PT_KL_DEPOSIT",
 }
 #: What a State's own text says about its dates that a date on the calendar cannot, told beside the rows the calendar did get.
 PT_NOTES: dict[str, str] = {
@@ -791,6 +823,11 @@ PT_NOTES: dict[str, str] = {
            "(sections 5 and 6). Check the return's day with the Department."),
     "PB": ("Punjab's professional tax is deducted by the month and has no monthly date here. Section 10(2) of its Act has it paid every month within the "
            "prescribed time, and its Rules prescribe no day. The date added is the yearly return's (rule 10), which carries the receipted challans."),
+    "MN": ("Manipur's professional tax has no date here. It is paid within thirty days of the day it was taken from the pay (section 19(3) of its Act), and the day "
+           "the pay was given is not one day of the month."),
+    "MZ": ("Mizoram's professional tax has no date here. It is paid within thirty days of the day it was taken from the pay (section 18(3) of its Act), and the day "
+           "the pay was given is not one day of the month."),
+    "NL": ("Nagaland's professional tax has no date here. Section 8 of its Act leaves the day to Rules that were not found."),
 }
 #: The Greater Chennai Corporation's own professional tax (POST-A-885). It is a city's and not a State's, so it is not one of `PT_DATED_STATES`: Tamil
 #: Nadu as a State has no date. Rule 277(3) of the Tamil Nadu Urban Local Bodies Rules, 2023 (stored, read 27-12-2026): the employer pays the
@@ -830,14 +867,16 @@ def lwf_due_date(state: str, counted_on: date) -> date:
     return date(year, month, LWF_PAID_BY_DAY[state])
 
 
-#: Maharashtra's last change to the Rs 1,00,000 line before the one above was of 06-06-2019, so no earlier year is dated.
+#: Maharashtra's last change to the Rs 1,00,000 line before the one above was of 06-06-2019, so no earlier year is dated. Gujarat's and Kerala's begin with the
+#: rates they belong to.
 PT_DATES_FROM_FY_END = 2020
+_GJ_FROM_FY_END, _KL_FROM_HALF_YEAR = 2023, date(2024, 10, 1)
 _MH_DAY_15_FROM = (2026, 3)
 
 
 def professional_tax_dates(state: str, financial_year_end: int, how_often: Optional[str] = None) -> list[dict]:
     """What an employer owes one state for one financial year, soonest first: `kind`, `label`, `period_start`, `period_end`,
-    `due_date` and `statute`. [] for a state not read, a year before `PT_DATES_FROM_FY_END`, and for Maharashtra while `how_often`
+    `due_date` and `statute`. [] for a state not read, a year before `PT_DATES_FROM_FY_END`, and for Maharashtra and Gujarat while `how_often`
     is not known: the caller says why there is no date, and none is ever guessed."""
     y = financial_year_end
     if state not in PT_DATED_STATES or y < PT_DATES_FROM_FY_END:
@@ -862,10 +901,29 @@ def professional_tax_dates(state: str, financial_year_end: int, how_often: Optio
     if state == "PB":
         add(PT_YEARLY, "yearly return", date(y - 1, 4, 1), date(y, 3, 31), date(y, 4, 30), "Rule 10, Punjab State Development Tax Rules, 2018")
         return out
-    if state == "TR":
+    if state in ("AS", "TR"):
+        statute = ("Rule 12, Tripura Professions, Trades, Callings and Employments Taxation Rules, 1998" if state == "TR" else
+                   "Rule 12, Assam Professions, Trades, Callings and Employments Taxation Rules, 1947")
         for wy, wm in fy:
-            add(PT_MONTHLY, "tax and return", date(wy, wm, 1), last_day_of_month(wy, wm), last_day_of_month(*next_month(wy, wm)),
-                "Rule 12, Tripura Professions, Trades, Callings and Employments Taxation Rules, 1998")
+            add(PT_MONTHLY, "tax and return", date(wy, wm, 1), last_day_of_month(wy, wm), last_day_of_month(*next_month(wy, wm)), statute)
+        return out
+    if state == "TG":
+        for wy, wm in fy:
+            add(PT_MONTHLY, "tax and return", date(wy, wm, 1), last_day_of_month(wy, wm), nth_of_month(*next_month(wy, wm), 10),
+                "Commercial Taxes Department, Telangana: its help page on professional tax returns")
+        return out
+    if state == "KL":
+        for start, end, due in ((date(y - 1, 4, 1), date(y - 1, 9, 30), date(y - 1, 8, 31)), (date(y - 1, 10, 1), date(y, 3, 31), last_day_of_month(y, 2))):
+            if start >= _KL_FROM_HALF_YEAR:
+                add(PT_HALF_YEARLY, "tax", start, end, due, "Section 205F(2), Kerala Panchayat Raj Act, 1994, and the same words in the Kerala Municipality Act, 1994")
+        return out
+    if state == "GJ":
+        statute = "Surat Municipal Corporation, Profession Tax Recovery Cell, answer 20"
+        if y < _GJ_FROM_FY_END:
+            return []
+        for wy, wm in (fy if how_often == PT_MONTHLY else fy[2::3] if how_often == PT_QUARTERLY else ()):
+            first = date(wy, wm if how_often == PT_MONTHLY else wm - 2, 1)
+            add(str(how_often), "tax and return", first, last_day_of_month(wy, wm), nth_of_month(*next_month(wy, wm), 15), statute)
         return out
     if state in ("JH", "MP"):
         for qy, qm in fy[2::3]:                                 # the last month of each quarter
@@ -902,8 +960,10 @@ def professional_tax_date_for_month(state: str, wage_year: int, wage_month: int,
     rows = professional_tax_dates(state, professional_tax_year_end(state, wage_year, wage_month), how_often)
     start = date(wage_year, wage_month, 1)
     monthly = next((r for r in rows if r["kind"] == PT_MONTHLY and r["period_start"] == start), None)
-    if monthly or state not in ("MH", "JH"):
+    if monthly or state not in ("MH", "JH", "GJ", "KL"):
         return monthly
+    if state == "KL" and wage_month not in (8, 2):
+        return None                                             # Kerala's half-year is taken in August and in February and in no other month
     return next((r for r in rows if r["period_start"] <= start <= r["period_end"]), None)
 
 

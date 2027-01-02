@@ -112,7 +112,7 @@ def test_an_employee_the_ca_unticked_is_charged_nothing_and_nothing_is_said(worl
 def test_a_perquisite_that_could_move_the_band_is_named_and_one_that_cannot_is_not():
     """Section 2(j): the salary "includes perquisites". On record is a year's value, so the month it belongs to is not known."""
     def said(cash, year):
-        return pt.west_bengal_perquisite_gap(cash_paise=cash, perquisites_of_the_year_paise=year, on=OCTOBER)
+        return pt.perquisite_gap("WB", cash_paise=cash, perquisites_of_the_year_paise=year, on=OCTOBER)
     assert "perquisites" in said(29_000_00, 12_000_00)
     assert said(29_000_00, 0) == "" and said(1_50_000_00, 9_00_000_00) == "", "the top band is the top band"
     slip = {"employee_id": EMP, "gross_paise": 29_000_00, "perquisites_in_tds_estimate_paise": 12_000_00}

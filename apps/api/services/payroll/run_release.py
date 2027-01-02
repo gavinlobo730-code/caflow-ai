@@ -110,7 +110,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     gaps.extend(greater_chennai_tax_service.gaps(greater_chennai_tax_service.positions(
         db, firm_id=firm_id, client_id=client_id, month=month, employees=emps), emps, slips, month))
     gaps.extend(yearly_professional_tax_service.gaps(yearly_professional_tax_service.so_far(
-        db, firm_id=firm_id, client_id=client_id, month=month, employees=emps), emps, slips, payroll_scope._fy_for_month(month)))
+        db, firm_id=firm_id, client_id=client_id, month=month, employees=emps), emps, slips, payroll_scope._fy_for_month(month), month))
     gaps.extend(lwf_domain.gaps(emps, year=on.year, month=on.month, registrations=fund))
     gaps.extend(lwf_domain.stored_gaps(slips, by_id, year=on.year, month=on.month, registrations=fund))
     gaps.extend(slip_gaps._wage_ceiling_gap(slips, by_id, month))

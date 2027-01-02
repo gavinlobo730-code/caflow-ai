@@ -18,11 +18,12 @@ from typing import Any, Collection, Iterable, Mapping, Optional
 
 from domain.money_sentence import rupee_whole_text
 from domain.payroll import greater_chennai, lwf, professional_tax as pt
+from domain.payroll import half_yearly_professional_tax as half_yearly
 from domain.payroll import yearly_professional_tax as yearly
 
 #: Every State and union territory of India, by the code payroll keeps. The names are the professional-tax module's, so a State has one name.
 STATES: dict[str, str] = {code: pt.state_name(code) for code in sorted(
-    {*pt.LEVYING_STATES, *pt.NON_LEVYING_STATES, *pt.ENDED_STATES, *pt.UNREAD_STATES}, key=pt.state_name)}
+    {*pt.LEVYING_STATES, *pt.NON_LEVYING_STATES, *pt.ENDED_STATES, *pt.UNSETTLED_STATES}, key=pt.state_name)}
 
 #: Other codes and names the same place is written with in a file somebody kept elsewhere.
 _ALSO_WRITTEN: dict[str, str] = {
@@ -89,6 +90,8 @@ def _up_to(paise: int) -> str:
 
 def _monthly_words(bands: tuple[pt.PTBand, ...]) -> str:
     def tax(b: pt.PTBand) -> str:
+        if b.misprinted_as:
+            return f"nothing (the State's own print says {b.misprinted_as}, which cannot be meant)"
         february = f" ({_rs(b.february_paise)} in February)" if b.february_paise is not None else ""
         return (_rs(b.tax_paise) if b.tax_paise else "nil") + february
     return ", ".join([f"{tax(b)} {_up_to(b.up_to_paise)}" for b in bands if b.up_to_paise is not None] + [f"{tax(bands[-1])} above that"])
@@ -98,7 +101,19 @@ def _yearly_words(schedule: yearly.YearSchedule) -> str:
     if schedule.by == yearly.BY_TAXABLE_INCOME:
         return f"{_rs(schedule.bands[0].each_month_paise)} a month where the year's income is above what income tax leaves free"
     said = [f"{_rs(b.year_paise) if b.year_paise else 'nil'} {_up_to(b.up_to_paise)}" for b in schedule.bands if b.up_to_paise is not None]
-    return f"by the year's salary: {', '.join(said)}, {_rs(schedule.bands[-1].year_paise)} a year above that, taken month by month"
+    without = f" {schedule.without}" if schedule.without else ""
+    return f"by the year's salary{without}: {', '.join(said)}, {_rs(schedule.bands[-1].year_paise)} a year above that, taken month by month"
+
+
+def _half_yearly_words(schedule: half_yearly.HalfSchedule) -> str:
+    said = [f"{_rs(tax) if tax else 'nil'} {_up_to(top)}" for top, tax in schedule.bands if top is not None]
+    return (f"by the half-year's pay without house rent and travelling allowances: {', '.join(said)}, {_rs(schedule.bands[-1][1])} above that, taken in August and in "
+            f"February from somebody who works there 60 days of the half-year")
+
+
+def _left_out(code: str) -> str:
+    """Who the State leaves out: said beside the tick, because nothing recorded says who they are."""
+    return f" Untick it for {pt.WHO_IS_LEFT_OUT[code]}." if code in pt.WHO_IS_LEFT_OUT else ""
 
 
 def _professional_tax(code: str, recorded: Collection[str], on: date) -> tuple[str, str]:
@@ -114,16 +129,19 @@ def _professional_tax(code: str, recorded: Collection[str], on: date) -> tuple[s
         now = next((s for s in reversed(held) if s.since <= on), held[0])
         words = _monthly_words(now.bands)
         women = f" For women: {_monthly_words(now.women)}." if now.women else ""
-        return WORKED_OUT, f"{words[0].upper()}{words[1:]}, by the month's pay.{women}"
+        return WORKED_OUT, f"{words[0].upper()}{words[1:]}, by the month's pay.{women}{_left_out(code)}"
+    if (halves := half_yearly.HALF_SCHEDULES.get(code)) is not None:
+        words = _half_yearly_words(halves[-1])
+        return WORKED_OUT, f"{words[0].upper()}{words[1:]}.{_left_out(code)}"
     if code in yearly.YEAR_SCHEDULES:
         words = _yearly_words(yearly.YEAR_SCHEDULES[code][-1])
         return WORKED_OUT, f"{words[0].upper()}{words[1:]}."
     if code in pt.NON_LEVYING_STATES:
-        return NONE, f"{name} is on our list as charging none. We have not read an official text that says so."
-    if code in pt.UNREAD_STATES:
-        return NOT_BUILT, f"We have not read whether {name} charges one. Nothing is deducted, and each payroll run says so, until your firm records what it read, " \
-                          f"{_IN_SETTINGS}."
-    return NOT_BUILT, f"{name} is on our list as charging one, and its rates are not built in. Nothing is deducted, and each payroll run says so, until your firm records them, " \
+        return NONE, f"None: {pt.WHY_NONE[code]}."
+    if code in pt.UNSETTLED_STATES:
+        return NOT_BUILT, f"Not settled. {pt.WHAT_IS_UNSETTLED[code]}. Nothing is deducted, and each payroll run says so, until your firm records what it read, {_IN_SETTINGS}."
+    held = f" {pt.WHAT_IS_HELD[code]}." if code in pt.WHAT_IS_HELD else ""
+    return NOT_BUILT, f"{name} charges one and its amounts are not worked out here.{held} Nothing is deducted, and each payroll run says so, until your firm records them, " \
                       f"{_IN_SETTINGS}."
 
 

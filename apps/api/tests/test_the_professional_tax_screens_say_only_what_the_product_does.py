@@ -51,7 +51,7 @@ UNBUILT = sorted(set(pt.levying_states()) - set(pt.MODELLED_STATES))
 
 
 def test_the_sweep_has_something_to_look_at():
-    assert len(UNBUILT) >= 10, "the list of states with no slabs built in has all but emptied: this test is about them"
+    assert UNBUILT, "no State that charges it is left without its slabs: this test is about those, and can go"
     assert PAGE.exists(), "the statutory values page has moved"
 
 
@@ -61,7 +61,7 @@ def test_the_note_on_a_run_says_what_was_done_and_claims_nothing_unread(code):
     assert pt.classify_state(code).is_gap
     assert "NOTHING has been deducted" in note
     assert "not a finding that nothing is due" in note, "a zero with no explanation reads as 'nothing due'"
-    assert "is listed here as levying professional tax" in note, "the note states the list as law and not as the product's own"
+    assert code == "TN" or pt.WHAT_IS_HELD[code] in note, "what its text says is held and the note leaves it out"
     assert "Settings" in note, "the note does not say where the slabs are recorded"
     assert not UNREAD.search(note), f"the note for {code} says something nobody has read: {note}"
 

@@ -90,7 +90,7 @@ def test_no_date_is_given_where_none_is_known():
 # ── the calendar ──────────────────────────────────────────────────────────────
 
 def test_every_dated_row_has_a_key_a_name_and_its_own_state():
-    want = {(s, r["kind"]) for s in ce.PT_DATED_STATES for how in (ce.PT_MONTHLY, ce.PT_YEARLY) for r in ce.professional_tax_dates(s, 2027, how)}
+    want = {(s, r["kind"]) for s in ce.PT_DATED_STATES for how in (ce.PT_MONTHLY, ce.PT_QUARTERLY, ce.PT_YEARLY) for r in ce.professional_tax_dates(s, 2027, how)}
     assert set(ob.PT_OBLIGATION_TYPES) == want and len(set(ob.PT_OBLIGATION_TYPES.values())) == len(want)
     for (state, _kind), key in ob.PT_OBLIGATION_TYPES.items():
         assert key.startswith(f"PT_{state}_") and ce.PT_DATED_STATES[state] in OBLIGATION_NAMES[key]
@@ -116,9 +116,9 @@ def test_maharashtra_waits_until_somebody_says_how_often_for_this_year(state, sa
 
 
 def test_a_state_not_read_is_named_and_a_state_that_levies_none_is_not():
-    specs, gaps = ob._professional_tax_obligations(FY, [ob.PtState("DL"), ob.PtState("GJ"), ob.PtState("TN")])
+    specs, gaps = ob._professional_tax_obligations(FY, [ob.PtState("DL"), ob.PtState("BR"), ob.PtState("TN")])
     assert specs == [] and len(gaps) == 1
-    assert "Professional tax for Gujarat and Tamil Nadu has no date here" in gaps[0] and "Delhi" not in gaps[0]
+    assert "Professional tax for Bihar and Tamil Nadu has no date here" in gaps[0] and "Delhi" not in gaps[0]
     assert ob._professional_tax_obligations(FY, []) == ([], [])
     assert ob._professional_tax_obligations(FY, None) == ([], [ob.PT_NOT_READ]), "an unreadable registration is not 'none owed'"
 
@@ -212,10 +212,11 @@ def test_the_answer_and_its_year_are_recorded_together_and_cleared_together(mock
     assert asked == [{"client_id": "c1", "financial_year": FY, "actor": USER}]
     read = pr.get_statutory_identity(client_id="c1", current_user=USER)["data"]
     assert (read["pt_registrations"][0]["return_frequency"], read["pt_registrations"][0]["return_frequency_fy"]) == ("annual", FY)
-    assert read["pt_filing_frequency"]["states"] == ["MH"] and "Rs 1,00,000 or more" in read["pt_filing_frequency"]["note"]
+    asks = {a["state"]: a for a in read["pt_filing_frequency"]["asks"]}
+    assert sorted(asks) == ["GJ", "MH"] and "Rs 1,00,000 or more" in asks["MH"]["note"] and [c["value"] for c in asks["GJ"]["choices"]] == ["monthly", "quarterly"]
     out = pr.put_pt_registration(PTRegistrationIn(client_id="c1", state="MH", return_frequency=None, return_frequency_fy=None), USER)
     assert out["data"]["return_frequency"] is None and out["data"]["calendar"] is None and len(asked) == 1
-    for bad in ({"return_frequency": "annual"}, {"return_frequency": "quarterly", "return_frequency_fy": FY},
+    for bad in ({"return_frequency": "annual"}, {"return_frequency": "weekly", "return_frequency_fy": FY},
                 {"return_frequency": "annual", "return_frequency_fy": "2026-28"}):
         with pytest.raises(ValidationError):
             PTRegistrationIn(client_id="c1", state="MH", **bad)
@@ -231,7 +232,10 @@ def test_a_number_saved_alone_leaves_the_answer_as_it_was(mock_mode, monkeypatch
 def test_no_other_state_is_asked(mock_mode):
     with pytest.raises(HTTPException) as refused:
         pr.put_pt_registration(PTRegistrationIn(client_id="c1", state="KA", return_frequency="annual", return_frequency_fy=FY), USER)
-    assert refused.value.status_code == 422 and "Maharashtra only" in refused.value.detail
+    assert refused.value.status_code == 422 and "Gujarat and Maharashtra only" in refused.value.detail
+    with pytest.raises(HTTPException) as refused:
+        pr.put_pt_registration(PTRegistrationIn(client_id="c1", state="MH", return_frequency="quarterly", return_frequency_fy=FY), USER)
+    assert refused.value.detail == "In Maharashtra an employer files monthly or yearly."
 
 
 def test_a_calendar_that_cannot_be_written_does_not_lose_the_answer(mock_mode, monkeypatch):
@@ -266,8 +270,8 @@ def test_march_belongs_to_the_year_that_follows_in_maharashtra():
 
 
 def test_the_hand_off_still_gives_no_day_for_a_state_not_read():
-    gj = _panel("GJ")
-    assert gj.due_date is None and "each state fixes its own" in gj.due_note and gj.title == "Professional tax — Gujarat"
+    br = _panel("BR")
+    assert br.due_date is None and "each state fixes its own" in br.due_note and br.title == "Professional tax — Bihar"
 
 
 def test_an_extension_of_a_states_date_reaches_the_hand_off(monkeypatch):

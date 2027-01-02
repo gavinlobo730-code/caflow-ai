@@ -16,7 +16,8 @@ WHERE A RETURN GOES WITH THE TAX. Karnataka asks a monthly statement by the same
 
 GREATER CHENNAI'S TAX (POST-A-885) is a city's, for a half-year, taken in August and in January. The entry is made for Tamil Nadu and that month, and it
     closes the half-year by the same rule: paid on or before 30 September or 31 March, and at least what that month's payslips took from the staff in
-    Tamil Nadu. An entry for any other month closes nothing.
+    Tamil Nadu. An entry for any other month closes nothing. KERALA'S (POST-A-1005) is the same shape, taken in August and in February and paid by the last day
+    of each.
 
 WHAT IT DOES NOT DO
     * A Maharashtra client that files yearly has one date for the year. One month's payment does not meet it, so nothing is closed and the
@@ -27,8 +28,9 @@ WHAT IT DOES NOT DO
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
@@ -38,6 +40,7 @@ from domain import compliance_engine as ce
 from domain.compliance import dates_in_force
 from domain.day_text import day_text
 from domain.payroll import greater_chennai as chennai
+from domain.payroll import half_yearly_professional_tax as half_yearly
 from repositories.compliance_records_repository import compliance_records_repo
 from services import esi_deposit_closes_obligation as esi
 from services.obligation_closure import FROM_COMPLIANCE, NOT_ON_THE_CALENDAR, answer
@@ -45,7 +48,7 @@ from services.obligation_closure import FROM_COMPLIANCE, NOT_ON_THE_CALENDAR, an
 SCHEME = "professional_tax"
 
 #: The states whose monthly obligation is the tax AND a return due the same day.
-RETURN_GOES_WITH_THE_TAX = {"KA": "statement", "MH": "return", "TR": "return"}
+RETURN_GOES_WITH_THE_TAX = {"AS": "return", "GJ": "return", "KA": "statement", "MH": "return", "TG": "return", "TR": "return"}
 #: The states whose tax is taken by the month and has no monthly line on the calendar: what one month's payment is told instead (POST-A-935).
 NO_MONTHLY_LINE = {"JH": "is paid for the quarter, so one month's payment closes nothing. When the quarter's three months are paid:",
                    "PB": "has no monthly date in its Rules, so one month's payment closes nothing. When the year's return is furnished with its challans:"}
@@ -76,25 +79,50 @@ def pt_owed(db, firm_id: str, client_id: str, wage_month: str, state: str) -> Op
     return sum(int(s.get("pt_paise") or 0) for s in slips if s.get("employee_id") in here)
 
 
-def _chennai_what(half: date) -> str:
-    return f"Greater Chennai professional tax obligation for {chennai.half_year_label(half)}"
+@dataclass(frozen=True)
+class _HalfYear:
+    """A tax taken for a half-year in one month of it, and the row of the calendar that month's payment closes."""
+    whose: str
+    state_name: str
+    obligation_type: str
+    deducted_in: dict[int, int]
+    #: The day the tax taken in a month is paid by.
+    due: Callable[[date], Optional[date]]
+
+    def what(self, half: date) -> str:
+        return f"{self.whose} professional tax obligation for {half_yearly.label(half)}"
+
+
+def _keralas_due(month: date) -> Optional[date]:
+    row = dates_in_force.professional_tax_for_month("KL", month.year, month.month)
+    return row and row["due_date"]
+
+
+_HALF_YEARS: dict[str, _HalfYear] = {
+    chennai.STATE: _HalfYear("Greater Chennai", "Tamil Nadu", ce.GREATER_CHENNAI_PT_TYPE, chennai.DEDUCTED_IN,
+                             lambda month: dates_in_force.greater_chennai_deposit(half_yearly.half_of(month))),
+    "KL": _HalfYear("Kerala", "Kerala", ce.PT_OBLIGATION_TYPES[("KL", ce.PT_HALF_YEARLY)], half_yearly.DEDUCTED_IN, _keralas_due),
+}
 
 
 def _close_the_half_year(*, db, firm_id: str, client_id: str, remittance: dict, start: date, **who: Any) -> list[dict[str, Any]]:
-    """The Corporation's half-year, closed by the entry for the month its tax is taken in."""
-    if start.month not in chennai.DEDUCTED_IN:
+    """The half-year, closed by the entry for the month its tax is taken in."""
+    state = _state_of(remittance)
+    tax = _HALF_YEARS[state]
+    due = tax.due(start) if start.month in tax.deducted_in else None
+    if due is None:
         return []
-    half, wage_month = chennai.half_year_of(start), start.isoformat()[:7]
+    half, wage_month = half_yearly.half_of(start), start.isoformat()[:7]
 
     def rule() -> esi.Decision:
         return esi.decide(
-            today=ist_today(), due=dates_in_force.greater_chennai_deposit(half), month_start=start, what=_chennai_what(half),
-            owed_paise=pt_owed(db, firm_id, client_id, wage_month, chennai.STATE), paid_paise=int(remittance.get("amount_paise") or 0),
+            today=ist_today(), due=due, month_start=start, what=tax.what(half),
+            owed_paise=pt_owed(db, firm_id, client_id, wage_month, state), paid_paise=int(remittance.get("amount_paise") or 0),
             paid_on=esi._as_date(remittance.get("paid_on")), challan_number=remittance.get("challan_number"),
-            levy="Greater Chennai professional tax", made_of="deducted from the employees in Tamil Nadu")
+            levy=f"{tax.whose} professional tax", made_of=f"deducted from the employees in {tax.state_name}")
     return esi.close_the_month(
-        what=_chennai_what(half), obligation_type=ce.GREATER_CHENNAI_PT_TYPE, month_start=half, wage_month=wage_month, judge=rule,
-        operation="pt_payment_closes_obligation.greater_chennai", firm_id=firm_id, client_id=client_id, **who)
+        what=tax.what(half), obligation_type=tax.obligation_type, month_start=half, wage_month=wage_month, judge=rule,
+        operation="pt_payment_closes_obligation.half_year", firm_id=firm_id, client_id=client_id, **who)
 
 
 def judge(*, today: date, due: date, month_start: date, state: str, what: str, owed_paise: Optional[int], paid_paise: int,
@@ -134,7 +162,7 @@ def close_for_recorded_remittance(*, db, firm_id: str, client_id: str, remittanc
     start = _month_start(remittance)
     if start is None:
         return []
-    if state == chennai.STATE:
+    if state in _HALF_YEARS:
         return _close_the_half_year(db=db, firm_id=firm_id, client_id=client_id, remittance=remittance, start=start, actor=actor,
                                     may_write_compliance=may_write_compliance, may_read_payroll=may_read_payroll)
     wage_month = start.isoformat()[:7]
@@ -142,9 +170,10 @@ def close_for_recorded_remittance(*, db, firm_id: str, client_id: str, remittanc
         return [{**answer(NOT_ON_THE_CALENDAR, f"{ce.PT_DATED_STATES[state]} professional tax {NO_MONTHLY_LINE[state]} {FROM_COMPLIANCE}"),
                  "month": wage_month, "needs_action": False}]
     what = _what(state, wage_month)
-    if state in ce.PT_STATES_ASKING_HOW_OFTEN and _the_yearly_row(firm_id, client_id, state, start) is not None:
-        return [{**answer(NOT_ON_THE_CALENDAR, f"This client files {ce.PT_DATED_STATES[state]} professional tax yearly, so one month's payment "
-                                               f"closes nothing. When the year is paid and its return filed: {FROM_COMPLIANCE}"),
+    if state in ce.PT_STATES_ASKING_HOW_OFTEN and _the_longer_row(firm_id, client_id, state, start) is not None:
+        often, period = {ce.PT_YEARLY: ("yearly", "year"), ce.PT_QUARTERLY: ("quarterly", "quarter")}[_the_other_kind(state)]
+        return [{**answer(NOT_ON_THE_CALENDAR, f"This client files {ce.PT_DATED_STATES[state]} professional tax {often}, so one month's payment "
+                                               f"closes nothing. When the {period} is paid and its return filed: {FROM_COMPLIANCE}"),
                  "month": wage_month, "needs_action": False}]
 
     def rule() -> esi.Decision:
@@ -162,8 +191,14 @@ def close_for_recorded_remittance(*, db, firm_id: str, client_id: str, remittanc
         may_write_compliance=may_write_compliance, may_read_payroll=may_read_payroll)
 
 
-def _the_yearly_row(firm_id: str, client_id: str, state: str, start: date) -> Optional[dict]:
-    kind = ce.PT_OBLIGATION_TYPES[(state, ce.PT_YEARLY)]
+def _the_other_kind(state: str) -> str:
+    """How often a client files in this state when it is not monthly."""
+    return next(k for k in ce.PT_HOW_OFTEN[state] if k != ce.PT_MONTHLY)
+
+
+def _the_longer_row(firm_id: str, client_id: str, state: str, start: date) -> Optional[dict]:
+    """The row on the calendar of a client that files there by the quarter or the year, for the period this month is in."""
+    kind = ce.PT_OBLIGATION_TYPES[(state, _the_other_kind(state))]
     return next((r for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id, compliance_type=esi.COMPLIANCE_TYPE)
                  if r.get("obligation_type") == kind
                  and str(r.get("period_start") or "")[:10] <= start.isoformat() <= str(r.get("period_end") or "")[:10]), None)
@@ -172,7 +207,7 @@ def _the_yearly_row(firm_id: str, client_id: str, state: str, start: date) -> Op
 def note_after_retraction(*, db, firm_id: str, client_id: str, remittance: dict) -> Optional[str]:
     """The same sentence for a professional tax entry: a month this closed stays closed, and the person retracting is told."""
     state = _state_of(remittance)
-    if remittance.get("scheme") == SCHEME and state == chennai.STATE:
+    if remittance.get("scheme") == SCHEME and state in _HALF_YEARS:
         return _note_on_the_half_year(firm_id, client_id, remittance)
     if remittance.get("scheme") != SCHEME or state not in ce.PT_DATED_STATES or state in NO_MONTHLY_LINE:
         return None
@@ -182,10 +217,10 @@ def note_after_retraction(*, db, firm_id: str, client_id: str, remittance: dict)
 
 
 def _note_on_the_half_year(firm_id: str, client_id: str, remittance: dict) -> Optional[str]:
-    start = _month_start(remittance)
-    if start is None or start.month not in chennai.DEDUCTED_IN:
+    start, tax = _month_start(remittance), _HALF_YEARS[_state_of(remittance)]
+    if start is None or start.month not in tax.deducted_in:
         return None
-    half = chennai.half_year_of(start)
+    half = half_yearly.half_of(start)
     return esi.note_that_the_month_stays_closed(
         firm_id=firm_id, client_id=client_id, remittance={**remittance, "wage_month": half.isoformat()[:7]},
-        obligation_type=ce.GREATER_CHENNAI_PT_TYPE, what=lambda _month: _chennai_what(half))
+        obligation_type=tax.obligation_type, what=lambda _month: tax.what(half))

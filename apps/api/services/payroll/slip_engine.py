@@ -25,7 +25,7 @@ def _what_the_year_is_expected_to_be(
         *, emp: dict, fy: str | None, pt_month: int | None, declaration: decl_domain.Declaration | None, months_already_paid: int,
         gross_already_paid_paise: int, months_employed_in_fy: int, firm_pt_slabs: list[dict] | None, pt_on: date | None, perquisites_paise: int,
         other_employer: other_employer_domain.Reported | None, chennai: greater_chennai.Position | None, pt_so_far: yearly_pt.PaidSoFar | None,
-        basic: int, da: int, gross: int, hra: int, ot: one_time_domain.Bundle, own: pay_heads.Earned, recurring: int
+        basic: int, da: int, gross: int, hra: int, lta: int, medical: int, ot: one_time_domain.Bundle, own: pay_heads.Earned, recurring: int
 ) -> tuple[int, int, int, int, int, int, int]:
     """The year this month's tax is a share of: what was paid, what is still to come, and what section 16 and the employer's own pension payment do to it."""
     # IT Act §192: TDS on salary, on the year's PROJECTED income. What the
@@ -83,16 +83,19 @@ def _what_the_year_is_expected_to_be(
     # Professional tax is on the whole of what is earned in the month. The state
     # Acts levy on "salary or wage" without the exclusions the EPF and ESI Acts
     # carry, so gross here is gross — one-time earnings included, but for the bonus
-    # where the state's own Act leaves it out (`pt_domain.BONUS_IS_NOT_SALARY`). Three
-    # states read the YEAR's salary, or its taxable income, and not the month's.
+    # where the state's own Act leaves it out (`pt_domain.BONUS_IS_NOT_SALARY`). Four
+    # states read the YEAR's salary, or its taxable income, and Kerala the half-year's.
     bonus = pt_domain.bonus_in(ot.lines)
+    parts = {"hra_paise": hra, "lta_paise": lta, "medical_paise": medical, "own_heads": own.lines, "one_time_lines": ot.lines}
+    by_the_half = pt_schedule._half_yearly_pt_of(emp, before=pt_so_far, pay=parts, recurring_paise=recurring, gross_paise=gross)
     by_the_year = pt_schedule._yearly_pt_of(
         emp, before=pt_so_far, salary_of_the_year_paise=annual_gross + max(0, other_employer.salary_paise if other_employer else 0), months_left=months_left,
-        bonus_paise=bonus, fy=fy, taxable=lambda: decl_domain.estimated_taxable_income(
+        pay=parts, fy=fy, taxable=lambda: decl_domain.estimated_taxable_income(
             decl=_with_payrolls_hra(declaration, (basic + da) * max(0, months_employed_in_fy), hra * max(0, months_employed_in_fy)),
             projected_annual_salary_paise=annual_gross + max(0, other_employer.salary_paise if other_employer else 0), fy=fy,
             verified_only=_verified_only_from_month(pt_month, declaration), date_of_birth=emp.get("date_of_birth")))
-    pt = pt_schedule._pt_of_the_month(emp, gross, month=pt_month, firm_slabs=firm_pt_slabs, on=pt_on, chennai=chennai, bonus_paise=bonus, by_the_year=by_the_year)
+    pt = pt_schedule._pt_of_the_month(emp, gross, month=pt_month, firm_slabs=firm_pt_slabs, on=pt_on, chennai=chennai, bonus_paise=bonus, by_the_year=by_the_year,
+                                      by_the_half=by_the_half)
     # THE YEAR IS AS LONG AS THE EMPLOYMENT, HERE TOO.
     #
     # `annual_gross` above is already months-employed aware, and these three
@@ -128,7 +131,7 @@ def _what_the_year_is_expected_to_be(
     # see _annual_pt_paise, which is where the whole argument is written.
     own_annual_pt = pt_schedule._pt_of_the_year(
         emp, recurring, gross, month=pt_month, firm_slabs=firm_pt_slabs, on=pt_on, chennai=chennai, months_employed=months_in_year,
-        bonus_paise=bonus, this_month_paise=pt, by_the_year=by_the_year)
+        bonus_paise=bonus, this_month_paise=pt, by_the_year=by_the_year, by_the_half=by_the_half)
     return annual_gross, months_in_year, nps_of_the_month, nps_of_the_year, own_annual_pt, perquisites_in_estimate, pt
 
 
@@ -260,7 +263,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
         emp=emp, fy=fy, pt_month=pt_month, declaration=declaration, months_already_paid=months_already_paid,
         gross_already_paid_paise=gross_already_paid_paise, months_employed_in_fy=months_employed_in_fy, firm_pt_slabs=firm_pt_slabs, pt_on=pt_on,
         perquisites_paise=perquisites_paise, other_employer=other_employer, chennai=chennai, pt_so_far=pt_so_far, basic=basic, da=da, gross=gross,
-        hra=hra, ot=ot, own=own, recurring=recurring)
+        hra=hra, lta=lta, medical=medical, ot=ot, own=own, recurring=recurring)
     tds_on_own_salary = _monthly_tds(
         declaration=declaration,
         annual_gross_paise=annual_gross,

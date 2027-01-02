@@ -56,6 +56,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from domain.payroll.professional_tax import PAID_TO_THE_COUNCIL
 from domain.tds.provisions import both, provision
 
 TAN_RE = re.compile(r"^[A-Z]{4}[0-9]{5}[A-Z]$")
@@ -284,6 +285,8 @@ def pt_registration_gaps(states: set[str] | frozenset[str],
     is the entity's own levy on itself, payable whether or not it employs
     anybody. Accepting a PTEC in place of a PTRC would report a registration
     that does not cover the deduction the payslip has already made.
+
+    A State where the council collects it gives no such certificate (`PAID_TO_THE_COUNCIL`), so none is missing there.
     """
     have = {
         (r.get("state") or "").strip().upper()
@@ -295,5 +298,5 @@ def pt_registration_gaps(states: set[str] | frozenset[str],
         f"PT registration certificate (PTRC) is recorded for that state. The "
         f"employer cannot deposit what it has deducted without one. Record it "
         f"under Payroll -> Statutory identity."
-        for state in sorted(set(states) - have)
+        for state in sorted(set(states) - have - set(PAID_TO_THE_COUNCIL))
     ]
