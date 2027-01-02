@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -38,6 +39,9 @@ from domain.income_tax.capital_gains_engine import (
 from tests._split_screens import read_screen
 from tests import stores
 from tests import seams
+
+#: Nothing was spent on selling, and it is said (POST-A-998): what these tests are about is the other facts.
+compute_capital_gains = partial(compute_capital_gains, transfer_expense_paise=0)
 
 WEB = Path("../web")
 
@@ -207,7 +211,7 @@ def test_the_api_answer_carries_the_unread_index_sentence(monkeypatch):
     _with_2018_19_unread(monkeypatch)
     data = it.compute_capital_gains_endpoint(income_tax_requests.ComputeCapitalGainsRequest(
         asset_type="property", purchase_date=date(2018, 5, 1), sale_date=date(2025, 5, 1),
-        purchase_cost_paise=10_00_000_00, sale_value_paise=30_00_000_00, **RESIDENT),
+        purchase_cost_paise=10_00_000_00, sale_value_paise=30_00_000_00, transfer_expense_paise=0, **RESIDENT),
         {"firm_id": "f", "id": "u"})["data"]
     assert "2018-19" in data["index_source_note"]
 

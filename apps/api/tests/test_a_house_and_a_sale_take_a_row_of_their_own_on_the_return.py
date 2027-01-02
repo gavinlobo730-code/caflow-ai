@@ -7,6 +7,7 @@ validation rules check (ITR-3, AY 2026-27: rules 210 to 221 for houses, 366 to 4
 from __future__ import annotations
 
 from datetime import date
+from functools import partial
 
 import pytest
 
@@ -17,15 +18,18 @@ from domain.income_tax.capital_gains_engine import ASSESSEE_RESIDENT_INDIVIDUAL_
 from domain.income_tax.itr_schema import SCHEMA_FILES_BY_YEAR, resolve
 from domain.income_tax.schedule_rows import part_of, rupees
 
+#: Nothing was spent on selling, and it is said (POST-A-998): what these tests are about is the other facts.
+compute_capital_gains = partial(compute_capital_gains, transfer_expense_paise=0)
+
 FORMS = ["ITR-1", "ITR-2", "ITR-3", "ITR-4", "ITR-5", "ITR-6", "ITR-7"]
 YEARS = sorted(SCHEMA_FILES_BY_YEAR)
 WITH_GAINS = ["ITR-2", "ITR-3", "ITR-5", "ITR-6", "ITR-7"]
 FY_OF = {"2024-25": "2023-24", "2025-26": "2024-25", "2026-27": "2025-26"}
 
 
-def sale(name, kind, bought, sold, cost, price, *, improvement=0, made_in=None, exempted=(), **facts) -> cg.Sale:
+def sale(name, kind, bought, sold, cost, price, *, selling=0, improvement=0, made_in=None, exempted=(), **facts) -> cg.Sale:
     """Amounts in rupees. Land is a resident individual's unless the test says whose it is."""
-    row = {"asset_type": kind, "purchase_date": bought, "sale_date": sold, "purchase_cost_paise": cost * 100, "sale_value_paise": price * 100,
+    row = {"asset_type": kind, "purchase_date": bought, "sale_date": sold, "purchase_cost_paise": cost * 100, "sale_value_paise": price * 100, "transfer_expense_paise": selling * 100,
            "improvement_cost_paise": improvement * 100, "improvements": [{"cost_paise": improvement * 100, "financial_year": made_in}] if improvement else None,
            "assessee_type": ASSESSEE_RESIDENT_INDIVIDUAL_HUF if kind == "property" else None, **facts}
     return cg.Sale(name, kind, date.fromisoformat(bought), date.fromisoformat(sold), price * 100, cost * 100, improvement * 100, compute_register_entry(row),
@@ -246,6 +250,32 @@ def test_land_sold_from_the_change_compares_the_two_taxes_the_engine_compares():
     assert row["ExcessAmtSec1121a"] == row["TaxSec1121aiiB"] - row["TaxSec1121a"] > 0
     assert "TaxSec1121a" not in _of(_gains([plot], individual_or_huf=False)[0], "Plot")       # rule 444: residents who are individuals or HUFs only
     assert "TaxSec1121a" not in _of(_gains([plot], individual_or_huf=None)[0], "Plot")
+
+
+@pytest.mark.parametrize("form", WITH_GAINS)
+@pytest.mark.parametrize("year, sold", [("2024-25", "2023-06-01"), ("2025-26", "2024-06-03"), ("2025-26", "2025-01-10"), ("2026-27", "2025-06-02")])
+def test_what_selling_cost_is_in_the_forms_own_box_and_off_the_balance(form, year, sold):
+    """S.48(i). The register did not hold it, so every sheet left it to be keyed and its balance was too high by it."""
+    plot = _of(_gains([sale("Plot", "property", "2023-05-01", sold, 20_00_000, 30_00_000, selling=40_000)], form, year)[0], "Plot")
+    assert plot["ExpOnTrans"] == 40_000 and plot["TotalDedn"] == 20_40_000 and plot["Balance"] == 9_60_000
+    gold = _of(_gains([sale("Ring", "gold", "2023-05-01", sold, 1_00_000, 2_00_000, selling=1_500)], form, year)[0], "Other assets")
+    assert gold["ExpOnTrans"] == 1_500 and gold["TotalDedn"] == 1_01_500 and gold["BalanceCG"] == 98_500
+
+
+def test_what_selling_cost_is_off_schedule_112a_and_the_indexed_comparison_and_never_a_crypto_asset():
+    shares = [sale("Infy", "equity_shares", "2020-05-01", "2025-06-02", 1_00_000, 2_00_000, selling=700),
+              sale("TCS", "equity_shares", "2021-05-01", "2025-06-02", 1_00_000, 2_00_000, selling=300)]
+    gains, schedule = _gains(shares)[:2]
+    row = _of(schedule, "Consolidated")
+    assert row["ExpExclCnctTransfer"] == 1_000 and row["TotalDeductions"] == 2_01_000 and row["Balance"] == 1_99_000
+    assert _of(gains, "Listed shares")["BalanceCG"] == 1_99_000
+    plot = sale("Plot", "property", "2005-05-01", "2025-06-02", 20_00_000, 1_00_00_000, selling=2_00_000)
+    land = _of(_gains([plot], individual_or_huf=True)[0], "Plot")
+    assert land["LTCGonImmvblPrprty"] == 78_00_000 and land["TotalDednForEiB"] == land["AquisitCostIndex"] + 2_00_000
+    vda = sale("Coin", "vda", "2024-05-01", "2025-06-02", 1_00_000, 2_00_000, selling=5_000)
+    coin = _of(next(s for s in _gains([vda]) if "VDA" in s["title"]), "Coin")
+    assert coin["IncomeFromVDA"] == 1_00_000 and vda.expense_paise == 0
+    assert not any("what each transfer cost" in k for s in _gains([plot]) for k in s["to_key"])
 
 
 def test_an_improvement_is_indexed_from_its_year_in_the_comparison_and_on_the_forms_own_table():

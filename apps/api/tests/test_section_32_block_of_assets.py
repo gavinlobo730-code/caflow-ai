@@ -42,6 +42,8 @@ The four things that are easy to get wrong and expensive to get wrong:
 """
 from datetime import date
 
+import pytest
+
 
 from domain.income_tax.section_32 import (
     Addition, Block, Deletion, Section32Result, compute, compute_block,
@@ -53,7 +55,7 @@ L = 1_00_000_00                     # one lakh in paise
 
 
 def _block(**kw) -> Block:
-    base = {"key": "P&M 15%", "rate_percent": 15, "opening_wdv_paise": 10 * L, "assets_remain": True}
+    base = {"key": "P&M 15%", "rate_percent": 15, "opening_wdv_paise": 10 * L, "assets_remain": True, "transfer_expense_paise": 0}
     base.update(kw)
     return Block(**base)
 
@@ -191,6 +193,42 @@ def test_an_EMPTIED_block_is_a_short_term_LOSS_even_with_money_left():
     assert got.short_term_capital_gain_paise == -4 * L
     assert got.depreciation_paise == 0
     assert got.closing_wdv_paise == 0
+
+
+@pytest.mark.parametrize("remain, opening, sold, spent, gain", [
+    (True, 5 * L, 8 * L, 25_000_00, 3 * L - 25_000_00),     # sub-section (1): the excess, less what the sale cost
+    (True, 5 * L, 8 * L, 4 * L, 0),                         # an excess the cost of selling takes up is no gain, and no loss either
+    (False, 5 * L, 1 * L, 25_000_00, -(4 * L + 25_000_00)), # sub-section (2) is worked by s.48, which deducts it from a loss too
+    (False, 5 * L, 8 * L, 4 * L, -1 * L),
+])
+def test_what_the_sales_cost_comes_off_what_section_50_makes(remain, opening, sold, spent, gain):
+    """§50(1)(i): "expenditure incurred wholly and exclusively in connection with such transfer or transfers". It was not asked, so every
+    figure was worked as if selling cost nothing."""
+    facts = {"opening_wdv_paise": opening, "deletions": (Deletion("Sold", sold),), "assets_remain": remain}
+    got = compute_block(_block(transfer_expense_paise=spent, **facts), fy_end=FY_END)
+    assert got.short_term_capital_gain_paise == gain and got.transfer_expense_paise == spent and got.gaps == ()
+    asked = compute_block(_block(transfer_expense_paise=None, **facts), fy_end=FY_END)
+    assert asked.short_term_capital_gain_paise is None and asked.gaps == (asked.selling_cost_question,)
+    assert not asked.waits and asked.total_allowance_paise == got.total_allowance_paise == 0 and asked.closing_wdv_paise == 0
+    assert compute([asked_block := _block(transfer_expense_paise=None, **facts)], fy_end=FY_END).short_term_capital_gain_paise is None, asked_block
+
+
+def test_what_the_sales_cost_is_not_asked_of_a_block_that_goes_on():
+    """§43(6)(c) takes the moneys payable off the block and not what the sale cost, so the depreciation is the same whatever it was."""
+    sold = {"opening_wdv_paise": 10 * L, "deletions": (Deletion("Sold", 4 * L),)}
+    got = compute_block(_block(transfer_expense_paise=None, **sold), fy_end=FY_END)
+    assert got.gaps == () and got.short_term_capital_gain_paise == 0 and got.transfer_expense_paise is None
+    assert got.total_allowance_paise == compute_block(_block(transfer_expense_paise=1 * L, **sold), fy_end=FY_END).total_allowance_paise
+    assert compute_block(_block(transfer_expense_paise=None), fy_end=FY_END).transfer_expense_paise == 0
+
+
+def test_one_question_at_a_time_where_neither_is_answered():
+    """Whether any asset remains decides whether the block closed at all, so it comes first and says what is still to be taken off."""
+    sold = {"opening_wdv_paise": 10 * L, "deletions": (Deletion("Sold", 4 * L),), "assets_remain": None}
+    (question,) = compute_block(_block(transfer_expense_paise=None, **sold), fy_end=FY_END).gaps
+    assert "Does any asset of the block remain" in question and "₹6,00,000.00 left, and what the sales cost besides, a short-term capital loss" in question
+    (question,) = compute_block(_block(transfer_expense_paise=1 * L, **sold), fy_end=FY_END).gaps
+    assert "₹7,00,000.00 left a short-term capital loss" in question
 
 
 #: Every figure §50's second limb changes.

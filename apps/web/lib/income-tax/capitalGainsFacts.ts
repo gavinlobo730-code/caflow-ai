@@ -48,6 +48,15 @@ export const GRANDFATHERING_ASSET_TYPES: readonly string[] =
  *  `capital_gains_engine.SECTION_55_2_AC_ACQUIRED_BEFORE`. */
 export const SECTION_55_2_AC_ACQUIRED_BEFORE = "2018-02-01";
 
+/** Asset types on which what selling it cost is NOT asked — `capital_gains_engine._VDA_LIKE`: s.115BBH(2)(a) allows a crypto asset
+ *  nothing but its cost of acquisition. Every other sale is asked (s.48(i)). */
+export const SELLING_COST_IS_NOT_ASKED: readonly string[] = ["vda"];
+
+/** Whether the cost-of-selling box is worth showing for this asset type. */
+export function sellingCostIsAsked(assetType: string): boolean {
+  return assetType !== "" && !SELLING_COST_IS_NOT_ASKED.includes(assetType);
+}
+
 /** Whether the listing control is worth showing for this asset type. */
 export function listingIsAsked(assetType: string): boolean {
   return LISTING_IS_ASKED.includes(assetType);

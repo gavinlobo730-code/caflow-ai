@@ -12,11 +12,15 @@
 from __future__ import annotations
 
 from datetime import date
+from functools import partial
 
 
 import pytest
 
 from domain.income_tax.capital_gains_engine import GainNotKnown, compute_capital_gains
+
+#: Nothing was spent on selling, and it is said (POST-A-998): what these tests are about is the other facts.
+compute_capital_gains = partial(compute_capital_gains, transfer_expense_paise=0)
 
 ITS_CLIENTS = {"F1": ["c1"]}
 
@@ -110,7 +114,7 @@ def test_the_register_stores_the_fact_and_classifies_with_it():
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p@f1.test"}
     c = TestClient(app)
     base = dict(asset_type="bonds", purchase_date="2023-01-10", sale_date="2024-03-10", purchase_cost_paise=10 * L,
-                sale_value_paise=12 * L, client_id="c1", asset_description="Bond", is_listed_security=False)
+                sale_value_paise=12 * L, client_id="c1", asset_description="Bond", is_listed_security=False, transfer_expense_paise=0)
     zero = c.post("/api/income-tax/capital-gains", json={**base, "is_zero_coupon_bond": True}).json()
     plain = c.post("/api/income-tax/capital-gains", json={**base, "is_zero_coupon_bond": False}).json()
     unrecorded = c.post("/api/income-tax/capital-gains", json=base)

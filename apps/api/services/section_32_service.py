@@ -83,6 +83,9 @@ def block_to_dict(b, itr_schedule_row: Optional[str] = None) -> dict:
         "additional_carried_forward_paise": b.additional_carried_forward_paise,
         "closing_wdv_paise": b.closing_wdv_paise,
         "short_term_capital_gain_paise": b.short_term_capital_gain_paise,
+        # What selling the assets that left this year cost, and the question where §50 turns on it and nobody has said (migration 1024).
+        "transfer_expense_paise": b.transfer_expense_paise,
+        "selling_cost_question": b.selling_cost_question,
         # The working behind the allowance, which the return's Schedule DPM and DOA print column by column
         # (domain/income_tax/books_schedules), and the row of the return the CA recorded for the block (migration 552; None until
         # somebody records it, and read with `.get` so a database that has not applied the migration yet reads as "none recorded"
@@ -224,6 +227,7 @@ class Section32Service:
                 additions=tuple(additions.get(key, ())),
                 deletions=tuple(deletions.get(key, ())),
                 assets_remain=row.get("assets_remain"),
+                transfer_expense_paise=row.get("transfer_expense_paise"),
                 brought_forward_additional_paise=carried_in.get(key, 0),
             ))
 
@@ -292,6 +296,9 @@ class Section32Service:
             # The one thing a caller must not have to infer: whether this figure
             # is safe to put in a return.
             "is_complete": not gaps,
+            # The same of the ALLOWANCE alone: what the sales of a closed block cost moves its §50 gain and never its depreciation, so
+            # the book-to-tax bridge does not wait for it.
+            "allowance_is_complete": not [g for g in gaps if g not in {b.selling_cost_question for b in result.blocks}],
         }
 
 
@@ -329,6 +336,7 @@ def _carried_in(db, firm_id: str, client_id: str, financial_year: str, fy_start:
             key=key, rate_percent=int(prow["rate_percent"]) if prow else 0,
             opening_wdv_paise=int(prow["opening_wdv_paise"]) if prow else 0,
             additions=tuple(p_additions[key]), deletions=tuple(p_deletions.get(key, ())) if prow else (),
+            transfer_expense_paise=prow.get("transfer_expense_paise") if prow else None,
             assets_remain=prow.get("assets_remain") if prow else True), fy_end=prior_end)
         carried = worked.additional_carried_forward_paise
         if carried is None:

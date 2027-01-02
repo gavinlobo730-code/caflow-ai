@@ -45,17 +45,26 @@ def _taken_back(c: TestClient, at: dict) -> object:
     return c.post(f"/api/credits-held/applications/receipt/{next(a['allocation_id'] for a in held if a['document_id'] == at['invoice'])}/take-back")
 
 
-def _block_remains(c: TestClient) -> object:
+def _gain_waiting_for_its_cost(c: TestClient) -> object:
+    made = c.post("/api/income-tax/capital-gains", json={**BOOKS, "asset_description": "Ring", "asset_type": "gold", "purchase_date": "2015-06-01",
+                                                         "sale_date": "2026-06-02", "purchase_cost_paise": 100_00, "sale_value_paise": 200_00, "transfer_expense_paise": 0})
+    assert made.status_code == 200, made.text
+    return c.put(f"/api/income-tax/capital-gains/{made.json()['data']['id']}/selling-cost", json={"transfer_expense_paise": None})     # taken back, so it waits again
+
+
+def _block_fact(c: TestClient, door: str, fact: dict) -> object:
     block = {**BOOKS, "financial_year": "2026-27", "block_key": "Plant and machinery 15%"}
     made = c.put("/api/income-tax/section-32/blocks", json={**block, "rate_percent": 15, "opening_wdv_paise": 100_000_00})
     assert made.status_code == 200, made.text
-    return c.put("/api/income-tax/section-32/blocks/remains", json={**block, "assets_remain": True})
+    return c.put(f"/api/income-tax/section-32/blocks/{door}", json={**block, **fact})
 
 
 #: handler -> how a screen asks it. `at` holds the ids of the books' own invoice, bill, receipt, payment, journal and bank line.
 ASKS: dict[str, Callable[[TestClient, dict], object]] = {
     "routers.payroll.get_work_states": lambda c, at: c.get("/api/payroll/work-states"),
-    "routers.income_tax.set_section_32_block_remains": lambda c, at: _block_remains(c),
+    "routers.income_tax.set_section_32_block_remains": lambda c, at: _block_fact(c, "remains", {"assets_remain": True}),
+    "routers.income_tax.set_section_32_block_selling_cost": lambda c, at: _block_fact(c, "selling-cost", {"transfer_expense_paise": 1_500_00}),
+    "routers.income_tax.record_the_cost_of_selling": lambda c, at: _gain_waiting_for_its_cost(c),
     "routers.sales_invoices.list_invoices": lambda c, at: c.get("/api/sales-invoices/", params=BOOKS),
     "routers.sales_invoices.get_invoice": lambda c, at: c.get(f"/api/sales-invoices/{at['invoice']}"),
     "routers.purchase_bills.list_purchase_bills": lambda c, at: c.get("/api/purchase-bills/", params=BOOKS),

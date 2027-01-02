@@ -13,7 +13,7 @@ from domain.income_tax import act_2025_places
 from domain.income_tax import reinvestment_exemption as rex
 from services import capital_gain_exemption_service as cgx
 from core import db_provider
-from models.income_tax_requests import ComputeCapitalGainsRequest, CreateCapitalGainsRequest, ReinvestmentIn
+from models.income_tax_requests import CapitalGainSellingCostIn, ComputeCapitalGainsRequest, CreateCapitalGainsRequest, ReinvestmentIn
 from services.income_tax import return_working
 
 _db = db_provider.service_db
@@ -54,6 +54,8 @@ def _cg_response(r: CapitalGainsResult) -> dict:
         "cii_sale": r.cii_sale,
         # The cost §48 was computed on: the actual cost, or the §55(2)(ac) deemed cost where the substitution ran (IT-19).
         "cost_of_acquisition_paise": r.cost_of_acquisition_paise,
+        # What selling it cost, as it came off the price; None on a crypto asset, where none of it is allowed.
+        "transfer_expense_paise": r.transfer_expense_paise,
         "grandfathered_cost_is_applied": r.grandfathered_cost_is_applied,
         "grandfathering_working": list(r.grandfathering_working),
         "gaps": list(r.gaps),
@@ -65,14 +67,15 @@ def _cg_response(r: CapitalGainsResult) -> dict:
 _NO_FIGURE = {k: None for k in (
     "is_long_term", "gain_type", "gain_paise", "indexed_cost_paise", "gain_with_indexation_paise", "tax_rate_percent", "tax_with_indexation_percent",
     "tax_without_indexation_paise", "tax_with_indexation_paise", "tax_liability_paise", "section_ref", "note", "is_at_slab_rate", "index_source_note",
-    "cii_purchase", "cii_sale", "cost_of_acquisition_paise", "grandfathered_cost_is_applied")}
+    "cii_purchase", "cii_sale", "cost_of_acquisition_paise", "transfer_expense_paise",
+    "grandfathered_cost_is_applied")}
 
 
 def _work(req: ComputeCapitalGainsRequest) -> CapitalGainsResult:
     return compute_capital_gains(
         req.asset_type, req.purchase_date, req.sale_date, req.purchase_cost_paise, req.sale_value_paise, req.improvement_cost_paise,
         assessee_type=req.assessee_type, is_listed_security=req.is_listed_security, fmv_31_01_2018_paise=req.fmv_31_01_2018_paise,
-        is_zero_coupon_bond=req.is_zero_coupon_bond,
+        is_zero_coupon_bond=req.is_zero_coupon_bond, transfer_expense_paise=req.transfer_expense_paise,
         improvements=[Improvement(i.cost_paise, i.financial_year) for i in req.improvements] if req.improvements else None)
 
 
@@ -170,10 +173,28 @@ def create_capital_gains(*, req: CreateCapitalGainsRequest, current_user: dict):
         # Migration 1021: who sold, and when each improvement was made. NULL is NOT RECORDED.
         "assessee_type": None if req.assessee_type == ASSESSEE_UNSPECIFIED else req.assessee_type,
         "improvements": [i.model_dump() for i in req.improvements] or None,
+        # Migration 1024: what selling it cost (s.48(i)). Kept on a crypto asset too where it was said, though none of it is allowed there.
+        "transfer_expense_paise": req.transfer_expense_paise,
     }
     row = db.table("capital_gains").insert(payload).execute()
     record = (row.data or [{}])[0]
     return {**record, **act_2025_places.say(_cg_response(result), fy_for_date(req.sale_date))}
+
+
+def record_the_cost_of_selling(*, record_id: str, req: CapitalGainSellingCostIn, current_user: dict):
+    """What selling the asset of one recorded entry cost, and nothing else about it (POST-A-998).
+
+    Every entry saved before the question was asked waits for it, and deleting one to add it again would take its section 54 claims
+    with it. Neither the holding period, the rate nor the indexed cost turns on it, so no other column of the row moves.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal
+    """
+    db = _db()
+    _assert_capital_gains_scope(current_user, record_id, db)
+    out = (db.table("capital_gains").update({"transfer_expense_paise": req.transfer_expense_paise})
+           .eq("id", record_id).eq("firm_id", current_user["firm_id"]).execute())
+    row = (out.data or [{"id": record_id, "transfer_expense_paise": req.transfer_expense_paise}])[0]
+    return {**row, **_entry_gain(row)}
 
 
 def _assert_capital_gains_scope(current_user: dict, record_id: str, db) -> None:

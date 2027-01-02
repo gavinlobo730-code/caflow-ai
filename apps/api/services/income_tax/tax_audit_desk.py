@@ -68,7 +68,7 @@ def book_to_tax_bridge(*, req: BookToTaxBridgeRequest, current_user: dict):
             resolved["depreciation_per_books"].value or 0),
         depreciation_under_section_32_paise=(
             section_32["allowance_paise"]
-            if section_32 and section_32["is_complete"] else None),
+            if section_32 and section_32["allowance_is_complete"] else None),
         brought_forward_loss_set_off_paise=req.brought_forward_loss_set_off_paise,
     )
     return return_working._about_year({

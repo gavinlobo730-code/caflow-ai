@@ -57,7 +57,7 @@ def _plant() -> Block:
     return Block(key="P&M 15%", rate_percent=15, opening_wdv_paise=10 * L,
                  additions=(Addition("lathe", 4 * L, date(2025, 6, 1), additional_depreciation_eligible=True),
                             Addition("press", 2 * L, date(2026, 1, 10))),
-                 deletions=(Deletion("old press", 1 * L),), assets_remain=True)
+                 deletions=(Deletion("old press", 1 * L),), assets_remain=True, transfer_expense_paise=0)
 
 
 def _boxes(row: dict) -> dict:
@@ -212,7 +212,7 @@ def test_land_takes_a_block_recorded_at_nil_and_fills_two_boxes():
 
 def test_a_section_50_block_fills_the_gain_and_no_depreciation_base():
     # Moneys payable of 6 lakh against a block worth 5: a 1 lakh short-term capital gain, the block closes at nil, nothing depreciated.
-    block = Block(key="old", rate_percent=15, opening_wdv_paise=5 * L, deletions=(Deletion("sold", 6 * L),), assets_remain=True)
+    block = Block(key="old", rate_percent=15, opening_wdv_paise=5 * L, deletions=(Deletion("sold", 6 * L),), assets_remain=True, transfer_expense_paise=0)
     dep = B.depreciation("ITR-3", _result(block, rows={"old": "PlantMachinery.Rate15"}))
     box = _boxes(dep["rows"][0])
     assert box["CapGainUs50"] == 1 * L and box["WDVLastDay"] == 0 and box["TotalDepreciation"] == 0
@@ -264,7 +264,7 @@ def test_the_half_rate_consideration_and_additional_depreciation_are_in_their_co
     block = Block(key="P&M 15%", rate_percent=15, opening_wdv_paise=1 * L,
                   additions=(Addition("a", 1 * L, date(2025, 6, 1), additional_depreciation_eligible=True),
                              Addition("b", 5 * L, date(2026, 1, 10), additional_depreciation_eligible=True)),
-                  deletions=(Deletion("sold", 3 * L),), assets_remain=True)
+                  deletions=(Deletion("sold", 3 * L),), assets_remain=True, transfer_expense_paise=0)
     result = _result(block, rows={"P&M 15%": "PlantMachinery.Rate15"})
     worked = result["blocks"][0]
     assert worked["realization_against_half_paise"] == 1 * L and worked["additional_on_half_rate_additions_paise"] > 0
@@ -285,7 +285,7 @@ def test_land_with_an_addition_names_the_figures_its_two_boxes_cannot_hold():
 # ── §50: the consideration column takes the whole sale price, because the form works the gain out from it ───────────────────────────
 @pytest.mark.parametrize("form", FORMS)
 def test_a_section_50_excess_is_in_the_consideration_column_and_the_forms_own_sum_holds(form):
-    block = Block(key="old", rate_percent=15, opening_wdv_paise=5 * L, deletions=(Deletion("sold", 6 * L),), assets_remain=True)
+    block = Block(key="old", rate_percent=15, opening_wdv_paise=5 * L, deletions=(Deletion("sold", 6 * L),), assets_remain=True, transfer_expense_paise=0)
     row = _row_of(form, block, rows={"old": "PlantMachinery.Rate15"})["rows"][0]
     box = _boxes(row)
     assert box["RealizationTotalPeriod"] == 6 * L and box["CapGainUs50"] == 1 * L and box["FullRateDeprAmt"] == 0
@@ -297,20 +297,41 @@ def test_a_section_50_excess_is_in_the_consideration_column_and_the_forms_own_su
 
 
 @pytest.mark.parametrize("form", FORMS)
+@pytest.mark.parametrize("spent", [0, 25_000_00])
 @pytest.mark.parametrize("opening, june, january, sold", [
     (10, 4, 2, 1), (5, 0, 0, 6), (1, 1, 5, 3), (3, 2, 4, 9), (3, 2, 4, 12), (0, 0, 7, 9), (8, 0, 0, 8)])
-def test_a_row_keeps_the_departments_own_arithmetic(form, opening, june, january, sold):
+def test_a_row_keeps_the_departments_own_arithmetic(form, opening, june, january, sold, spent):
     """CBDT's e-Filing validation rules: 6 = 3 + 4 - 5 or nil, 9 = 7 - 8 or nil, and a gain in 20 is 5 + 8 - 3 - 4 - 7 - 19."""
     block = Block(key="b", rate_percent=15, opening_wdv_paise=opening * L,
                   additions=tuple(Addition(k, n * L, d) for k, n, d in (("a", june, date(2025, 6, 1)), ("b", january, date(2026, 1, 10))) if n),
-                  deletions=(Deletion("sold", sold * L),), assets_remain=True)
+                  deletions=(Deletion("sold", sold * L),), assets_remain=True, transfer_expense_paise=spent)
     box = _boxes(_row_of(form, block, rows={"b": "PlantMachinery.Rate15"})["rows"][0])
     col = {3: box["WDVFirstDay"], 4: box["AdditionsGrThan180Days"], 5: box["RealizationTotalPeriod"], 7: box["AdditionsLessThan180Days"],
            8: box[FROM_COLUMN_7[form][1]]}
     assert box["FullRateDeprAmt"] == max(0, col[3] + col[4] - col[5])
     assert box["HalfRateDeprAmt"] == max(0, col[7] - col[8])
     if box["CapGainUs50"]:
-        assert box["CapGainUs50"] == col[5] + col[8] - col[3] - col[4] - col[7]
+        assert box["CapGainUs50"] == col[5] + col[8] - col[3] - col[4] - col[7] - spent
+    assert box["ExpdrOnTrforSaleAsset"] == spent
+
+
+@pytest.mark.parametrize("form", FORMS)
+def test_what_the_sales_cost_is_asked_where_it_makes_the_gain_and_is_never_a_nil(form):
+    """Column 19, "Expenditure incurred in connection with transfer of asset/ assets" (column 16 of Schedule DOA), is off the gain of column 20."""
+    row = {"old": "PlantMachinery.Rate15"}
+    def of(sold, spent):
+        block = Block(key="old", rate_percent=15, opening_wdv_paise=5 * L, deletions=(Deletion("sold", sold),), assets_remain=True, transfer_expense_paise=spent)
+        return B.depreciation(form, _result(block, rows=row))
+    asked = of(6 * L, None)
+    box = _boxes(asked["rows"][0])
+    assert box["CapGainUs50"] is None and box["ExpdrOnTrforSaleAsset"] is None and asked["reconciliation"]["short_term_capital_gain_paise"] is None
+    assert "less what the sales cost, which nobody has said" in asked["rows"][0]["notes"][0]
+    assert any(g.startswith("What did selling the assets that left this block cost") for g in asked["gaps"])
+    assert box["TotalDepreciation"] == 0 and asked["reconciliation"]["difference_paise"] == 0, "the depreciation does not turn on it"
+    said = of(6 * L, 30_000_00)
+    assert _boxes(said["rows"][0])["CapGainUs50"] == 70_000_00 and "less the ₹30,000.00 the sales cost" in said["rows"][0]["notes"][0]
+    kept = of(1 * L, None)
+    assert _boxes(kept["rows"][0])["ExpdrOnTrforSaleAsset"] is None and _boxes(kept["rows"][0])["CapGainUs50"] == 0 and kept["gaps"] == []
 
 
 def test_a_depreciation_box_the_schema_would_refuse_is_said_on_its_row(monkeypatch):
@@ -327,7 +348,7 @@ def test_a_depreciation_box_the_schema_would_refuse_is_said_on_its_row(monkeypat
 @pytest.mark.parametrize("deletion", [0, 1 * L, 5 * L])
 def test_no_section_50_note_where_the_moneys_payable_fit_the_block(deletion):
     deletions = (Deletion("sold", deletion),) if deletion else ()
-    block = Block(key="old", rate_percent=15, opening_wdv_paise=5 * L, deletions=deletions, assets_remain=True)
+    block = Block(key="old", rate_percent=15, opening_wdv_paise=5 * L, deletions=deletions, assets_remain=True, transfer_expense_paise=0)
     assert _row_of("ITR-3", block, rows={"old": "PlantMachinery.Rate15"})["rows"][0]["notes"] == []
 
 
@@ -443,7 +464,7 @@ def test_what_the_working_reports_for_the_rates_adds_to_the_allowance(opening, r
     from domain.income_tax.section_32 import compute_block
     block = Block(key="b", rate_percent=rate, opening_wdv_paise=opening,
                   additions=tuple(Addition(f"a{i}", c, d, e) for i, (c, d, e) in enumerate(adds)),
-                  deletions=tuple(Deletion(f"d{i}", m) for i, m in enumerate(dels)), assets_remain=remain)
+                  deletions=tuple(Deletion(f"d{i}", m) for i, m in enumerate(dels)), assets_remain=remain, transfer_expense_paise=0)
     r = compute_block(block, fy_end=FY_END)
     if r.waits:
         # An asset left the block and nobody has said whether any remains: no figure is reported, and the two answers' figures differ.

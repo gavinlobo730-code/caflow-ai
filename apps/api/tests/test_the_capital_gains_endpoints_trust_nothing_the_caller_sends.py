@@ -50,6 +50,7 @@ COMPUTE_BODY = {
     "purchase_cost_paise": 10_000_000,   # ₹1,00,000
     "sale_value_paise": 40_000_000,      # ₹4,00,000
     "improvement_cost_paise": 0,
+    "transfer_expense_paise": 0,
 }
 
 
@@ -92,7 +93,7 @@ class TestCreateEndpoint:
             "asset_type": "equity_shares",
             # Post-23-07-2024, so s. 112A charges 12.5% — see COMPUTE_BODY.
             "purchase_date": "2020-01-01", "sale_date": "2025-01-01",
-            "purchase_cost_paise": 10_000_000, "sale_value_paise": 40_000_000,
+            "purchase_cost_paise": 10_000_000, "sale_value_paise": 40_000_000, "transfer_expense_paise": 0,
         }
         r = _client_for(app, PARTNER_F1).post("/api/income-tax/capital-gains", json=body)
         assert r.status_code == 200

@@ -64,11 +64,12 @@ WHAT IT DOES NOT MODEL, AND SAYS SO
       and reported; no earlier year is recomputed, because a posted
       computation is not rewritten in place any more than a posted journal is.
     * NET CONSIDERATION is the full value of consideration LESS expenditure
-      wholly and exclusively in connection with the transfer (s.48(i)). The
-      register holds no transfer-expenditure column, so the caller passes the
-      sale value and the answer says so. The direction is safe: an overstated
-      net consideration makes the s.54F fraction SMALLER, so the exemption is
-      understated and the tax cannot come out too low.
+      wholly and exclusively in connection with the transfer (s.54F(1),
+      Explanation). The register asks what selling cost and the caller takes it
+      off. Only a crypto asset is not asked (s.115BBH allows none of it), and
+      there the full value stands in and the answer says so. The direction is
+      safe: an overstated net consideration makes the s.54F fraction SMALLER,
+      so the exemption is understated and the tax cannot come out too low.
 
 THE FIGURES AND WINDOWS ARE READ OFF THE 1961 ACT (the no-assumption sweep, POST-A-732, code.md P3-6, 17-12-2026), in
 `docs/compliance/sources/income-tax/ita-1961-pages-0201-0300.txt`: s.54(1)'s "one year before or two years after" and
@@ -391,8 +392,8 @@ def compute_exemption(
         caveats.append(
             "s.54F apportions on NET consideration — the full value of the "
             "consideration less expenditure wholly and exclusively in "
-            "connection with the transfer (s.48(i)). The register holds no "
-            "transfer-expenditure column, so the full value has been used. "
+            "connection with the transfer. What selling this asset cost is "
+            "not recorded, so the full value has been used. "
             "That makes the fraction smaller, so the exemption below is "
             "understated rather than overstated.")
 

@@ -13,7 +13,7 @@
 from __future__ import annotations
 
 from datetime import date
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 
 import pytest
@@ -22,6 +22,9 @@ from services.income_tax import gains_register
 import services.capital_gain_exemption_service as cgx
 from domain.income_tax import capital_gains_engine as cg
 from domain.income_tax.capital_gains_engine import CII_BY_FY, compute_capital_gains
+
+#: Nothing was spent on selling, and it is said (POST-A-998): what these tests are about is the other facts.
+compute_capital_gains = partial(compute_capital_gains, transfer_expense_paise=0)
 
 L = 100_000 * 100   # Rs 1 lakh in paise
 _SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
@@ -144,7 +147,7 @@ def test_an_improvement_falls_between_the_purchase_and_the_sale_and_not_before_2
 
 def _entry(**kw):
     return {"asset_type": "equity_shares", "purchase_date": "2015-06-01", "sale_date": "2025-06-02",
-            "purchase_cost_paise": 10 * L, "sale_value_paise": 50 * L, "improvement_cost_paise": 0,
+            "purchase_cost_paise": 10 * L, "sale_value_paise": 50 * L, "improvement_cost_paise": 0, "transfer_expense_paise": 0,
             "fmv_31_01_2018_paise": 30 * L, "gain_type": "LTCG"} | kw
 
 

@@ -38,8 +38,8 @@ WHAT §32 ACTUALLY SAYS, IN THE ORDER IT SAYS IT
   this year, not half.
 
   §50 turns the block's collapse into a CAPITAL GAIN. Where the moneys payable
-  exceed the block's WDV plus additions, the excess is a SHORT-TERM capital
-  gain; and where the block ceases to exist because every asset in it has gone,
+  exceed the block's WDV plus additions AND what the sales cost (sub-section
+  (1)(i)), the excess is a SHORT-TERM capital gain; and where the block ceases to exist because every asset in it has gone,
   whatever remains is a short-term capital loss (or the excess a gain), and no
   depreciation is allowed on it that year.
 
@@ -57,6 +57,11 @@ WHAT THIS MODULE REFUSES TO DECIDE, AND WHY EACH ONE IS A HUMAN STEP
     asset of the block remains, which is a fact about the register and not
     about the money: a block can have a positive WDV and no assets left. It is
     told, never inferred, and the caller that cannot say gets a named gap.
+
+  * WHAT THE SALES COST. §50(1)(i) and §48(i) take "expenditure incurred wholly
+    and exclusively in connection with such transfer" off, and §43(6)(c) does
+    not: so it never moves the depreciation, and is asked only where §50 makes a
+    gain or a loss. The figure waits for it; the allowance does not.
 
   * ADDITIONAL DEPRECIATION under §32(1)(iia). It is 20% of the actual cost of
     NEW plant and machinery, and it reaches only an assessee engaged in the
@@ -170,6 +175,9 @@ class Block:
     #: put to use for less than 180 days in the IMMEDIATELY PRECEDING year. The
     #: caller supplies it, from last year's own working; nil where there is none.
     brought_forward_additional_paise: int = 0
+    #: What it cost to sell the assets that left the block this year: §50(1)(i) and, where the block has gone, §48(i). None, and the
+    #: default, means nobody has said, and the §50 figure then waits for it. Nil is an answer.
+    transfer_expense_paise: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -186,7 +194,7 @@ class BlockResult:
     depreciation_paise: Optional[int]
     additional_depreciation_paise: Optional[int]
     closing_wdv_paise: Optional[int]
-    #: §50. Positive is a short-term capital GAIN, negative a short-term LOSS.
+    #: §50. Positive is a short-term capital GAIN, negative a short-term LOSS. None while `waits`, and while what the sales cost is asked.
     short_term_capital_gain_paise: Optional[int]
     gaps: tuple[str, ...] = ()
     waits: bool = False
@@ -209,6 +217,10 @@ class BlockResult:
     #: year, in its own column of the return's schedule), and the balance half this year's half-year additions carry OUT to next year.
     additional_brought_forward_paise: Optional[int] = 0
     additional_carried_forward_paise: Optional[int] = 0
+    #: What selling the assets that left this year cost. Nil where none left, None where nobody has said, asked or not.
+    transfer_expense_paise: Optional[int] = 0
+    #: The question what the sales cost, where §50 made a gain or a loss and nobody has said. Also in `gaps`; the allowance does not turn on it.
+    selling_cost_question: Optional[str] = None
 
     @property
     def total_allowance_paise(self) -> Optional[int]:
@@ -302,13 +314,39 @@ def compute_block(block: Block, *, fy_end: date) -> BlockResult:
     return replace(
         kept, waits=True, gaps=tuple(g for g in kept.gaps if g in gone.gaps) + (
             f"An asset of this block was sold or discarded this year. Does any asset of the block remain at the year end? If one does, the "
-            f"allowance is {_money(kept.total_allowance_paise or 0)}. If none does, §50 makes the {_money(-(gone.short_term_capital_gain_paise or 0))} "
-            f"left a short-term capital loss and no depreciation is allowed.",),
+            f"allowance is {_money(kept.total_allowance_paise or 0)}. If none does, {_without_a_block(block, gone)}",),
         # What §50's second limb changes: none of it is given while the question is open.
         depreciation_paise=None, additional_depreciation_paise=None, closing_wdv_paise=None, short_term_capital_gain_paise=None,
+        transfer_expense_paise=None, selling_cost_question=None,
         depreciation_base_full_paise=None, depreciation_base_half_paise=None, depreciation_at_full_rate_paise=None,
         depreciation_at_half_rate_paise=None, additional_on_full_rate_additions_paise=None, additional_on_half_rate_additions_paise=None,
         additional_brought_forward_paise=None, additional_carried_forward_paise=None)
+
+
+def _without_a_block(block: Block, gone: BlockResult) -> str:
+    """What §50's second limb makes of the block, for the question whether any asset of it remains."""
+    left = -gone.wdv_before_depreciation_paise - (block.transfer_expense_paise or 0)
+    cost = ", and what the sales cost besides," if block.transfer_expense_paise is None else ""
+    return (f"§50 makes the {_money(abs(left))} {'left' if left <= 0 else 'above it'}{cost if left <= 0 else ''} a short-term capital "
+            f"{'loss' if left <= 0 else 'gain'} and no depreciation is allowed.")
+
+
+_SELLING_COST_ASKED = (
+    "What did selling the assets that left this block cost: the brokerage, a lawyer's fee, taking them down for the buyer? §50 takes what "
+    "was spent wholly and exclusively on the sale off the price. Enter 0 if nothing was spent. The gain or loss waits for it; the "
+    "depreciation does not turn on it.")
+
+
+def _under_section_50(block: Block, wdv_before: int) -> Optional[int]:
+    """The §50 gain or loss of a block that closed this year, or None while nobody has said what the sales cost.
+
+    TWO LIMBS. Sub-section (1) charges only an EXCESS, so the cost of selling can bring it to nil and no further; under sub-section (2)
+    the block has gone and the result is worked by §48, which a cost of selling can turn into a loss.
+    """
+    if block.transfer_expense_paise is None and block.deletions:
+        return None
+    result = -wdv_before - (block.transfer_expense_paise or 0)
+    return result if block.assets_remain is False else max(0, result)
 
 
 def _worked(block: Block, *, fy_end: date) -> BlockResult:
@@ -379,7 +417,7 @@ def _worked(block: Block, *, fy_end: date) -> BlockResult:
     realization_half = half - base_half
 
     # §50. Two limbs, and they are different questions.
-    stcg = 0
+    stcg: Optional[int] = 0
     depreciation = 0
     block_survives = True
     # What the rates were applied to, and what each gave. Left at nil where §50 closed the block: nothing was depreciated.
@@ -391,13 +429,13 @@ def _worked(block: Block, *, fy_end: date) -> BlockResult:
     if wdv_before < 0:
         # The moneys payable exceeded the block. The excess is a short-term
         # capital gain and the block closes at nil; no depreciation is allowed.
-        stcg = -wdv_before
+        stcg = _under_section_50(block, wdv_before)
         additional = 0
         block_survives = False
     elif block.assets_remain is False:
         # The block has ceased to exist. Whatever is left is a short-term
         # capital LOSS, and again nothing is depreciated.
-        stcg = -wdv_before
+        stcg = _under_section_50(block, wdv_before)
         additional = 0
         block_survives = False
     else:
@@ -414,6 +452,9 @@ def _worked(block: Block, *, fy_end: date) -> BlockResult:
         if additional != addl_full + addl_half:
             addl_full = addl_half = None
 
+    asked = _SELLING_COST_ASKED if stcg is None else None
+    if asked:
+        gaps.append(asked)
     bf_allowed, carried_out = _third_proviso(block, block_survives=block_survives, room=wdv_before - depreciation - additional,
                                              carried_out=carried_out, gaps=gaps,
                                              capped=block_survives and additional < additional_full + additional_half)
@@ -449,6 +490,8 @@ def _worked(block: Block, *, fy_end: date) -> BlockResult:
         additional_on_half_rate_additions_paise=addl_half,
         additional_brought_forward_paise=bf_allowed,
         additional_carried_forward_paise=carried_out,
+        transfer_expense_paise=block.transfer_expense_paise if block.deletions else 0,
+        selling_cost_question=asked,
     )
 
 

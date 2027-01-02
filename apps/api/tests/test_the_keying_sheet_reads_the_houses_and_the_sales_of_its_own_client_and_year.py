@@ -15,7 +15,8 @@ FILING = {"client_id": CLIENT, "financial_year": "2025-26", "assessment_year": "
 def _gain(gain_id: str, name: str, **over) -> dict:
     return {"id": gain_id, "firm_id": FIRM, "client_id": CLIENT, "asset_description": name, "asset_type": "gold", "purchase_date": "2015-05-01",
             "sale_date": "2025-06-02", "purchase_cost_paise": 1_00_000_00, "improvement_cost_paise": 0, "sale_value_paise": 2_50_000_00, "gain_type": "LTCG",
-            "transferred_asset_nature": None, "is_listed_security": None, "fmv_31_01_2018_paise": None, "is_zero_coupon_bond": None, **over}
+            "transferred_asset_nature": None, "is_listed_security": None, "fmv_31_01_2018_paise": None, "is_zero_coupon_bond": None,
+            "assessee_type": None, "improvements": None, "transfer_expense_paise": 0, **over}
 
 
 @pytest.fixture
@@ -85,3 +86,21 @@ def test_a_worksheet_the_rules_refuse_answers_in_its_own_words(db):
 
 def test_a_client_with_neither_gets_no_schedule(db):
     assert _sheet(db) == {}
+
+
+def test_the_sheet_reads_every_answer_the_register_keeps(db):
+    """Who sold, the year of each improvement (migration 1021) and what selling cost (1024). The select left the first two out, so the sheet asked again for
+    answers already given and the sale was on no sheet."""
+    db.seed("capital_gains", _gain("a", "Plot", asset_type="property", purchase_date="2010-06-01", sale_value_paise=90_00_000_00, assessee_type="resident_individual_huf",
+                                   improvement_cost_paise=5_00_000_00, improvements=[{"cost_paise": 5_00_000_00, "financial_year": "2012-13"}],
+                                   transfer_expense_paise=50_000_00))
+    gains = _sheet(db)["Capital gains"]
+    assert not any("is not on this sheet" in s for s in gains["says"])
+    plot = next(b for b in gains["blocks"] if b["title"].startswith("Plot: land"))
+    assert next(x["amount_rupees"] for x in plot["boxes"] if x["label"] == "Expenditure on the transfer") == 50_000
+
+
+def test_a_sale_whose_selling_cost_nobody_has_said_is_named_and_left_off(db):
+    db.seed("capital_gains", _gain("a", "Ring", transfer_expense_paise=None))
+    says = " ".join(_sheet(db)["Capital gains"]["says"])
+    assert "Ring is not on this sheet until this is recorded on the register: What did selling it cost" in says

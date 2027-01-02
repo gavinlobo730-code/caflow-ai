@@ -812,6 +812,9 @@ export type CapacityUpdate = {
   weekly_capacity_hours: number;
   max_concurrent_tasks: number;
 };
+export type CapitalGainSellingCostIn = {
+  transfer_expense_paise: number | null;
+};
 export type CapitaliseIn = {
   client_id: string;
   put_to_use_date: string;
@@ -1238,6 +1241,7 @@ export type ComputeCapitalGainsRequest = {
   sale_date: string;
   purchase_cost_paise: number;
   sale_value_paise: number;
+  transfer_expense_paise?: number | null;
   improvement_cost_paise?: number;
   improvements?: ImprovementIn[];
   is_listed_security?: boolean | null;
@@ -1428,6 +1432,7 @@ export type CreateCapitalGainsRequest = {
   sale_date: string;
   purchase_cost_paise: number;
   sale_value_paise: number;
+  transfer_expense_paise?: number | null;
   improvement_cost_paise?: number;
   improvements?: ImprovementIn[];
   is_listed_security?: boolean | null;
@@ -5789,6 +5794,7 @@ export type RecordedAssetBlock = {
   opening_wdv_paise: number;
   rate_percent: number;
   updated_at: string;
+  transfer_expense_paise: unknown;
 };
 export type RecoverableAsset = {
   asset_id: string;
@@ -5967,6 +5973,31 @@ export type RegimeElectionIn = {
   action: "opted_out" | "withdrew" | "none_before";
   form_10iea_filed_on?: string | null;
   form_10iea_acknowledgement?: string | null;
+};
+export type RegisteredGain = {
+  asset_description: string;
+  asset_type: string;
+  client_id: string;
+  created_at: string | null;
+  firm_id: string;
+  fmv_31_01_2018_paise: number | null;
+  gain_type: string | null;
+  id: string;
+  improvement_cost_paise: number;
+  indexed_cost_paise: number | null;
+  is_listed_security: boolean | null;
+  is_zero_coupon_bond: boolean | null;
+  purchase_cost_paise: number;
+  purchase_date: string;
+  sale_date: string;
+  sale_value_paise: number;
+  tax_rate_percent: number | null;
+  transferred_asset_nature: string | null;
+  assessee_type: unknown;
+  improvements: unknown;
+  transfer_expense_paise: unknown;
+  gain_paise: number | null;
+  questions: string[];
 };
 export type RegistrationIn = {
   client_id: string;
@@ -6817,6 +6848,7 @@ export type Section32BlockIn = {
   rate_percent: number;
   opening_wdv_paise: number;
   assets_remain?: boolean | null;
+  transfer_expense_paise?: number | null;
   notes?: string | null;
   itr_schedule_row?: string | null;
 };
@@ -6831,6 +6863,12 @@ export type Section32BlockRowIn = {
   financial_year: string;
   block_key: string;
   itr_schedule_row?: string | null;
+};
+export type Section32BlockSellingCostIn = {
+  client_id: string;
+  financial_year: string;
+  block_key: string;
+  transfer_expense_paise: number | null;
 };
 export type Section32BusinessIn = {
   client_id: string;
@@ -9034,6 +9072,7 @@ export interface RouteBodies {
   "PUT /api/gst-workspace/itc/exempt-turnover": ExemptTurnoverIn;
   "PUT /api/gst-workspace/portal-statements/opening": StatementOpeningIn;
   "PUT /api/identity/users/{user_id}/permissions": PermissionChangesBody;
+  "PUT /api/income-tax/capital-gains/{record_id}/selling-cost": CapitalGainSellingCostIn;
   "PUT /api/income-tax/form-3cd": Form3cdManualClauses;
   "PUT /api/income-tax/form-3cd/clause-40": Clause40ConcernIn;
   "PUT /api/income-tax/form-3cd/clause-40/ledger": Clause40LedgerIn;
@@ -9042,6 +9081,7 @@ export interface RouteBodies {
   "PUT /api/income-tax/section-32/blocks": Section32BlockIn;
   "PUT /api/income-tax/section-32/blocks/remains": Section32BlockRemainsIn;
   "PUT /api/income-tax/section-32/blocks/row": Section32BlockRowIn;
+  "PUT /api/income-tax/section-32/blocks/selling-cost": Section32BlockSellingCostIn;
   "PUT /api/income-tax/section-32/business": Section32BusinessIn;
   "PUT /api/income-tax/tax-planning": PlanIn;
   "PUT /api/income-tax/worksheets/{kind}": SaveWorksheetRequest;
@@ -9165,6 +9205,8 @@ export interface RouteAnswers {
   "PUT /api/consolidation/adjustments/{adjustment_id}": GroupAdjustment;
   "PUT /api/consolidation/members/{member_id}": GroupMember;
   "PUT /api/consolidation/members/{member_id}/year": MemberYear;
+  "PUT /api/income-tax/capital-gains/{record_id}/selling-cost": RegisteredGain;
   "PUT /api/income-tax/section-32/blocks/remains": RecordedAssetBlock;
+  "PUT /api/income-tax/section-32/blocks/selling-cost": RecordedAssetBlock;
   "PUT /api/tds/statement-file/customer": KeptCustomer;
 }

@@ -1334,7 +1334,7 @@ def _a_sale_of_shares(api: Api, client_id: str, it, written: dict) -> int:
         "client_id": client_id, "asset_description": sale.description, "asset_type": sale.asset_type,
         "purchase_date": sale.purchase_date, "sale_date": sale.sale_date,
         "purchase_cost_paise": sale.purchase_cost_paise, "sale_value_paise": sale.sale_value_paise,
-        "is_listed_security": sale.is_listed_security, "assessee_type": sale.assessee_type}).get("data") or {}
+        "transfer_expense_paise": sale.transfer_expense_paise, "is_listed_security": sale.is_listed_security, "assessee_type": sale.assessee_type}).get("data") or {}
     written["capital_gains"] += 1
     if "112A" not in str(row.get("section_ref") or "") or row.get("gain_type") != "LTCG":
         raise _NotFiled(f"the register computed {row.get('gain_type')} under {row.get('section_ref')}; the seeder only "

@@ -628,7 +628,7 @@ def _round_paise(numerator: int, denominator: int) -> int:
 class CapitalGainsResult:
     holding_months: int
     is_long_term: bool
-    gain_paise: int                          # Section 48: sale - cost - improvement (no indexation)
+    gain_paise: int                          # Section 48: sale - what selling cost - cost - improvement (no indexation)
     indexed_cost_paise: int                  # cost adjusted by CII (meaningful only where compared)
     gain_with_indexation_paise: int
     # The rate actually charged (post lower-of, where applicable). None on a gain taxed at the assessee's own slab rate, which a
@@ -654,6 +654,8 @@ class CapitalGainsResult:
     #: False while the index of a year, or the year of an improvement, is not known. The indexed figures are then not given to anybody: the
     #: answer does not turn on them, or there would be no answer (IT-29, POST-A-998).
     indexed_cost_is_known: bool = True
+    #: What selling it cost, as it came off the price (s.48(i); s.50AA(ii)). None on a crypto asset, where s.115BBH(2)(a) allows none of it.
+    transfer_expense_paise: Optional[int] = None
     #: The improvements as s.48 indexes them, which is part of `indexed_cost_paise`.
     indexed_improvement_paise: int = 0
     #: Each improvement as the return asks for it: (the year it was made, its cost, its indexed cost).
@@ -713,7 +715,7 @@ class GainNotKnown(ValueError):
 
 @dataclass(frozen=True)
 class _Transfer:
-    """The facts of one transfer. The last seven can be "nobody has said"."""
+    """The facts of one transfer. All but the first five can be "nobody has said"."""
     asset_type: str
     purchase_date: date
     sale_date: date
@@ -724,6 +726,8 @@ class _Transfer:
     is_listed_security: Optional[bool] = None
     fmv_31_01_2018_paise: Optional[int] = None
     is_zero_coupon_bond: Optional[bool] = None
+    #: s.48(i): "expenditure incurred wholly and exclusively in connection with such transfer". Nil is an answer and None is not.
+    transfer_expense_paise: Optional[int] = None
     #: Tried while the year of sale has no notified index. Never a fact about the transfer.
     sale_index: Optional[int] = None
 
@@ -731,6 +735,8 @@ class _Transfer:
 def _unsaid(t: _Transfer) -> list[tuple[str, tuple]]:
     """Each fact nobody has said, with every answer it can have, or the two ends of them where it is an amount, a year or an index."""
     out: list[tuple[str, tuple]] = []
+    if t.transfer_expense_paise is None and t.asset_type not in _VDA_LIKE:
+        out.append(("transfer_expense_paise", (0, t.sale_value_paise)))
     if t.asset_type in _LISTING_IS_ASKED and t.is_listed_security is None:
         out.append(("is_listed_security", (True, False)))
     if t.asset_type in _ZERO_COUPON_IS_ASKED and t.is_zero_coupon_bond is None:
@@ -766,6 +772,13 @@ def _the_tax(sold: date) -> Callable[[CapitalGainsResult], tuple]:
     """Everything a person is shown or a return is filled from, as one value that two workings can be compared by. At the slab rate it is the
     same tax whichever section put the gain there."""
     return lambda r: (r.is_long_term, None if r.is_at_slab_rate else r.section_ref, r.gain_paise, section_48_gain_paise(r, sold), r.tax_rate_percent, r.tax_liability_paise)
+
+
+def _asks_transfer_expense(t: _Transfer) -> str:
+    return ("What did selling it cost: the brokerage or commission, a lawyer's fee, any stamp duty the seller paid? "
+            + ("S.50AA(ii)" if section_50aa_reaches(t.asset_type, t.purchase_date, t.sale_date, t.is_listed_security, t.is_zero_coupon_bond) else "S.48(i)")
+            + " takes what was spent wholly and exclusively on the sale off the price. Enter 0 if nothing was spent, and leave out securities "
+            "transaction tax, which is never deducted.")
 
 
 def _asks_listing(t: _Transfer) -> str:
@@ -813,7 +826,7 @@ def _asks_index(t: _Transfer) -> str:
 
 
 _QUESTION: dict[str, Callable[[_Transfer], str]] = {
-    "is_listed_security": _asks_listing, "is_zero_coupon_bond": _asks_zero_coupon, "fmv_31_01_2018_paise": _asks_fair_value,
+    "transfer_expense_paise": _asks_transfer_expense, "is_listed_security": _asks_listing, "is_zero_coupon_bond": _asks_zero_coupon, "fmv_31_01_2018_paise": _asks_fair_value,
     "assessee_type": _asks_assessee, "improvements": _asks_improvement_year, "sale_index": _asks_index,
 }
 
@@ -843,6 +856,7 @@ def compute_capital_gains(
     fmv_31_01_2018_paise: Optional[int] = None,
     is_zero_coupon_bond: Optional[bool] = None,
     improvements: Optional[Sequence[Improvement]] = None,
+    transfer_expense_paise: Optional[int] = None,
 ) -> CapitalGainsResult:
     """Section 45/48 gain, Section 2(42A) classification, and the applicable
     special tax rate — integer paise throughout, and every rate chosen by the
@@ -851,14 +865,15 @@ def compute_capital_gains(
     Raises GainNotKnown where a fact nobody has said would move any of it
     (POST-A-998). Until then the listing was taken as no, the 31-01-2018 value as
     nil, the seller as outside the 20% option, an improvement as unindexed and an
-    index not yet notified as last year's, each with a sentence beside the figure.
+    index not yet notified as last year's, each with a sentence beside the figure;
+    and what selling it cost was taken as nothing, with none.
 
     `improvement_cost_paise` is one improvement whose year nobody has said;
     `improvements` gives each with its year and wins over it."""
     return _settled(_Transfer(
         asset_type, purchase_date, sale_date, purchase_cost_paise, sale_value_paise,
         tuple(improvements) if improvements is not None else ((Improvement(improvement_cost_paise),) if improvement_cost_paise else ()),
-        assessee_type, is_listed_security, fmv_31_01_2018_paise, is_zero_coupon_bond))
+        assessee_type, is_listed_security, fmv_31_01_2018_paise, is_zero_coupon_bond, transfer_expense_paise))
 
 
 def _settled(t: _Transfer) -> CapitalGainsResult:
@@ -890,6 +905,7 @@ def _work(t: _Transfer) -> CapitalGainsResult:
     result = replace(
         result,
         cost_of_acquisition_paise=grandfathered.cost_paise,
+        transfer_expense_paise=None if asset_type in _VDA_LIKE else t.transfer_expense_paise,
         grandfathered_cost_is_applied=grandfathered.applied,
         gaps=(owned_before_2001,) if owned_before_2001 else (),
         caveats=grandfathered.caveats,
@@ -946,7 +962,8 @@ def _of_the_register(row: dict) -> _Transfer:
         row["asset_type"], date.fromisoformat(str(row["purchase_date"])[:10]), date.fromisoformat(str(row["sale_date"])[:10]),
         int(row.get("purchase_cost_paise") or 0), int(row.get("sale_value_paise") or 0),
         tuple(Improvement(int(i["cost_paise"]), i.get("financial_year")) for i in kept) if kept else ((Improvement(spent),) if spent else ()),
-        row.get("assessee_type") or ASSESSEE_UNSPECIFIED, row.get("is_listed_security"), row.get("fmv_31_01_2018_paise"), row.get("is_zero_coupon_bond"))
+        row.get("assessee_type") or ASSESSEE_UNSPECIFIED, row.get("is_listed_security"), row.get("fmv_31_01_2018_paise"), row.get("is_zero_coupon_bond"),
+        row.get("transfer_expense_paise"))
 
 
 def compute_register_entry(row: dict) -> CapitalGainsResult:
@@ -976,7 +993,7 @@ def _compute_capital_gains(
     t: _Transfer, *, cost_of_acquisition_paise: int, cii_purchase: int, cii_sale: int, indexed_improvement_paise: int,
 ) -> CapitalGainsResult:
     asset_type, purchase_date, sale_date = t.asset_type, t.purchase_date, t.sale_date
-    purchase_cost_paise, sale_value_paise = t.purchase_cost_paise, t.sale_value_paise
+    purchase_cost_paise = t.purchase_cost_paise
     improvement_cost_paise = sum(i.cost_paise for i in t.improvements)
     assessee_type, is_listed_security, is_zero_coupon_bond = t.assessee_type, t.is_listed_security, t.is_zero_coupon_bond
     months = holding_months(purchase_date, sale_date)
@@ -994,7 +1011,10 @@ def _compute_capital_gains(
     # improvement cost typed against one is not taken off, and the note says so.
     is_vda = asset_type in _VDA_LIKE
     cost_paise = cost_of_acquisition_paise + (0 if is_vda else improvement_cost_paise)
-    gain_paise = sale_value_paise - cost_paise
+    # The full value LESS what selling it cost: s.48(i), and s.50AA(ii) for the assets it reaches, whose words are the same (s.72(1)(a) and
+    # C of s.76(3)'s formula in the 2025 Act). It is never indexed: the second proviso to s.48 indexes only the two costs of clause (ii).
+    realised_paise = t.sale_value_paise - (0 if is_vda else t.transfer_expense_paise or 0)
+    gain_paise = realised_paise - cost_paise
 
     # Indexation runs on the ACTUAL cost, not the Section 55(2)(ac) deemed
     # one: the substitution reaches only assets Section 112A charges, and
@@ -1002,7 +1022,7 @@ def _compute_capital_gains(
     # taking the deemed cost here would put a figure on the indexed line of a
     # transfer whose indexed line is never read.
     indexed_cost_paise = _round_paise(purchase_cost_paise * cii_sale, cii_purchase) + indexed_improvement_paise
-    gain_with_indexation_paise = sale_value_paise - indexed_cost_paise
+    gain_with_indexation_paise = realised_paise - indexed_cost_paise
 
 
     # Section 111A/112A — listed equity / equity-oriented mutual funds.
@@ -1106,8 +1126,9 @@ def _compute_capital_gains(
             "VDA/cryptocurrency: 30% flat regardless of holding period. The 1% TDS of section 194S "
             "(section 393(1) of the 2025 Act from FY 2026-27) is deducted by the payer where the year's "
             "consideration passes its limit, and is a credit against this tax, not a second tax."
-            + (" Only the cost of acquisition is allowed (section 115BBH(2)(a)), so the improvement cost was not "
-               "taken off." if improvement_cost_paise else "")
+            + (" Only the cost of acquisition is allowed (section 115BBH(2)(a)), so "
+               + " and ".join(w for w, typed in (("the improvement cost", improvement_cost_paise), ("what selling it cost", t.transfer_expense_paise)) if typed)
+               + " was not taken off." if improvement_cost_paise or t.transfer_expense_paise else "")
             + (" This is a loss: it is not set off against any income and is not carried forward "
                "(section 115BBH(2)(b); section 194 of the 2025 Act from FY 2026-27)." if gain_paise < 0 else ""), False,
         )

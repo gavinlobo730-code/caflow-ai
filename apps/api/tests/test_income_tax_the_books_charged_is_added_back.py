@@ -49,7 +49,7 @@ def _ledger(monkeypatch, *, net: int, tax_lines=(), where="operating_expenses"):
     monkeypatch.setattr(b2t, "depreciation_per_books", lambda *a: b2t.DerivedInput(0, "none", True))
     seams.put(monkeypatch, "income_tax", "assert_client_access", lambda *a, **k: None)
     seams.put(monkeypatch, "income_tax", "_db", lambda: object())
-    monkeypatch.setattr("services.section_32_service.section_32_service.assemble", lambda *a, **k: {"is_complete": True, "allowance_paise": 0})
+    monkeypatch.setattr("services.section_32_service.section_32_service.assemble", lambda *a, **k: {"allowance_is_complete": True, "allowance_paise": 0})
     return reads
 
 

@@ -215,8 +215,13 @@ def test_a_short_term_capital_gain_stays_out_of_the_allowance(db):
     _asset(db, purchase_date="2020-06-01", is_disposed=True,
            disposal_date="2025-09-01", disposal_value_paise=4 * L)
     got = _run(db)
-    assert got["short_term_capital_gain_paise"] == 3 * L
-    assert got["allowance_paise"] == 0
+    # What selling it cost moves the gain and never the allowance (POST-A-998), so the bridge does not wait for the answer.
+    assert got["short_term_capital_gain_paise"] is None and got["is_complete"] is False
+    assert got["allowance_paise"] == 0 and got["allowance_is_complete"] is True
+    db.table("income_tax_asset_blocks").update({"transfer_expense_paise": 20_000_00}).eq("client_id", CLIENT).execute()
+    got = _run(db)
+    assert got["short_term_capital_gain_paise"] == 3 * L - 20_000_00
+    assert got["allowance_paise"] == 0 and got["is_complete"] is True
 
 
 # ══════════════════════════════════════════════════════════════════════════════
