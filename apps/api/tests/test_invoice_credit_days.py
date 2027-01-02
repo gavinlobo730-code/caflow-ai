@@ -9,7 +9,7 @@ Verifies (CAFLOW customer-module task):
 All dates are plain calendar arithmetic; all money is integer paise elsewhere.
 """
 import routers.sales_invoices as si
-from services.sales_invoices.credit_terms import _resolve_credit_terms, _apply_credit_days_due_date, _apply_due_date_credit_days
+from services.credit_terms import apply_credit_days_due_date, apply_due_date_credit_days, resolve_credit_terms
 from models.invoices import SalesInvoiceIn, InvoiceLineIn, SalesInvoiceUpdateIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 
@@ -41,64 +41,68 @@ def _inv(**over):
 # ── pure resolver ───────────────────────────────────────────────────────────
 
 def test_resolve_uses_customer_default():
-    assert _resolve_credit_terms("2026-04-10", None, None, 15) == ("2026-04-25", 15)
+    assert resolve_credit_terms("2026-04-10", None, None, 15) == ("2026-04-25", 15)
 
 
 def test_resolve_credit_days_override_beats_customer():
-    assert _resolve_credit_terms("2026-04-10", None, 45, 15) == ("2026-05-25", 45)
+    assert resolve_credit_terms("2026-04-10", None, 45, 15) == ("2026-05-25", 45)
 
 
 def test_resolve_explicit_due_date_wins_and_derives_credit_days():
     # Apr 10 → Jun 01 is 52 days; due_date kept verbatim.
-    assert _resolve_credit_terms("2026-04-10", "2026-06-01", None, 15) == ("2026-06-01", 52)
+    assert resolve_credit_terms("2026-04-10", "2026-06-01", None, 15) == ("2026-06-01", 52)
 
 
-def test_resolve_falls_back_to_30_when_nothing_specified():
-    assert _resolve_credit_terms("2026-04-10", None, None, None) == ("2026-05-10", 30)
+def test_an_invoice_to_a_customer_with_no_terms_recorded_has_no_due_date(monkeypatch):
+    """Thirty days nobody had agreed were put on it, so Schedule III's ageing note counted from a date the parties never set (POST-A-998)."""
+    db = _setup(monkeypatch, credit_days=None)
+    made = si.create_invoice(_inv(), CALLER)["data"]
+    stored = next(r for r in db.rows("client_sales_invoices") if r["id"] == made["id"])
+    assert (stored.get("due_date"), stored.get("credit_days")) == (None, None)
 
 
 def test_resolve_zero_credit_days_due_on_invoice_date():
-    assert _resolve_credit_terms("2026-04-10", None, 0, 15) == ("2026-04-10", 0)
+    assert resolve_credit_terms("2026-04-10", None, 0, 15) == ("2026-04-10", 0)
 
 
 def test_apply_recompute_on_edit():
     d = {"credit_days": 20}
-    _apply_credit_days_due_date(d, "2026-04-10")
+    apply_credit_days_due_date(d, "2026-04-10")
     assert d["due_date"] == "2026-04-30"
 
 
 def test_apply_noop_when_due_date_already_present():
     d = {"credit_days": 20, "due_date": "2026-09-09"}
-    _apply_credit_days_due_date(d, "2026-04-10")
+    apply_credit_days_due_date(d, "2026-04-10")
     assert d["due_date"] == "2026-09-09"
 
 
 def test_apply_noop_when_no_credit_days():
     d = {}
-    _apply_credit_days_due_date(d, "2026-04-10")
+    apply_credit_days_due_date(d, "2026-04-10")
     assert "due_date" not in d
 
 
 # ── reverse resolver: due_date edited directly -> re-derive credit_days ──────
-# Mirror of _apply_credit_days_due_date, so the "Terms" label (a pure function
+# Mirror of apply_credit_days_due_date, so the "Terms" label (a pure function
 # of the stored credit_days) never goes stale after a due-date-only edit —
 # e.g. the post-issue Edit Details modal, which only ever sends due_date.
 
 def test_apply_reverse_recompute_on_edit():
     d = {"due_date": "2026-04-30"}
-    _apply_due_date_credit_days(d, "2026-04-10")
+    apply_due_date_credit_days(d, "2026-04-10")
     assert d["credit_days"] == 20
 
 
 def test_apply_reverse_noop_when_credit_days_already_present():
     d = {"due_date": "2026-04-30", "credit_days": 99}
-    _apply_due_date_credit_days(d, "2026-04-10")
+    apply_due_date_credit_days(d, "2026-04-10")
     assert d["credit_days"] == 99
 
 
 def test_apply_reverse_noop_when_no_due_date():
     d = {}
-    _apply_due_date_credit_days(d, "2026-04-10")
+    apply_due_date_credit_days(d, "2026-04-10")
     assert "credit_days" not in d
 
 

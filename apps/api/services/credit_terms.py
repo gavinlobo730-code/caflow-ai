@@ -12,8 +12,6 @@ from typing import Optional
 
 from core.observability import capture_soft_failure
 
-DEFAULT_CREDIT_DAYS = 30  # fallback when neither the document nor the party sets terms
-
 
 def resolve_credit_terms(
     doc_date: str,
@@ -26,8 +24,10 @@ def resolve_credit_terms(
     in priority order:
       1. explicit due_date (kept; credit_days derived from the gap when absent)
       2. explicit credit_days override
-      3. the party's (customer/vendor) credit_days default
-      4. DEFAULT_CREDIT_DAYS
+      3. the party's (customer/vendor) credit_days
+      4. nothing: no due date and no credit days (POST-A-998)
+    Thirty days were put where nobody had agreed any. The notes to Schedule III age a receivable and a payable from the due date, and from the date of
+    the transaction where no due date is specified, so an invented one moved the disclosure by a month and made a document overdue on nobody's word.
     Returns (due_date_iso, credit_days). Pure; never raises on malformed input.
     Snapshotting here is what makes a saved document immune to later changes to
     the party's Credit Days.
@@ -52,7 +52,7 @@ def resolve_credit_terms(
     if cd is None:
         cd = party_credit_days
     if cd is None:
-        cd = DEFAULT_CREDIT_DAYS
+        return None, None
     cd = max(0, int(cd))
     due = (doc_d + timedelta(days=cd)).isoformat() if doc_d is not None else None
     return due, cd

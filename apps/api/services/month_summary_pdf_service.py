@@ -101,7 +101,7 @@ def _owed(page: Mapping[str, Any], look: dict) -> list:
         return [*head, _cell(f"No customer owed anything on {day_text(part['as_on'])}.", look["body"])]
     rows = [[_cell(r["age"], look["body"]), _cell(rupees(r["paise"]), look["right"])] for r in part["rows"]]
     rows.append([_cell(f"In all, on {day_text(part['as_on'])}", look["bold"]), _cell(rupees(part["total_paise"]), look["bold_right"])])
-    return [*head, _table(rows, [_HALF * 0.62, _HALF * 0.38], total=True)]
+    return [*head, _table(rows, [_HALF * 0.62, _HALF * 0.38], total=True), *([_cell(part["note"], look["small"])] if part.get("note") else [])]
 
 
 def _to_fix(page: Mapping[str, Any], look: dict, accent: Any) -> list:

@@ -1734,7 +1734,7 @@ export type CustomerIn = {
   pincode?: string | null;
   opening_balance_paise?: number;
   opening_balance_date?: string | null;
-  credit_days: number;
+  credit_days?: number | null;
   credit_limit_paise?: number | null;
 };
 export type CustomerOnInvoice = {

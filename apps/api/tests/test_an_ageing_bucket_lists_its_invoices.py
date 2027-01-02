@@ -47,6 +47,7 @@ def _setup(monkeypatch):
         _inv("E", "paid", 100000, 100000, "2026-01-01"),                      # settled: not listed
         _inv("F", "draft", 100000, 0, "2026-01-01"),                          # draft: not listed
         {**_inv("G", "issued", 30000, 0, None, invoice_date="2026-06-01"), "credit_days": 10},  # ages from 11 June -> 0-30
+        _inv("H", "issued", 7000, 0, None),                                   # no due date and no terms: in no bucket of days
         {**_inv("X", "issued", 999999, 0, "2026-06-01"), "client_id": "SOME-CLIENT"},       # a client's own customer invoice: not the fee ledger
     ])
     stores.CUSTOMERS.clear()
@@ -61,7 +62,7 @@ def _setup(monkeypatch):
 def test_each_bucket_lists_its_invoices_and_adds_up_to_its_total():
     aging = coll.ar_aging(FIRM, today=TODAY, with_invoices=True)
     listed = aging["invoices_by_bucket"]
-    assert set(listed) == {"not_due", "0-30", "31-60", "61-90", "90+"}
+    assert set(listed) == {"not_due", "0-30", "31-60", "61-90", "90+", "no_due_date"}
     for bucket, b in aging["buckets"].items():
         rows = listed[bucket]["invoices"]
         assert listed[bucket]["truncated"] is False
@@ -71,6 +72,7 @@ def test_each_bucket_lists_its_invoices_and_adds_up_to_its_total():
     assert "SINV-X" not in {r["invoice_no"] for b in listed.values() for r in b["invoices"]}, "a client's invoice is not the practice's"
     assert listed["90+"]["invoices"][0]["outstanding_paise"] == 60000
     assert listed["31-60"]["invoices"] == []
+    assert [(r["invoice_no"], r["ageing_from"], r["days_overdue"]) for r in listed["no_due_date"]["invoices"]] == [("SINV-H", None, 0)]
 
 
 def test_a_bucket_is_most_overdue_first_and_says_where_the_ageing_runs_from():
@@ -116,5 +118,5 @@ def test_without_the_list_the_answer_is_the_totals_alone_as_before():
 def test_the_route_serves_the_list():
     out = billing.ar_aging(current_user=PARTNER)
     assert out["success"] is True
-    assert set(out["data"]["invoices_by_bucket"]) == {"not_due", "0-30", "31-60", "61-90", "90+"}
+    assert set(out["data"]["invoices_by_bucket"]) == {"not_due", "0-30", "31-60", "61-90", "90+", "no_due_date"}
     assert out["data"]["customer_names_read"] is True

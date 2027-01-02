@@ -74,10 +74,10 @@ def test_a_customers_contact_particulars_and_credit_limit_sent_empty_are_cleared
     assert row["gstin"] == GSTIN and row["credit_days"] == 15, "what was not sent is left alone"
 
 
-def test_a_customers_credit_days_sent_as_null_are_not_a_clear(monkeypatch):
+def test_a_customers_credit_days_sent_as_null_are_taken_away(monkeypatch):
     db = _customer(monkeypatch)
     out = cu.update_customer("CUST", CustomerUpdateIn(credit_days=None, name="Acme Ltd"), CALLER)
-    assert out["success"] is True and _row(db, "customers", "CUST")["credit_days"] == 15
+    assert out["success"] is True and _row(db, "customers", "CUST")["credit_days"] is None, "no terms agreed can be recorded (migration 1022)"
 
 
 @pytest.mark.parametrize("field", ["gstin", "state_code"])

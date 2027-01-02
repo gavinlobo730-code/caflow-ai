@@ -43,6 +43,7 @@ const ORDER: { key: string; label: string }[] = [
   { key: "31-60", label: "31–60 days" },
   { key: "61-90", label: "61–90 days" },
   { key: "90+", label: "90+ days" },
+  { key: "no_due_date", label: "No due date recorded" },
 ];
 
 function ARDashboard() {
@@ -205,7 +206,7 @@ function BucketInvoices({ bucketKey, invoices, truncated, count, namesRead, book
                 <tr key={inv.id} className="border-t border-ps-border">
                   <td className="py-1">{invoiceHref ? <Link href={invoiceHref} className="underline hover:text-brand">{number}</Link> : number}</td>
                   <td className="py-1">{inv.customer_name ?? (namesRead ? "Customer not found" : "Name not read")}</td>
-                  <td className="py-1">{formatDate(inv.ageing_from)}</td>
+                  <td className="py-1">{inv.ageing_from ? formatDate(inv.ageing_from) : "No due date"}</td>
                   <td className="py-1 text-right tabular-nums">{inv.days_overdue}</td>
                   <td className="py-1 text-right tabular-nums">{formatPaise(inv.outstanding_paise)}</td>
                 </tr>
@@ -218,7 +219,7 @@ function BucketInvoices({ bucketKey, invoices, truncated, count, namesRead, book
       </div>
       {truncated && (
         <p className="text-ps-hint">
-          Showing the {invoices.length} {bucketKey === "not_due" ? "soonest due" : "most overdue"} of the {count} invoices in this bucket.
+          Showing the {invoices.length} {bucketKey === "not_due" ? "soonest due" : bucketKey === "no_due_date" ? "first" : "most overdue"} of the {count} invoices in this bucket.
         </p>
       )}
       {!namesRead && <p className="text-ps-hint">The customers&apos; names could not be read this time. Refresh to try again.</p>}

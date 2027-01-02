@@ -29,7 +29,6 @@ from core.observability import capture_soft_failure
 
 _logger = logging.getLogger("caflow.collections")
 
-DEFAULT_CREDIT_DAYS = 30          # fallback when invoice.due_date is absent
 REMINDER_INTERVAL_DAYS = 7        # collections reminder cadence (anti-spam)
 _OPEN_STATUSES = ("issued", "partially_paid")
 
@@ -41,11 +40,9 @@ def _today() -> date:
     return ist_today()
 
 
-def reference_due_date(inv: dict, credit_days: int = DEFAULT_CREDIT_DAYS) -> Optional[date]:
-    """due_date when present, else invoice_date + the invoice's OWN snapshotted
-    credit_days (preferred) or the supplied fallback. Invoices created after the
-    credit-terms snapshot always carry due_date, so this fallback only applies to
-    older rows."""
+def reference_due_date(inv: dict) -> Optional[date]:
+    """due_date when present, else invoice_date + the invoice's OWN snapshotted credit_days. None where the invoice carries neither: nobody agreed when it
+    is to be paid, so it is not overdue on any day (POST-A-998; thirty days were counted)."""
     if inv.get("due_date"):
         try:
             return date.fromisoformat(str(inv["due_date"])[:10])
@@ -53,17 +50,15 @@ def reference_due_date(inv: dict, credit_days: int = DEFAULT_CREDIT_DAYS) -> Opt
             # A DATE column that does not read as a date is damage: the invoice falls back to its date plus its credit days below,
             # and the log says the stored due date was not used (POST-A-021).
             capture_soft_failure(unreadable, operation="collections.due_date_unreadable", invoice_id=inv.get("id"))
-    cd = inv.get("credit_days")
-    eff_credit_days = int(cd) if cd is not None else credit_days
-    if inv.get("invoice_date"):
-        try:
-            return date.fromisoformat(str(inv["invoice_date"])[:10]) + timedelta(days=eff_credit_days)
-        except (ValueError, TypeError) as unreadable:
-            # The invoice date is a DATE column and the credit days an integer: one that does not read is damage, said as the due
-            # date's is above. There is then no reference date at all (None), and the invoice is not aged by a guessed one (POST-A-505).
-            capture_soft_failure(unreadable, operation="collections.invoice_date_unreadable", invoice_id=inv.get("id"))
-            return None
-    return None
+    if inv.get("credit_days") is None or not inv.get("invoice_date"):
+        return None
+    try:
+        return date.fromisoformat(str(inv["invoice_date"])[:10]) + timedelta(days=int(inv["credit_days"]))
+    except (ValueError, TypeError) as unreadable:
+        # The invoice date is a DATE column and the credit days an integer: one that does not read is damage, said as the due
+        # date's is above. There is then no reference date at all (None), and the invoice is not aged by a guessed one (POST-A-505).
+        capture_soft_failure(unreadable, operation="collections.invoice_date_unreadable", invoice_id=inv.get("id"))
+        return None
 
 
 # One implementation, in domain/reporting/party_advances — this module, the
@@ -73,8 +68,7 @@ def reference_due_date(inv: dict, credit_days: int = DEFAULT_CREDIT_DAYS) -> Opt
 aging_bucket = _shared_aging_bucket
 
 
-def assess_invoice(inv: dict, today: Optional[date] = None,
-                   credit_days: int = DEFAULT_CREDIT_DAYS) -> dict:
+def assess_invoice(inv: dict, today: Optional[date] = None) -> dict:
     """Return collections metadata for one invoice (pure; no I/O)."""
     today = today or _today()
     # Net outstanding = (total + debit notes) − cash/TDS settled (paid_paise) −
@@ -85,7 +79,7 @@ def assess_invoice(inv: dict, today: Optional[date] = None,
                    + int(inv.get("debit_note_paise", 0) or 0)
                    - int(inv.get("paid_paise", 0))
                    - int(inv.get("credited_paise", 0) or 0))
-    ref = reference_due_date(inv, credit_days)
+    ref = reference_due_date(inv)
     # NEVER NEGATIVE (PRE-A-010). `today - ref` is negative for an invoice that
     # is not yet due, and this value is persisted by `sweep_overdue` into
     # client_sales_invoices.days_overdue (migration 077: NOT NULL DEFAULT 0, no
@@ -102,7 +96,8 @@ def assess_invoice(inv: dict, today: Optional[date] = None,
         "outstanding_paise": max(outstanding, 0),
         "days_overdue": days_overdue if is_open else 0,
         "is_overdue": is_overdue,
-        "aging_bucket": aging_bucket(days_overdue) if is_open else None,
+        # None on an open invoice with no due date too: it is neither late nor "not yet due".
+        "aging_bucket": aging_bucket(days_overdue) if is_open and ref else None,
     }
 
 
@@ -181,6 +176,9 @@ def sweep_overdue(firm_id: str, today: Optional[date] = None) -> dict:
 #: so (`truncated`), most overdue first, so what is cut is what is least late.
 BUCKET_LIST_CAP = 100
 
+#: The bucket of an open invoice nobody agreed a day of payment for (POST-A-998). It was counted among those not yet due.
+NO_DUE_DATE = "no_due_date"
+
 
 def _customer_names(firm_id: str, customer_ids: list[str]) -> Optional[dict[str, str]]:
     """{customer id: name} for the fee ledger's customers, or None when the read failed (the names are then unknown, never blank)."""
@@ -207,7 +205,7 @@ def ar_aging(firm_id: str, today: Optional[date] = None, *, with_invoices: bool 
     """
     today = today or _today()
     internal_id = get_internal_client_id(firm_id)
-    order = ("not_due", "0-30", "31-60", "61-90", "90+")
+    order = ("not_due", "0-30", "31-60", "61-90", "90+", NO_DUE_DATE)
     buckets = {b: {"paise": 0, "count": 0} for b in order}
     listed: dict[str, list[dict]] = {b: [] for b in order}
     total_outstanding = 0
@@ -215,7 +213,7 @@ def ar_aging(firm_id: str, today: Optional[date] = None, *, with_invoices: bool 
     overdue_count = 0
     for inv in _open_invoices(firm_id, internal_id):
         m = assess_invoice(inv, today)
-        b = m["aging_bucket"] or "not_due"
+        b = m["aging_bucket"] or NO_DUE_DATE
         buckets[b]["paise"] += m["outstanding_paise"]
         buckets[b]["count"] += 1
         total_outstanding += m["outstanding_paise"]
@@ -229,7 +227,7 @@ def ar_aging(firm_id: str, today: Optional[date] = None, *, with_invoices: bool 
                 "invoice_no": inv.get("invoice_no"),
                 "customer_id": inv.get("customer_id"),
                 "invoice_date": str(inv.get("invoice_date") or "")[:10] or None,
-                # The day the ageing is measured from: the invoice's due date, or its date plus its credit days where it has none.
+                # The day the ageing is measured from: the invoice's due date, or its date plus its credit days; none where it has neither.
                 "ageing_from": ref.isoformat() if ref else None,
                 "days_overdue": m["days_overdue"],
                 "outstanding_paise": m["outstanding_paise"],

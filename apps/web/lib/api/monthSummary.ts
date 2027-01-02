@@ -11,7 +11,7 @@ export interface MonthPage {
   gst: { rows: MonthFiling[]; figures: { tax_paise: number; credit_paise: number; cash_paise: number } | null; for_month: string };
   tds: { rows: MonthFiling[]; month?: string; paid_paise?: number; deducted_paise?: number; left_paise?: number };
   expenses: { rows: { name: string; paise: number; before_paise: number }[]; others_paise: number; total_paise: number; before_total_paise: number } | null;
-  receivables: { as_on: string; rows: { age: string; paise: number }[]; total_paise: number };
+  receivables: { as_on: string; rows: { age: string; paise: number }[]; total_paise: number; note?: string | null };
   points: string[]; note: string | null; gaps: string[]; suggestions: { kind: string; text: string }[]; chosen_at: string | null;
   sends: MonthSend[]; people: { address: string; kind: string; name: string | null }[];
   cannot_send: string | null; mail_off: string | null; has_portal: boolean;

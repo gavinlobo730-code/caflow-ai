@@ -13,6 +13,18 @@ from typing import Iterable, Optional
 from domain.reporting.party_advances import BUCKET_KEYS, empty_buckets
 
 
+
+def counted_from_its_own_date(rows: Iterable[dict], *, payable: bool) -> Optional[str]:
+    """What the ageing says about the documents nobody agreed a due date for. The notes to Schedule III age such a document "from the date of the transaction",
+    and so do these reports: that count is how old it is and not how late it is paid, and the reader is told which (POST-A-998)."""
+    n = sum(1 for r in rows if r.get("no_due_date"))
+    if not n:
+        return None
+    one, many, day = ("bill", "bills", "the bill") if payable else ("invoice", "invoices", "the invoice")
+    return (f"1 {one} here has no due date. Its days are counted from the date of {day}, so they say how old it is and not how late." if n == 1 else
+            f"{n} {many} here have no due date. Their days are counted from the date of {day}, so they say how old each is and not how late.")
+
+
 def by_party(rows: Iterable[dict], *, id_key: str, name_key: str,
              amount_key: str = "outstanding_paise", bucket_key: str = "aging_bucket") -> list[dict]:
     groups: dict[Optional[str], dict] = {}

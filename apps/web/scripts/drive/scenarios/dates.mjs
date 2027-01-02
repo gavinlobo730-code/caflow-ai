@@ -2572,6 +2572,8 @@ export async function openDscAdd(env) {
   await env.page.getByRole("button", { name: "Add DSC", exact: true }).first().click();
   const add = dscOverlay(env.page, "Add DSC Record");
   await add.getByLabel("Full Name", { exact: true }).fill("Ravi Menon");
+  await add.getByLabel("Type", { exact: true }).selectOption("Class 3");
+  await add.getByLabel("Purpose", { exact: true }).selectOption({ index: 1 });
   await add.getByLabel("Issuing CA").selectOption("eMudhra");
 }
 
@@ -2626,6 +2628,7 @@ export async function openUploadDocument(env) {
   await page.goto(`${env.base}/clients/documents/`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Upload Document" }).first().click();
   await page.getByLabel("Document Name", { exact: true }).fill("PAN card");
+  await page.getByLabel("Category", { exact: true }).last().selectOption({ index: 1 });
   await page.locator('div.fixed input[type="file"]').setInputFiles({ name: "pan.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
 }
 /** The value of one field of a multipart body, as the browser wrote it. */
@@ -4653,6 +4656,7 @@ export const scenarios = [
       stub.route({ method: "POST", re: /api\/income-tax\/capital-gains\/compute$/, reply: () => ok(CG_RESULT) });
       await page.goto(`${env.base}/income-tax/capital-gains/`, { waitUntil: "networkidle" });
       assert.equal(await page.locator('input[type="date"]').count(), 0, "a native <input type=\"date\"> is on the screen");
+      await page.getByLabel("Asset Type", { exact: true }).selectOption("gold");   // what was sold is asked first (POST-A-998)
       const purchase = page.locator("#cg-calc-purchase-date");
       const sale = page.locator("#cg-calc-sale-date");
       await typeAndLeave(purchase, "15/1");

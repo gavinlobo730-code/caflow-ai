@@ -98,7 +98,7 @@ export function CustomerFormModal({
   const [openingBalance, setOpeningBalance] = useState(
     existing ? (existing.opening_balance_paise / 100).toFixed(2) : "",
   );
-  const [creditDays, setCreditDays] = useState(String(existing?.credit_days ?? 30));
+  const [creditDays, setCreditDays] = useState(existing?.credit_days == null ? "" : String(existing.credit_days));
   // SALES-25 (b). BLANK means no recorded limit, and "0" is a real limit
   // meaning cash only — so the empty string is carried as `null` and never
   // coerced to 0, which would put this customer on the strictest possible
@@ -109,7 +109,7 @@ export function CustomerFormModal({
   // Payment Terms = a label over credit days (the default for this customer's
   // future invoices). "Custom" reveals a free credit-days input.
   const [termCustom, setTermCustom] = useState<boolean>(
-    () => termLabelForDays(existing?.credit_days ?? 30) === CUSTOM_TERM,
+    () => existing?.credit_days != null && termLabelForDays(existing.credit_days) === CUSTOM_TERM,
   );
   const [saving, setSaving] = useState(false);
   // PUR-32 — set together: the created customer, and what it resembles.
@@ -119,8 +119,9 @@ export function CustomerFormModal({
   const [duplicateOf, setDuplicateOf] = useState<{ customer: Customer; reason: string } | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  const termValue = termCustom ? CUSTOM_TERM : termLabelForDays(parseInt(creditDays, 10));
+  const termValue = termCustom ? CUSTOM_TERM : creditDays.trim() === "" ? "" : termLabelForDays(parseInt(creditDays, 10));
   function onTermChange(label: string) {
+    if (label === "") { setTermCustom(false); setCreditDays(""); return; }
     if (label === CUSTOM_TERM) { setTermCustom(true); return; }
     const d = daysForTermLabel(label);
     if (d == null) return;
@@ -194,6 +195,10 @@ export function CustomerFormModal({
         setSaving(false);
         return;
       }
+      // Blank is "no terms recorded". "Due on Receipt" is 0, and was saved as 30 days until POST-A-998 (`parseInt("0") || 30`).
+      const creditDaysTyped = creditDays.trim() === "" ? null : Number(creditDays);
+      if (termCustom && creditDaysTyped === null) { fail("Payment terms: give the number of days, or choose Not recorded."); setSaving(false); return; }
+      if (creditDaysTyped !== null && (!Number.isInteger(creditDaysTyped) || creditDaysTyped < 0)) { fail("Payment terms must be a whole number of days, such as 30."); setSaving(false); return; }
       const token = await getAuthToken();
 
       const result = existing
@@ -214,7 +219,7 @@ export function CustomerFormModal({
             city: editedText(city, existing.city),
             state: editedText(state, existing.state),
             opening_balance_paise: openingBalancePaise,
-            credit_days: parseInt(creditDays) || 30,
+            credit_days: editedChoice(creditDaysTyped, existing.credit_days),
             credit_limit_paise: editedChoice(creditLimitPaise, existing.credit_limit_paise),
             is_active: true,
           } satisfies Body<"PATCH /api/customers/{customer_id}">, token, { timeoutMs: HELD_DIALOG_MS })
@@ -230,7 +235,7 @@ export function CustomerFormModal({
             city: city.trim() || undefined,
             state: state.trim() || undefined,
             opening_balance_paise: openingBalancePaise,
-            credit_days: parseInt(creditDays) || 30,
+            credit_days: creditDaysTyped,
             credit_limit_paise: creditLimitPaise,
           } satisfies Body<"POST /api/customers/">, token, { timeoutMs: HELD_DIALOG_MS });
       forgetCustomerLists();  // a write of this family: the cached list is forgotten whatever the answer (POST-A-124)
@@ -374,6 +379,7 @@ export function CustomerFormModal({
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Payment Terms</label>
           <Select aria-label="Payment Terms" value={termValue} onChange={(e) => onTermChange(e.target.value)} size="sm">
+            <option value="">Not recorded</option>
             {PAYMENT_TERM_PRESETS.map((t) => <option key={t.label} value={t.label}>{t.label}</option>)}
             <option value={CUSTOM_TERM}>Custom</option>
           </Select>
@@ -381,7 +387,7 @@ export function CustomerFormModal({
             <Input type="number" min="0" value={creditDays} onChange={(e) => setCreditDays(e.target.value)}
               placeholder="Credit days" aria-label="Custom credit days" size="sm" className="mt-1" />
           )}
-          <p className="mt-1 text-3xs text-ps-hint">Default terms for this customer&apos;s new invoices.</p>
+          <p className="mt-1 text-3xs text-ps-hint">The due date of this customer&apos;s new invoices is counted from these. Not recorded gives them none.</p>
         </div>
         {/* SALES-25 (b). A COMMERCIAL term, not a statutory one: no Act sets
             it and it changes no figure on any invoice. Blank and 0 are

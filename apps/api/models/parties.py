@@ -301,13 +301,8 @@ class CustomerIn(BaseModel):
     pincode: Optional[str] = None
     opening_balance_paise: int = 0
     opening_balance_date: OptionalIsoDate = None
-    # Must match the customers.credit_days DB column default (migration 049) —
-    # model_dump() always includes this field (Pydantic has no way to
-    # distinguish "caller omitted it" from "caller sent the default"), so any
-    # caller that omits credit_days writes this literal value, silently
-    # overriding the DB's own DEFAULT. See VendorIn.credit_days for the
-    # identical bug that left every existing vendor at 0 instead of 30.
-    credit_days: int = fact(30)
+    # None is "no payment terms recorded", as it is on a supplier: 30 was written where the caller said nothing (POST-A-998, migration 1022).
+    credit_days: Optional[int] = None
     # SALES-25 (b), migration 414. What this client will let this customer owe
     # at once, integer paise. NULL means nobody has recorded one and nothing is
     # assessed; ZERO is a real limit and means cash only, which is why there is
@@ -382,7 +377,7 @@ class CustomerUpdateIn(BaseModel):
     # away. Read through `models.clearable.patch_dict`. NOT the GSTIN or the state code: every GST return not yet filed reads those live for the
     # documents already issued to the customer, so they are corrected and not removed (`CUSTOMER_IDENTIFIERS`); and NOT the credit days, whose
     # column is NOT NULL with a default of 30.
-    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"email", "phone", "address", "city", "state", "pincode", "credit_limit_paise", "pan", "tan"})
+    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"email", "phone", "address", "city", "state", "pincode", "credit_limit_paise", "credit_days", "pan", "tan"})
     name: Optional[str] = None
     gstin: Optional[str] = None
     pan: Optional[str] = None

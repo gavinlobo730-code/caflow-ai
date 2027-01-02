@@ -1,6 +1,5 @@
 """How long a customer has to pay, snapshotted on the invoice, and where an invoice leaves them against their limit."""
 
-from datetime import date, timedelta
 from typing import Optional
 from fastapi import HTTPException
 from core.authz import assert_client_access
@@ -40,50 +39,6 @@ def credit_position(*, client_id: str, customer_id: str, invoice_paise: int, cur
     return _credit.assess_invoice(
         db, firm_id, client_id, customer_id, invoice_paise,
         customer=cust[0]).as_dict()
-_DEFAULT_CREDIT_DAYS = 30  # fallback when neither invoice nor customer sets terms (mirrors collections_service)
-
-
-def _resolve_credit_terms(
-    invoice_date: str,
-    due_date: Optional[str],
-    credit_days: Optional[int],
-    customer_credit_days: Optional[int],
-) -> tuple[Optional[str], Optional[int]]:
-    """
-    Resolve the credit terms to SNAPSHOT onto a new invoice, in priority order:
-      1. explicit due_date (kept; credit_days derived from the gap when absent)
-      2. explicit credit_days override
-      3. the customer's credit_days default
-      4. _DEFAULT_CREDIT_DAYS
-    Returns (due_date_iso, credit_days). Pure; never raises on malformed input.
-    Snapshotting here is what makes a saved invoice immune to later changes to the
-    customer's Credit Days.
-    """
-    try:
-        inv_d: Optional[date] = date.fromisoformat(str(invoice_date)[:10])
-    except (ValueError, TypeError):
-        # 'Never raises on malformed input' (docstring): with no readable invoice date, no due date or credit days are derived from it.
-        inv_d = None
-
-    if due_date:
-        cd = credit_days
-        if cd is None and inv_d is not None:
-            try:
-                cd = (date.fromisoformat(str(due_date)[:10]) - inv_d).days
-            except (ValueError, TypeError):
-                # The due date given is not a date: it is passed through as given and no credit days are derived from it.
-                cd = None
-        return str(due_date)[:10], (int(cd) if cd is not None else None)
-
-    cd = credit_days
-    if cd is None:
-        cd = customer_credit_days
-    if cd is None:
-        cd = _DEFAULT_CREDIT_DAYS
-    cd = max(0, int(cd))
-    due = (inv_d + timedelta(days=cd)).isoformat() if inv_d is not None else None
-    return due, cd
-
 
 def _apply_credit_days_due_date(data: dict, base_invoice_date: Optional[str]) -> None:
     """On a draft edit: when credit_days is set without an explicit due_date, recompute due_date from the (new or stored)

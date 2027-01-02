@@ -52,3 +52,22 @@ def test_the_payables_ageing_carries_its_suppliers_lines(monkeypatch):
     assert line["party_id"] == "VEND1" and line["party_name"] == "Supplier"
     assert line["documents"] == 2 and line["total_paise"] == net + net2 == ag["total_outstanding_paise"]
     assert line["buckets"] == ag["buckets"]
+
+
+def test_a_document_with_no_due_date_is_counted_from_its_own_date_and_the_report_says_so(monkeypatch):
+    """"Up to 30 days late" was said of a bill nobody had agreed a due date for. The notes to Schedule III count it from the date of the transaction, and the
+    reader is told that is what the days are (POST-A-998)."""
+    from domain.practice import month_summary
+    from domain.reporting.party_ageing import counted_from_its_own_date
+    db = _setup(monkeypatch)
+    _received_bill(db, "B1")
+    for bill in db.rows("purchase_bills"):
+        bill["due_date"] = None
+    ag = vendor_statement_service.ap_aging(db, FIRM, "CLI", as_of="2025-06-15")
+    assert [b["no_due_date"] for b in ag["bills"]] == [True]
+    assert ag["no_due_date_note"] == "1 bill here has no due date. Its days are counted from the date of the bill, so they say how old it is and not how late."
+    assert counted_from_its_own_date([{"no_due_date": False}], payable=False) is None
+    said = counted_from_its_own_date([{"no_due_date": True}] * 2, payable=False)
+    assert said.startswith("2 invoices here have no due date.")
+    from datetime import date
+    assert month_summary.receivables({"buckets": {}, "total_outstanding_paise": 5, "no_due_date_note": said}, date(2026, 12, 31))["note"] == said
