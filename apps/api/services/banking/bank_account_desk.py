@@ -4,7 +4,7 @@ import logging
 from fastapi import HTTPException
 from typing import Optional
 from models.clearable import patch_dict
-from services import bank_erasure
+from services import bank_erasure, opening_balance_service
 from core.authz import assert_client_access
 from core.observability import capture_posting_failure
 from core.db_paging import fetch_all
@@ -36,9 +36,8 @@ def _sync_opening_balances(db, firm_id: str, client_id: str, actor_id) -> bool:
     Payables out of the GL because the vendor masters carried zero. A bank screen
     has no business reconciling payables."""
     try:
-        from services.opening_balance_service import post_opening_balances, BANK
-        post_opening_balances(firm_id, client_id, created_by=actor_id,
-                              scope=frozenset({BANK}))
+        opening_balance_service.post_opening_balances(firm_id, client_id, created_by=actor_id,
+                                                      scope=frozenset({opening_balance_service.BANK}))
         return True
     except Exception as e:
         _logger.error("bank opening-balance sync failed: %s", e)
@@ -447,6 +446,7 @@ def create_bank_account(*, data: BankAccountIn, current_user: dict):
     # other account type is the identity.
     payload["opening_balance_paise"] = account_kind.to_ledger_sign(
         payload.get("account_type"), payload.get("opening_balance_paise"))
+    opening_balance_service.refuse_an_undated_opening(db, firm_id, data.client_id, payload["opening_balance_paise"], payload.get("opening_balance_date"))
     # Multi-Currency Phase 5 — resolve the account currency. None ⇒ let the column
     # default to INR (byte-for-byte today's). A non-INR currency is allowed ONLY when
     # multi-currency is active for this client and the code is in the ISO master.
@@ -564,6 +564,7 @@ def update_bank_account(*, account_id: str, data: BankAccountUpdateIn, current_u
     if opening_balance_gap(update.get("opening_balance_paise", prior.get("opening_balance_paise")),
                            update.get("opening_balance_date") or prior.get("opening_balance_date")):
         raise HTTPException(status_code=422, detail=OPENING_DATE_REQUIRED)
+    opening_balance_service.ask_the_day_of_a_changed_opening(db, firm_id, update, prior)
     row = (privileged_for(db).table("bank_accounts").update(update)
            .eq("id", account_id).eq("firm_id", firm_id).execute())
     account = (row.data or [{}])[0]

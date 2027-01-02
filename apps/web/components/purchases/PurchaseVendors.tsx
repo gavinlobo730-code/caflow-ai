@@ -33,6 +33,7 @@ import { Modal } from "@/components/ui/modal";
 import { gstinProblem } from "@/lib/gst/gstin";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { OPENING_DAY_HINT } from "@/lib/accounting/openingDay";
 import { SupplierTreatyRate } from "@/components/tds/TreatyArticleNote";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { removedDateProblem } from "@/lib/dates/removedDate";
@@ -65,6 +66,7 @@ interface VendorRow {
   residential_status: "resident" | "non_resident" | null;
   country_of_residence: string | null;
   opening_balance_paise: number;
+  opening_balance_date?: string | null;
   is_active: boolean;
   // apex-sales-purchases-05: the row already carried these (`.select("*")`
   // below fetches them) — they were just never typed here, because nothing
@@ -156,6 +158,8 @@ export default function Vendors({ clientId }: { clientId: string }) {
   const [interestPayeeInstitution, setInterestPayeeInstitution] = useState("");
   const [tdsRate, setTdsRate] = useState("2");
   const [openingBalance, setOpeningBalance] = useState("");
+  const [openingDate, setOpeningDate] = useState("");
+  const openingDates = useDateProblems();
   // Blank is a real answer for both (no terms or no limit confirmed), so neither box starts with a figure.
   const [creditLimit, setCreditLimit] = useState("");
   const [creditDays, setCreditDays] = useState("");
@@ -222,7 +226,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
   // inoperative (POST-A-408).
   const panProblem = panInoperative
     ? (panDates.first ?? (panInoperativeFrom ? null : "Found inoperative from: enter the day from the portal's check, or untick it.")) : null;
-  const noPeRefusal = useDateRefusal(noPeDates.first ?? noPeCleared ?? panProblem ?? gstDates.first);
+  const noPeRefusal = useDateRefusal(noPeDates.first ?? noPeCleared ?? panProblem ?? gstDates.first ?? openingDates.first);
   const clearNoPeRefusal = noPeRefusal.clear;
   const [noPeDeclarationRef, setNoPeDeclarationRef] = useState("");
   const [treatyRate, setTreatyRate] = useState("");
@@ -405,6 +409,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
     setEmail(v.email ?? "");
     setPhone(v.phone ?? "");
     setOpeningBalance(v.opening_balance_paise ? String(v.opening_balance_paise / 100) : "");
+    setOpeningDate(v.opening_balance_date ?? "");
     setCreditLimit(v.credit_limit_paise != null ? String(v.credit_limit_paise / 100) : "");
     setCreditDays(v.credit_days != null ? String(v.credit_days) : "");
     setBillRs("");
@@ -472,7 +477,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
       setFormError("Treaty rate must be a percentage, e.g. 10 or 7.5.");
       return;
     }
-    if (noPeDates.first ?? noPeCleared ?? panProblem ?? gstDates.first) { noPeRefusal.refuse(); return; }
+    if (noPeDates.first ?? noPeCleared ?? panProblem ?? gstDates.first ?? openingDates.first) { noPeRefusal.refuse(); return; }
     // POST-A-399. A tax identifier on file is corrected and not removed: every return not yet filed reads it for the documents already issued to this
     // supplier. The server refuses the same edit in the same words; this says it beside the button before anything is sent.
     if (editingVendor) {
@@ -563,6 +568,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
         // it is dead data either way, since no backend path reads it.
         tds_rate_bps: 0,
         opening_balance_paise: opening,
+        opening_balance_date: edited(openingDate || null, was?.opening_balance_date),
       };
 
       const result = editingVendor
@@ -592,7 +598,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
       setShowForm(false);
       setEditingVendor(null);
       setName(""); setGstin(""); setPan(""); setEmail(""); setPhone("");
-      setTdsApplicable(false); setTdsSection("194C"); setInterestThresholdClass(""); setTdsPaymentKind(""); setInterestPayeeInstitution(""); setTdsRate("2"); setOpeningBalance("");
+      setTdsApplicable(false); setTdsSection("194C"); setInterestThresholdClass(""); setTdsPaymentKind(""); setInterestPayeeInstitution(""); setTdsRate("2"); setOpeningBalance(""); setOpeningDate("");
       setCreditLimit(""); setCreditDays(""); setBillRs("");
       setResidentialStatus(""); setCountryOfResidence(""); setTaxIdentificationNumber("");
       setGstRegistrationStatus(""); setGstEndedOn("");
@@ -1065,6 +1071,12 @@ export default function Vendors({ clientId }: { clientId: string }) {
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Opening Balance (₹ payable)</label>
               <Input aria-label="Opening Balance (₹ payable)" type="number" min="0" step="0.01" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} placeholder="0.00" className="py-1.5" />
+            </div>
+            <div>
+              <label htmlFor="vendor-opening-date" className="block text-xs font-medium text-ps-label mb-1">Opening balance as at</label>
+              <DateInput id="vendor-opening-date" value={openingDate} onChange={setOpeningDate}
+                onStateChange={openingDates.watch("opening", "Opening balance as at")} className="py-1.5" />
+              <p className="mt-1 text-2xs text-ps-hint">{OPENING_DAY_HINT}</p>
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Credit Limit (₹)</label>

@@ -135,6 +135,16 @@ def test_creating_one_with_both_or_with_neither_is_fine():
     assert _account_in().opening_balance_paise == 0
 
 
+class _Empty:
+    """Every other table the edit asks about the client's opening day: nothing recorded."""
+
+    def __getattr__(self, _name):
+        return lambda *_a, **_k: self
+
+    def execute(self):
+        return type("R", (), {"data": []})()
+
+
 class _PatchDB:
     """Enough of the client for update_bank_account: one bank_accounts row it
     reads and would write back."""
@@ -143,8 +153,7 @@ class _PatchDB:
         self.row, self.written = dict(row), None
 
     def table(self, name):
-        assert name == "bank_accounts", name
-        return self
+        return self if name == "bank_accounts" else _Empty()
 
     def select(self, *_a, **_k): return self
     def eq(self, *_a, **_k): return self

@@ -526,27 +526,6 @@ def test_the_scheduler_and_the_recurring_task_check_use_the_same_conversion():
     assert claims_day(None, date(2000, 1, 1)) == date(2000, 1, 1)
 
 
-class _NoDatabase:
-    def table(self, _name):
-        raise RuntimeError("no database in this test")
-
-
-@pytest.mark.parametrize("utc,expected", [
-    ("2027-03-31T20:10:00", "2027-04-01"),        # 01:40 IST on 1 April 2027: the new financial year
-    ("2027-03-31T10:00:00", "2026-04-01"),        # 15:30 IST on 31 March: still the old one
-    ("2027-04-01T02:00:00", "2027-04-01"),
-])
-def test_an_opening_entry_with_no_date_lands_in_the_indian_financial_year(monkeypatch, utc, expected):
-    """Both services date an opening entry nobody dated 1 April of the current year. On 1 April before 05:30 IST the UTC clock still read March, and the opening position would
-    be posted into the year that had just closed."""
-    _freeze(monkeypatch, utc)
-    import services.opening_balance_service as opening
-    import services.trial_balance_import_service as trial_balance
-
-    assert trial_balance._default_opening_date() == expected
-    assert opening._default_opening_date(_NoDatabase(), "f1", "c1", [], [], []) == expected
-
-
 def test_a_proposal_or_engagement_numbered_after_midnight_in_india_carries_the_new_year(monkeypatch):
     _freeze(monkeypatch, "2026-12-31T20:10:00")           # 01:40 IST on 1 January 2027
     import routers.engagement_letters as letters

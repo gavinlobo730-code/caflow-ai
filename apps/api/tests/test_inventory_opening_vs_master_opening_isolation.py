@@ -63,7 +63,7 @@ def test_inventory_opening_journal_is_invisible_to_master_opening_reconciliation
     from models.service_catalogue import ServiceCatalogueIn
     resp = sc.create_service(
         ServiceCatalogueIn(client_id=CLIENT, name="Widget", kind="good",
-                            opening_qty_units=10, opening_cost_paise=98_911_71_000),
+                            opening_qty_units=10, opening_cost_paise=98_911_71_000, opening_balance_date="2025-04-01"),
         CALLER,
     )
     assert resp["success"] is True
@@ -83,7 +83,7 @@ def test_vendor_opening_balance_sync_never_touches_inventory(monkeypatch):
     from models.service_catalogue import ServiceCatalogueIn
     sc.create_service(
         ServiceCatalogueIn(client_id=CLIENT, name="Widget", kind="good",
-                            opening_qty_units=10, opening_cost_paise=98_911_71_000),
+                            opening_qty_units=10, opening_cost_paise=98_911_71_000, opening_balance_date="2025-04-01"),
         CALLER,
     )
     inv_account = next(a for a in db.rows("chart_of_accounts") if a["account_name"] == "Inventory")
@@ -95,7 +95,7 @@ def test_vendor_opening_balance_sync_never_touches_inventory(monkeypatch):
 
     from models.parties import VendorIn
     vendor_resp = vendors_router.create_vendor(
-        VendorIn(client_id=CLIENT, name="Test Vendor", opening_balance_paise=40_54_000),
+        VendorIn(client_id=CLIENT, name="Test Vendor", opening_balance_paise=40_54_000, opening_balance_date="2025-04-01"),
         CALLER,
     )
     assert vendor_resp["success"] is True

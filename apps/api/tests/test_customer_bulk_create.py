@@ -165,7 +165,7 @@ def _setup_with_coa(monkeypatch, db=None, include_obe=True):
 def test_bulk_opening_balance_autoposts_to_gl(monkeypatch):
     db = _setup_with_coa(monkeypatch)
 
-    res = _bulk([{"client_id": "CLI", "name": "Acme", "opening_balance_paise": 500_000}])
+    res = _bulk([{"client_id": "CLI", "name": "Acme", "opening_balance_paise": 500_000, "opening_balance_date": "2025-04-01"}])
 
     assert res["success"] is True
     assert len(res["data"]["created"]) == 1
@@ -180,7 +180,7 @@ def test_bulk_opening_balance_sync_failure_rolls_back_only_that_row(monkeypatch)
     db = _setup_with_coa(monkeypatch, include_obe=False)
 
     res = _bulk([
-        {"client_id": "CLI", "name": "BadOpeningBalance", "opening_balance_paise": 500_000},
+        {"client_id": "CLI", "name": "BadOpeningBalance", "opening_balance_paise": 500_000, "opening_balance_date": "2025-04-01"},
         {"client_id": "CLI", "name": "GoodNoOpeningBalance", "opening_balance_paise": 0},
     ])
 

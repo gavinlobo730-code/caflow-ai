@@ -475,7 +475,7 @@ def test_the_opening_balance_batch_writes_its_ledger_rows_through_the_privileged
         item_id = str(uuid.uuid4())
         _seed_item(inner, item_id)
         rows.append({"id": item_id, "client_id": "client-inv-1", "kind": "good", "opening_qty_units": "10",
-                     "opening_cost_paise": 100_00, "created_at": "2026-04-01T00:00:00Z"})
+                     "opening_cost_paise": 100_00, "opening_balance_date": "2026-04-01"})
     inventory_service.seed_opening_balances_batch(request, firm_id="firm-inv-1", created_by="user-1", rows=rows)
     assert len(inner.rows("inventory_stock_ledger")) == 3          # the batch never raises, so the rows are the proof
     assert [(e["table"], e["verb"]) for e in privileged.log] == [("inventory_stock_ledger", "insert")]
@@ -599,18 +599,18 @@ def test_the_opening_batch_caches_through_the_privileged_client_for_this_clients
         item_id = str(uuid.uuid4())
         _seed_item(inner, item_id)
         rows.append({"id": item_id, "client_id": "client-inv-1", "name": "Mine", "kind": "good", "opening_qty_units": "10",
-                     "opening_cost_paise": 100_00, "created_at": "2026-04-01T00:00:00Z"})
+                     "opening_cost_paise": 100_00, "opening_balance_date": "2026-04-01"})
     # a row whose id is ANOTHER client's item: the upsert would rewrite its client and name if it were handed over
     theirs = inner.seed("service_catalogue", {"id": str(uuid.uuid4()), "firm_id": "firm-inv-1", "client_id": "client-other",
                                               "name": "Theirs", "kind": "good", "stock_qty_units": "1", "avg_cost_paise": 9})
     rows.append({"id": theirs["id"], "client_id": "client-inv-1", "name": "Mine", "kind": "good", "opening_qty_units": "10",
-                 "opening_cost_paise": 100_00, "created_at": "2026-04-01T00:00:00Z"})
+                 "opening_cost_paise": 100_00, "opening_balance_date": "2026-04-01"})
     # and one that is ANOTHER FIRM's item under the same client id string: the firm is part of "this client's" (client ids are
     # unique in production, so this is the belt to the braces, and it is what an upsert on a service-role client must never cross)
     foreign = inner.seed("service_catalogue", {"id": str(uuid.uuid4()), "firm_id": "firm-other", "client_id": "client-inv-1",
                                                "name": "Foreign", "kind": "good", "stock_qty_units": "2", "avg_cost_paise": 8})
     rows.append({"id": foreign["id"], "client_id": "client-inv-1", "name": "Mine", "kind": "good", "opening_qty_units": "10",
-                 "opening_cost_paise": 100_00, "created_at": "2026-04-01T00:00:00Z"})
+                 "opening_cost_paise": 100_00, "opening_balance_date": "2026-04-01"})
     with caplog.at_level("WARNING", logger=inventory_service._logger.name):
         inventory_service.seed_opening_balances_batch(request, firm_id="firm-inv-1", created_by="user-1", rows=rows)
     assert any("2 of 4 opening-stock cache rows" in r.getMessage() and "left out" in r.getMessage() for r in caplog.records), \

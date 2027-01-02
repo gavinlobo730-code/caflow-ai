@@ -45,7 +45,7 @@ def _create_customer(**over):
 
 def test_create_customer_with_opening_balance_autoposts(monkeypatch):
     db = _setup(monkeypatch, [cust, obs])
-    res = _create_customer(opening_balance_paise=500_000)
+    res = _create_customer(opening_balance_paise=500_000, opening_balance_date="2025-04-01")
     assert res["success"] is True
     assert account_balance(db, coa_id(db, FIRM, "ar")) == 500_000          # in the GL now
     assert obs.opening_balance_status(FIRM, "CLI")["needs_posting"] is False  # reconciled
@@ -60,7 +60,7 @@ def test_create_customer_without_opening_balance_posts_nothing(monkeypatch):
 
 def test_edit_opening_balance_resyncs_gl(monkeypatch):
     db = _setup(monkeypatch, [cust, obs])
-    cid = _create_customer(opening_balance_paise=500_000)["data"]["id"]
+    cid = _create_customer(opening_balance_paise=500_000, opening_balance_date="2025-04-01")["data"]["id"]
     res = answer(cust.update_customer, cid, CustomerUpdateIn(opening_balance_paise=800_000), CALLER)
     assert res["success"] is True
     assert account_balance(db, coa_id(db, FIRM, "ar")) == 800_000
@@ -68,7 +68,7 @@ def test_edit_opening_balance_resyncs_gl(monkeypatch):
 
 def test_edit_unrelated_field_does_not_regenerate(monkeypatch):
     db = _setup(monkeypatch, [cust, obs])
-    cid = _create_customer(opening_balance_paise=500_000)["data"]["id"]
+    cid = _create_customer(opening_balance_paise=500_000, opening_balance_date="2025-04-01")["data"]["id"]
     jid_before = next(e["id"] for e in db.rows("journal_entries") if e.get("entry_type") == obs.OPENING_ENTRY_TYPE)
 
     answer(cust.update_customer, cid, CustomerUpdateIn(email="new@firma.test"), CALLER)
@@ -84,7 +84,7 @@ def test_create_rolls_back_when_autopost_fails(monkeypatch):
     db._tables["chart_of_accounts"] = [
         a for a in db.rows("chart_of_accounts") if a.get("account_name") != "Opening Balance Equity"
     ]
-    res = _create_customer(opening_balance_paise=500_000)
+    res = _create_customer(opening_balance_paise=500_000, opening_balance_date="2025-04-01")
     assert res["success"] is False and res["status_code"] == 500
     assert "Unable to save customer" in (res["error"] or "")
     assert not any(c.get("name") == "Acme" for c in db.rows("customers"))   # rolled back
@@ -102,7 +102,7 @@ def test_autopost_uses_internal_user_id_not_auth_id(monkeypatch):
     caller = {"firm_id": FIRM, "id": "internal-uid", "auth_user_id": "auth-sub-xyz",
               "email": "ca@firma.test", "role": "Partner"}
     res = answer(cust.create_customer, 
-        CustomerIn(client_id="CLI", name="Acme", opening_balance_paise=500_000), caller)
+        CustomerIn(client_id="CLI", name="Acme", opening_balance_paise=500_000, opening_balance_date="2025-04-01"), caller)
     assert res["success"] is True
     opening = [e for e in db.rows("journal_entries") if e.get("entry_type") == obs.OPENING_ENTRY_TYPE]
     assert len(opening) == 1
@@ -115,6 +115,6 @@ def test_autopost_uses_internal_user_id_not_auth_id(monkeypatch):
 def test_create_vendor_with_opening_balance_autoposts(monkeypatch):
     db = _setup(monkeypatch, [ven, obs])
     res = answer(ven.create_vendor, VendorIn(client_id="CLI", name="Supplier Co",
-                                     opening_balance_paise=200_000), CALLER)
+                                     opening_balance_paise=200_000, opening_balance_date="2025-04-01"), CALLER)
     assert res["success"] is True
     assert account_balance(db, coa_id(db, FIRM, "ap")) == -200_000   # AP credit balance

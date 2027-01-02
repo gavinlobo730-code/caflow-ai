@@ -106,6 +106,8 @@ def add_customer(data: CustomerIn, current_user: dict) -> dict:
         # PUR-32. The customer is created exactly as asked; a name is not an
         # identifier — see domain/party_duplicates.
         resemblances = possible_duplicates(data.get("name"), active_customers)
+        from services.opening_balance_service import refuse_an_undated_opening
+        refuse_an_undated_opening(db, firm_id, client_id, data.get("opening_balance_paise"), data.get("opening_balance_date"))
 
         resp = privileged_for(db).table("customers").insert(data).execute()
         customer = resp.data[0] if resp.data else data

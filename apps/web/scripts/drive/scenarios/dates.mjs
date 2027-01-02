@@ -159,6 +159,14 @@ async function openVendorGstEnded(env) {
   await page.getByLabel("Name", { exact: true }).fill("Acme Services");
   await page.locator("#gst-registration-ended-on").waitFor({ timeout: 10000 });
 }
+/** A new customer's or supplier's form, where the day its opening balance is as at is always on it (POST-A-998). */
+const openPartyOpening = (add, tab, write) => async (env) => {
+  const { page, stub } = env;
+  stub.route({ method: "POST", re: write, reply: () => ok({ id: "p-new", name: "Gamma Traders" }) });
+  await page.goto(env.at(tab), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: add }).first().click();
+  await page.getByLabel("Name", { exact: true }).fill("Gamma Traders");
+};
 /** A client's Purchases with the self-invoice panel of a listed bill open, and the day it is issued on it (POST-B-109). */
 async function openSelfInvoiceDate(env) {
   const { page, stub } = env;
@@ -3760,13 +3768,23 @@ const EDITORS = [
     save: (p) => vendorForm(p).getByRole("button", { name: "Add Vendor", exact: true }), write: /api\/vendors\/$/,
   },
   {
+    id: "vendor-opening-balance-day", title: "Purchases > Vendors > Add Vendor: the day the opening balance is as at", open: openPartyOpening("Add Vendor", "/purchases/?tab=vendors", /api\/vendors\/$/),
+    fields: [{ box: (p) => p.locator("#vendor-opening-date"), label: "Opening balance as at", key: "opening_balance_date", full: "01/07/2026", iso: "2026-07-01" }],
+    save: (p) => vendorForm(p).getByRole("button", { name: "Add Vendor", exact: true }), write: /api\/vendors\/$/,
+  },
+  {
+    id: "customer-opening-balance-day", title: "Sales > Customers > Add Customer: the day the opening balance is as at", open: openPartyOpening("Add Customer", "/sales/?tab=customers", /api\/customers\/$/),
+    fields: [{ box: (p) => p.locator("#customer-opening-date"), label: "Opening balance as at", key: "opening_balance_date", full: "01/07/2026", iso: "2026-07-01" }],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Add Customer", exact: true }), write: /api\/customers\/$/,
+  },
+  {
     id: "self-invoice-date-of-issue", shortForm: "15/01/2026", title: "A client's Purchases > a self-invoice to issue: the day it is issued", open: openSelfInvoiceDate,
     fields: [{ box: (p) => p.locator("#rcm-document-date"), label: "Date of issue", key: "document_date", full: "15/07/2026", iso: "2026-07-15" }],
     save: (p) => p.getByRole("button", { name: "Issue", exact: true }), write: /api\/rcm-documents$/,
   },
   {
     id: "trial-balance-import-opening-date", title: "A client's Accounting > Opening Balances > Import a trial balance: the opening date the balances are posted as at", open: openTrialBalanceImport,
-    fields: [{ box: (p) => p.locator("#tb-opening-date"), label: "Opening date", key: "opening_date", full: "01/04/2026", iso: "2026-04-01" }],
+    fields: [{ box: (p) => p.locator("#tb-opening-date"), label: "Trial balance as at", key: "opening_date", full: "01/04/2026", iso: "2026-04-01" }],
     save: (p) => p.getByRole("button", { name: /^Import \d+ Accounts$/ }), write: /api\/accounting\/trial-balance\/import$/,
   },
   {

@@ -62,7 +62,6 @@ from services.phase2_journal_service import phase2_journal_service
 from services.period_validation_service import period_validation_service
 from core import db_provider
 from core.db_paging import fetch_all, fetch_all_in
-from core.ist_clock import ist_today
 
 _logger = logging.getLogger("caflow.trial_balance_import")
 
@@ -231,15 +230,8 @@ def post_ledger_openings(db, firm_id: str, client_id: str, target: dict[str, int
         TB_ENTRY_TYPE, lines, is_posted=True, source_type=TB_SOURCE, created_by=created_by)
 
 
-def _default_opening_date() -> str:
-    """1 April of the current FY.
-
-    The Indian financial year runs 1 April to 31 March, so a trial balance
-    brought forward without an explicit date belongs at the FY start."""
-    # The Indian day: at 01:40 IST on 1 April the UTC clock still reads March (see opening_balance_service).
-    today = ist_today()
-    fy_start = today.year if today.month >= 4 else today.year - 1
-    return f"{fy_start}-04-01"
+#: The day a trial balance is as at is printed on it, and it is the day its entry is posted on. It was 1 April of the current year where nobody said (POST-A-998).
+DATE_NEEDED = "Say what date this trial balance is as at. Its entry is posted on that date."
 
 
 def preview_trial_balance(rows: list[TrialBalanceRow]) -> dict:
@@ -267,7 +259,9 @@ def import_trial_balance(
     validate(rows)
 
     db = _db()
-    date = opening_date or _default_opening_date()
+    date = opening_date or opening_day(db, firm_id, client_id)     # a correction of one already brought in stands on that one's day
+    if not date:
+        raise ValueError(DATE_NEEDED)
 
     # FY-lock check before any mutation. Nothing posted is ever deleted, so a
     # block here leaves the books untouched.

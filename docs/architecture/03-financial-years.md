@@ -37,7 +37,7 @@ The firm's locked financial year is one of **two deliberate closures**; the othe
 
 ## Multi-year behaviour
 
-Reports are cumulative over posted `journal_lines`, so balances carry across years correctly (see `08-reporting-engine.md`); opening balances are dated at the client's FY start (see `04-opening-balances.md`). The frontend persists the selected FY and flags non-current years.
+Reports are cumulative over posted `journal_lines`, so balances carry across years correctly (see `08-reporting-engine.md`); opening balances are dated on the day the books open, which is asked for and never filled in (see `04-opening-balances.md`). The frontend persists the selected FY and flags non-current years.
 
 ## Multi-currency note
 

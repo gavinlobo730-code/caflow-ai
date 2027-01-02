@@ -63,7 +63,7 @@ export function ProductServiceManagerPanel({
   // upload/preview/import CsvImportModal.
   const [importStep, setImportStep] = useState<"closed" | "date" | "csv">("closed");
   const [openingBalanceDate, setOpeningBalanceDate] = useState("");
-  // The one date the whole file's opening stock is "as of". A blank one defaults to the client's financial-year start, so text that is not
+  // The one date the whole file's opening stock is "as of". A blank one is asked for on each row that carries opening stock, and text that is not
   // a date would have dated every opening balance in the file to a day nobody chose: Continue refuses it in the date's own sentence (frontend_ux-19).
   const openingDates = useDateProblems();
   const openingRefusal = useDateRefusal(openingDates.first);
@@ -438,10 +438,10 @@ export function ProductServiceManagerPanel({
         <Modal title="Opening stock date" onClose={() => setImportStep("closed")} maxWidthClass="max-w-md">
           <p className="text-sm text-ps-label">
             If your file sets opening stock (quantity/value) for any products, what date is that stock <strong>as of</strong>?
-            This is when the stock existed — not today, or whenever you happen to be importing. Leave blank to default to your client&apos;s financial-year start.
+            This is when the stock existed — not today, or whenever you happen to be importing.
           </p>
           <label className="block space-y-1">
-            <span className="block text-xs font-medium text-ps-label">Opening balance as of (optional)</span>
+            <span className="block text-xs font-medium text-ps-label">Opening balance as of</span>
             <DateInput
               id="catalogue-import-opening-date"
               autoFocus

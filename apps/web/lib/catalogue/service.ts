@@ -45,8 +45,7 @@ export interface ServiceCatalogueItem {
   opening_qty_units?: number | null;
   opening_cost_paise?: number | null;
   /** The "as of" date the opening balance is struck at — distinct from
-   * when the row was created. Defaults server-side to the client's
-   * financial-year start when not explicitly set. */
+   * when the row was created. */
   opening_balance_date?: string | null;
   /** Current stock state (kind='good' only) — cached, server-computed by
    * services/inventory_service.py. Read-only here; never set by this form. */
@@ -161,8 +160,8 @@ export interface ServiceFormInput {
   unit: string;           // official CBIC UQC code, e.g. "KGS" — "" = unset
   openingQty: string;     // free text, units (e.g. "100")
   openingCost: string;    // free text, rupees — total cost of the opening qty, not per-unit
-  /** The "as of" date the opening balance is struck at — "" lets the
-   * backend default to the client's financial-year start. */
+  /** The day the opening stock was on hand. Asked for with a quantity and a
+   * value: nothing fills it in (POST-A-998). */
   openingBalanceDate: string;
   /** Goods only. "" = no alternate unit, which is the state of every item
    *  before migration 409 and the right answer for most items for ever. */
@@ -172,7 +171,7 @@ export interface ServiceFormInput {
 }
 
 export interface ServiceFormValidation {
-  errors: { name?: string; kind?: string; rate?: string; gstRate?: string; purchasePrice?: string; openingQty?: string; openingCost?: string; unitsPerAlternate?: string; reorderLevel?: string };
+  errors: { name?: string; kind?: string; rate?: string; gstRate?: string; purchasePrice?: string; openingQty?: string; openingCost?: string; unitsPerAlternate?: string; reorderLevel?: string; openingBalanceDate?: string };
   ok: boolean;
 }
 
@@ -213,6 +212,9 @@ export function validateServiceForm(input: ServiceFormInput): ServiceFormValidat
     const openingCost = fieldPaise(input.openingCost);
     if (input.openingCost.trim() !== "" && (openingCost === null || openingCost < 0)) {
       errors.openingCost = "Enter a valid non-negative cost.";
+    }
+    if (openingQty && openingCost !== null && input.openingCost.trim() !== "" && !input.openingBalanceDate.trim()) {
+      errors.openingBalanceDate = "Say what date this stock was on hand. Its value is posted on that date.";
     }
     // Keystroke feedback only. The AUTHORITY is
     // domain/inventory/units.problem_with_pair, which the create door asks

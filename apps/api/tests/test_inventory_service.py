@@ -269,9 +269,9 @@ def test_seed_opening_balances_batch_seeds_every_goods_row_in_two_round_trips():
     db = _FakeDB()
     rows = [
         {"id": "item-1", "client_id": "client-1", "kind": "good",
-         "opening_qty_units": "10", "opening_cost_paise": 10_000_00, "created_at": "2026-04-01T00:00:00Z"},
+         "opening_qty_units": "10", "opening_cost_paise": 10_000_00, "opening_balance_date": "2026-04-01"},
         {"id": "item-2", "client_id": "client-1", "kind": "good",
-         "opening_qty_units": "4", "opening_cost_paise": 800_00, "created_at": "2026-04-01T00:00:00Z"},
+         "opening_qty_units": "4", "opening_cost_paise": 800_00, "opening_balance_date": "2026-04-01"},
     ]
     for r in rows:
         _seed_catalogue_item(db, item_id=r["id"])
@@ -303,7 +303,7 @@ def test_seed_opening_balances_batch_cache_upsert_carries_tenant_columns():
     # doesn't enforce RLS, so this only asserts the payload SHAPE is right.
     db = _FakeDB()
     row = {"id": "item-1", "client_id": "client-1", "kind": "good", "name": "Widget",
-           "opening_qty_units": "10", "opening_cost_paise": 10_000_00, "created_at": "2026-04-01T00:00:00Z"}
+           "opening_qty_units": "10", "opening_cost_paise": 10_000_00, "opening_balance_date": "2026-04-01"}
     _seed_catalogue_item(db, item_id="item-1")
 
     seed_opening_balances_batch(db, firm_id="firm-1", created_by="user-1", rows=[row])
